@@ -84,7 +84,8 @@ function initHome() {
     document.querySelector('details.help').hidden = true;
     $('.tagline').insertAdjacentHTML('beforeend', '<br><b style="color:var(--gold)">Mode démo : rues simulées, sans Street View.</b>');
   }
-  $('#btn-start').addEventListener('click', startGame);
+  $('#btn-start').addEventListener('click', () => startGame(false));
+  $('#btn-start-duel').addEventListener('click', () => startGame(true));
 }
 
 function homeError(msg) {
@@ -107,7 +108,9 @@ function goHome() {
   show('screen-home');
 }
 
-async function startGame() {
+// duel = true : à la fin de la séance, on crée directement le lien de défi
+async function startGame(duel) {
+  state.duelMode = !!duel && !state.challenge;
   $('#home-error').textContent = '';
   readIdentity();
   if (!state.name) { homeError('Choisis un pseudo (il apparaît dans les duels).'); return; }
@@ -569,7 +572,7 @@ function goToEdit() {
   state.selected.forEach((id) => { if (!state.edits[id]) state.edits[id] = { ...DEFAULT_EDIT }; });
   state.editIndex = 0;
   show('screen-edit');
-  $('#btn-to-results').textContent = state.challenge ? 'Passer au duel' : 'Terminer';
+  $('#btn-to-results').textContent = state.challenge ? 'Passer au duel' : state.duelMode ? 'Créer le défi' : 'Terminer';
   buildEditorControls();
   renderEditTabs();
   refreshEditor();
@@ -749,7 +752,7 @@ function finishEditing() {
     state.challenge.b = { name: state.name, shots };
     startRating('B');
   } else {
-    goToResults(shots);
+    goToResults(shots).then(() => { if (state.duelMode) createChallenge(); });
   }
 }
 
@@ -926,7 +929,9 @@ function renderChallengeBanner() {
   const inChallenge = ch && !ch.b;
   banner.hidden = !inChallenge;
   $('#field-dest').hidden = !!inChallenge;
-  $('#btn-start').textContent = inChallenge ? 'Relever le défi' : 'Prendre l\'appareil';
+  $('#btn-start').textContent = inChallenge ? 'Relever le défi' : 'Jouer en solo';
+  $('#btn-start-duel').hidden = !!inChallenge;
+  $('#duel-hint').hidden = !!inChallenge;
   if (inChallenge) {
     banner.innerHTML = `<b>Défi de ${esc(ch.a.name)}</b><br>Départ : ${esc(spotById(ch.start.s).name)}. Prends tes photos, puis note les siennes.
       <button class="link-btn" id="btn-cancel-challenge">annuler</button>`;

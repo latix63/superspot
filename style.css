@@ -206,6 +206,9 @@ details.rules { margin: 18px 0 0; }
 .head-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
 /* ---------- duel ---------- */
+.duel-btn { margin-top: 10px; border: 2px solid var(--gold); color: var(--gold); background: rgba(255, 196, 61, .08); }
+.duel-btn:hover:not(:disabled) { background: rgba(255, 196, 61, .16); border-color: var(--gold); }
+.hint { color: var(--muted); font-size: .82rem; text-align: center; margin: 8px 0 0; }
 .challenge-banner {
   background: rgba(255, 196, 61, .12); border: 1px solid rgba(255, 196, 61, .5); color: var(--text);
   border-radius: 12px; padding: 12px 14px; margin: -8px 0 18px; line-height: 1.5; font-size: .92rem;

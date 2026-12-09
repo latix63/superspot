@@ -22,7 +22,8 @@ puis tu défies un adversaire en **1 vs 1**.
 
 Chacun joue sur son PC, sans serveur : tout passe par un lien (ou un code à copier-coller).
 
-1. **Toi** : fais ta séance, puis clique sur **Défier quelqu'un**. Envoie le lien (ou le code) à ton adversaire.
+1. **Toi** : sur l'accueil, clique sur **⚔️ Défier quelqu'un** et fais ta séance. À la fin, le jeu te donne
+   un lien (et un code) à envoyer à ton adversaire.
 2. **Ton adversaire** : il ouvre le lien, ou colle le code dans « Tu as reçu un défi ? » sur l'écran d'accueil.
    Il part **exactement du même endroit** que toi, fait sa séance, puis note tes 3 photos sur 10.
 3. Ensuite, deux possibilités :

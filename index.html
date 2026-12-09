@@ -44,11 +44,13 @@
       <select id="dest"></select>
     </label>
 
-    <button id="btn-start" class="btn primary big">Prendre l'appareil</button>
+    <button id="btn-start" class="btn primary big">Jouer en solo</button>
+    <button id="btn-start-duel" class="btn big duel-btn">⚔️ Défier quelqu'un</button>
+    <p class="hint" id="duel-hint">Tu fais ta séance, puis tu reçois un lien à envoyer à ton adversaire.</p>
     <p class="error" id="home-error"></p>
 
     <details class="code-box" id="code-box">
-      <summary>Tu as reçu un défi ? Colle le code ici</summary>
+      <summary>Rejoindre un défi : colle le lien ou le code reçu</summary>
       <textarea id="code-input" rows="3" placeholder="Colle le lien ou le code envoyé par ton adversaire"></textarea>
       <button class="btn small" id="btn-open-code">Ouvrir le défi</button>
     </details>
@@ -60,7 +62,7 @@
         <li><b>Molette</b> ou boutons <b>− / +</b> pour zoomer.</li>
         <li><b>Espace</b> (ou le bouton rouge) une fois pour sortir le viseur, une 2e fois pour déclencher. <b>Échap</b> pour ranger l'appareil.</li>
         <li>À la fin, garde 3 photos et retouche-les avec des effets.</li>
-        <li><b>Duel 1 vs 1</b> : à la fin, clique sur « Défier quelqu'un » et envoie le lien. Ton adversaire part du même endroit, puis chacun note les 3 photos de l'autre sur 10.</li>
+        <li><b>Duel 1 vs 1</b> : clique sur « Défier quelqu'un », fais ta séance, puis envoie le lien obtenu. Ton adversaire part du même endroit, puis chacun note les 3 photos de l'autre sur 10.</li>
       </ul>
     </details>
   </div>
