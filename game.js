@@ -270,6 +270,7 @@ async function travelTo(spot) {
 
 // Départ imposé par un duel : même rue, même direction que l'adversaire
 async function travelToStart(st, oppName) {
+  setLoading(false); // sinon « Chargement de Google Street View… » reste affiché chez l'invité
   const spot = spotById(st.s);
   setHudSpot(spot);
   state.start = st;
