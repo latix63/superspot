@@ -1,0 +1,65 @@
+# SuperSpot 📸🏎️
+
+Un jeu de photographe de supercars façon GeoGuessr : tu te balades dans les vraies rues
+(Google Street View) des quartiers les plus chics du monde : Monaco, Londres, Dubaï,
+Beverly Hills, Saint-Tropez… Tu as **10 clichés**, tu en gardes **3**, tu les retouches,
+puis tu défies un adversaire en **1 vs 1**.
+
+## Jouer
+
+1. Ouvre `index.html` dans un navigateur (ou sur GitHub Pages, voir plus bas).
+2. Entre ton pseudo et ta clé API Google Maps, choisis une destination, puis clique sur **Prendre l'appareil**.
+3. Déplace-toi en cliquant sur la route ou avec les flèches. Zoome avec la molette ou **− / +**.
+4. **Espace** (ou le gros bouton rouge) une première fois pour sortir le viseur, une deuxième fois
+   pour déclencher (**Échap** pour ranger l'appareil).
+5. **Voyager** pour changer de ville à tout moment.
+6. À la fin : choisis 3 photos, retouche-les (styles, réglages, bandes cinéma, légende),
+   puis télécharge-les.
+
+**Sans clé ?** Ajoute `?demo` à l'adresse (`index.html?demo`) pour tester le jeu avec des rues simulées.
+
+## Duel 1 vs 1
+
+Chacun joue sur son PC, sans serveur : tout passe par un lien (ou un code à copier-coller).
+
+1. **Toi** : fais ta séance, puis clique sur **Défier quelqu'un**. Envoie le lien (ou le code) à ton adversaire.
+2. **Ton adversaire** : il ouvre le lien, ou colle le code dans « Tu as reçu un défi ? » sur l'écran d'accueil.
+   Il part **exactement du même endroit** que toi, fait sa séance, puis note tes 3 photos sur 10.
+3. Ensuite, deux possibilités :
+   - vous êtes à côté : il te passe le clavier et tu notes ses photos tout de suite ;
+   - sinon : il te renvoie un lien/code, tu l'ouvres et tu notes ses photos.
+4. **Verdict** : le total le plus haut sur 30 gagne. « Envoyer le résultat » pour lui montrer le verdict.
+
+Le lien ne fonctionne que si le jeu est en ligne (GitHub Pages). En local, utilisez le **code**.
+Chaque joueur a besoin d'une clé API (la même peut être partagée en privé, ou chacun la sienne).
+
+## Obtenir une clé API Google
+
+1. Va sur <https://console.cloud.google.com/> et crée un projet.
+2. Dans « API et services → Bibliothèque », active **Maps JavaScript API** et **Street View Static API**.
+3. Dans « Identifiants », crée une **clé API** et limite-la à ces 2 API.
+4. Google demande une carte bancaire. Avec l'essai gratuit, rien n'est prélevé tant que tu ne cliques pas sur « Mettre à niveau ».
+
+⚠️ La clé est visible par n'importe qui dans le navigateur (c'est normal pour Google Maps).
+**Restreins-la** : « Restrictions relatives aux applications → Sites web », et ajoute
+`https://TON-PSEUDO.github.io/*` au moment de la mise en ligne.
+Ne mets jamais la clé directement dans le code que tu publies sur GitHub : le jeu la demande à l'écran
+et la garde seulement dans ton navigateur.
+
+## Mettre sur GitHub Pages
+
+1. Crée un dépôt sur GitHub (par ex. `superspot`) et envoie-y ces fichiers :
+   `index.html`, `style.css`, `game.js`, `data.js`, `README.md`.
+2. Dans le dépôt : **Settings → Pages → Source : Deploy from a branch**, branche `main`, dossier `/ (root)`.
+3. Ton jeu sera en ligne sur `https://TON-PSEUDO.github.io/superspot/`.
+
+## Personnaliser
+
+Dans `data.js`, la liste `SPOTS` contient les villes : ajoute les tiennes (nom, lieu, coordonnées GPS).
+
+## Fichiers
+
+- `index.html` : les écrans (accueil, jeu, planche contact, chambre noire, duel, verdict)
+- `style.css` : le design
+- `game.js` : la logique (Street View, prise de vue, retouche, défi 1 vs 1)
+- `data.js` : les villes

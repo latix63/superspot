@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SuperSpot — Photographe de supercars</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ ACCUEIL ============ -->
+<section id="screen-home" class="screen active">
+  <div class="home-card">
+    <div class="logo">SUPER<span>SPOT</span></div>
+    <p class="tagline">Parcours les rues les plus chics du monde.<br><b>10 clichés</b> sur ta pellicule. Garde les <b>3 meilleurs</b>.</p>
+
+    <div class="challenge-banner" id="challenge-banner" hidden></div>
+
+    <label class="field">
+      <span>Ton pseudo</span>
+      <input id="player-name" type="text" maxlength="16" placeholder="Ton prénom" autocomplete="off">
+    </label>
+
+    <label class="field" id="field-key">
+      <span>Clé API Google Maps</span>
+      <input id="api-key" type="password" placeholder="AIza…" autocomplete="off" spellcheck="false">
+    </label>
+    <details class="help">
+      <summary>Comment obtenir une clé ?</summary>
+      <ol>
+        <li>Va sur <b>console.cloud.google.com</b> et crée un projet.</li>
+        <li>Active <b>Maps JavaScript API</b> et <b>Street View Static API</b>.</li>
+        <li>Dans « Identifiants », crée une <b>clé API</b> et colle-la ici.</li>
+        <li>Restreins-la à ton site (référents HTTP) avant de la mettre en ligne.</li>
+      </ol>
+      <p>La clé reste dans ton navigateur (localStorage), elle n'est envoyée qu'à Google.</p>
+    </details>
+
+    <label class="field" id="field-dest">
+      <span>Destination de départ</span>
+      <select id="dest"></select>
+    </label>
+
+    <button id="btn-start" class="btn primary big">Prendre l'appareil</button>
+    <p class="error" id="home-error"></p>
+
+    <details class="code-box" id="code-box">
+      <summary>Tu as reçu un défi ? Colle le code ici</summary>
+      <textarea id="code-input" rows="3" placeholder="Colle le lien ou le code envoyé par ton adversaire"></textarea>
+      <button class="btn small" id="btn-open-code">Ouvrir le défi</button>
+    </details>
+
+    <details class="rules">
+      <summary>Règles du jeu</summary>
+      <ul>
+        <li>Déplace-toi comme dans GeoGuessr : clique sur la route ou utilise les flèches.</li>
+        <li><b>Molette</b> ou boutons <b>− / +</b> pour zoomer.</li>
+        <li><b>Espace</b> (ou le bouton rouge) une fois pour sortir le viseur, une 2e fois pour déclencher. <b>Échap</b> pour ranger l'appareil.</li>
+        <li>À la fin, garde 3 photos et retouche-les avec des effets.</li>
+        <li><b>Duel 1 vs 1</b> : à la fin, clique sur « Défier quelqu'un » et envoie le lien. Ton adversaire part du même endroit, puis chacun note les 3 photos de l'autre sur 10.</li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+<!-- ============ JEU ============ -->
+<section id="screen-game" class="screen">
+  <div id="pano"></div>
+  <canvas id="demo-scene" hidden></canvas>
+
+  <!-- Viseur -->
+  <div id="viewfinder" aria-hidden="true">
+    <div class="mask mask-top"></div>
+    <div class="mask mask-bottom"></div>
+    <div class="frame">
+      <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
+      <div class="thirds"></div>
+      <div class="focus"></div>
+      <div class="rec"><span class="dot"></span> <span id="vf-focal">18 mm</span></div>
+    </div>
+  </div>
+
+  <div class="hud hud-top">
+    <div class="loc">
+      <div class="loc-city" id="hud-city">—</div>
+      <div class="loc-place" id="hud-place"></div>
+    </div>
+    <div class="film" id="hud-film" title="Pellicule"></div>
+    <button class="btn ghost" id="btn-travel">Voyager</button>
+  </div>
+
+  <div class="hud hud-bottom">
+    <div class="zoom">
+      <button class="btn round" id="btn-zoom-out" title="Dézoomer">−</button>
+      <button class="btn round" id="btn-zoom-in" title="Zoomer">+</button>
+    </div>
+    <div class="shutter-wrap">
+      <span class="shutter-hint" id="shutter-hint">Espace : viser</span>
+      <button id="btn-shutter" title="Viser puis déclencher (Espace)"><span></span></button>
+    </div>
+    <div class="right">
+      <div class="strip" id="hud-strip"></div>
+      <button class="btn primary" id="btn-develop" disabled>Développer</button>
+    </div>
+  </div>
+
+  <div id="flash"></div>
+  <div id="toast"></div>
+  <div id="loading" class="loading"><div class="spinner"></div><span id="loading-text">Recherche d'une rue…</span></div>
+</section>
+
+<!-- ============ SÉLECTION ============ -->
+<section id="screen-select" class="screen page">
+  <header class="page-head">
+    <div>
+      <h1>Planche contact</h1>
+      <p>Choisis tes <b id="keep-count">3</b> meilleures photos.</p>
+    </div>
+    <button class="btn primary" id="btn-to-edit" disabled>Retoucher (0/3)</button>
+  </header>
+  <div class="contact-grid" id="contact-grid"></div>
+</section>
+
+<!-- ============ RETOUCHE ============ -->
+<section id="screen-edit" class="screen page">
+  <header class="page-head">
+    <div>
+      <h1>Chambre noire</h1>
+      <div class="tabs" id="edit-tabs"></div>
+    </div>
+    <button class="btn primary" id="btn-to-results">Terminer</button>
+  </header>
+  <div class="editor">
+    <div class="editor-canvas"><canvas id="edit-canvas"></canvas></div>
+    <aside class="editor-panel">
+      <h3>Styles</h3>
+      <div class="presets" id="presets"></div>
+      <h3>Réglages</h3>
+      <div id="sliders"></div>
+      <h3>Finitions</h3>
+      <label class="toggle"><input type="checkbox" id="opt-bands"> Bandes cinéma</label>
+      <label class="toggle"><input type="checkbox" id="opt-caption"> Légende (lieu &amp; photographe)</label>
+      <button class="btn ghost small" id="btn-reset">Réinitialiser</button>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ RÉSULTATS (SOLO) ============ -->
+<section id="screen-results" class="screen page">
+  <header class="page-head">
+    <div>
+      <h1>Ta sélection</h1>
+      <p>Tes 3 meilleures photos. Défie quelqu'un pour savoir qui est le meilleur photographe !</p>
+    </div>
+    <div class="head-actions">
+      <button class="btn" id="btn-replay">Nouvelle session</button>
+      <button class="btn primary" id="btn-challenge">Défier quelqu'un</button>
+    </div>
+  </header>
+  <div class="results" id="results"></div>
+</section>
+
+<!-- ============ DUEL : NOTATION ============ -->
+<section id="screen-duel" class="screen page">
+  <header class="page-head">
+    <div>
+      <h1 id="duel-title">Duel</h1>
+      <p id="duel-sub">Note chaque photo sur 10.</p>
+    </div>
+    <button class="btn primary" id="btn-duel-validate" disabled>Valider mes notes</button>
+  </header>
+  <div class="results" id="duel-grid"></div>
+</section>
+
+<!-- ============ DUEL : VERDICT ============ -->
+<section id="screen-verdict" class="screen page">
+  <header class="page-head">
+    <div>
+      <h1 id="verdict-title">Verdict</h1>
+      <p id="verdict-sub"></p>
+    </div>
+    <div class="head-actions">
+      <button class="btn" id="btn-verdict-share">Envoyer le résultat</button>
+      <button class="btn primary" id="btn-verdict-new">Nouvelle partie</button>
+    </div>
+  </header>
+  <div class="verdict" id="verdict-cols"></div>
+</section>
+
+<!-- ============ MODALES ============ -->
+<div class="modal" id="modal-travel">
+  <div class="modal-box wide">
+    <h2>Où veux-tu aller ?</h2>
+    <div class="travel-list" id="travel-list"></div>
+    <button class="btn ghost" id="btn-travel-close">Rester ici</button>
+  </div>
+</div>
+
+<div class="modal" id="modal-share">
+  <div class="modal-box">
+    <h2 id="share-title">Défier quelqu'un</h2>
+    <p class="muted" id="share-text"></p>
+    <textarea id="share-code" rows="5" readonly></textarea>
+    <div class="row">
+      <button class="btn primary" id="btn-copy-link">Copier le lien</button>
+      <button class="btn" id="btn-copy-code">Copier le code</button>
+    </div>
+    <p class="muted small">Le lien marche quand le jeu est en ligne (GitHub). Sinon, envoie le code : ton adversaire le colle sur l'écran d'accueil.</p>
+    <button class="btn ghost" id="btn-share-close">Fermer</button>
+  </div>
+</div>
+
+<div class="modal" id="modal-next">
+  <div class="modal-box">
+    <h2>Et maintenant ?</h2>
+    <p class="muted" id="next-text"></p>
+    <button class="btn primary" id="btn-next-here">Il est à côté de moi : il note maintenant</button>
+    <button class="btn" id="btn-next-send">Lui envoyer mes photos</button>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
