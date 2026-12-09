@@ -2245,7 +2245,7 @@ function bind() {
   $('#shot-preview').addEventListener('mouseleave', () => { if (state.previewId) showPreview._t = setTimeout(hidePreview, 2500); });
   $('#btn-travel-close').addEventListener('click', () => closeModal('#modal-travel'));
   $('#btn-develop').addEventListener('click', () => {
-    if (state.shots.length < MAX_SHOTS && !confirm(`Il te reste ${MAX_SHOTS - state.shots.length} photo(s). Terminer la séance ?`)) return;
+    if (state.shots.length < MAX_SHOTS && !confirm(`Il te reste encore des photos sur ta pellicule (${MAX_SHOTS - state.shots.length}). Terminer la séance ?`)) return;
     goToSelection();
   });
   $('#btn-to-edit').addEventListener('click', goToEdit);

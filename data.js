@@ -18,7 +18,7 @@ const SPOTS = [
     points: [[34.0678, -118.4010], [34.0696, -118.4053], [34.0665, -118.3996]] },
   { id: 'sttropez', name: 'Saint-Tropez', place: 'Le Port', country: 'FR', prestige: 1.2,
     points: [[43.2722, 6.6386], [43.2715, 6.6400]] },
-  { id: 'paris', name: 'Paris', place: 'Avenue Montaigne & Vendôme', country: 'FR', prestige: 1.15,
+  { id: 'paris', name: 'Paris', place: 'Avenue Montaigne & place Vendôme', country: 'FR', prestige: 1.15,
     points: [[48.8663, 2.3046], [48.8674, 2.3294], [48.8698, 2.3076]] },
   { id: 'cannes', name: 'Cannes', place: 'La Croisette', country: 'FR', prestige: 1.15,
     points: [[43.5510, 7.0225], [43.5487, 7.0335]] },
