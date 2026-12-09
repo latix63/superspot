@@ -79,16 +79,22 @@
   </div>
 
   <div class="hud hud-top">
-    <div class="loc">
-      <div class="loc-city" id="hud-city">—</div>
-      <div class="loc-place" id="hud-place"></div>
+    <div class="loc-wrap">
+      <button class="loc" id="hud-loc" title="Changer de ville" aria-haspopup="true" aria-expanded="false">
+        <span class="loc-text">
+          <span class="loc-city" id="hud-city">—</span>
+          <span class="loc-place" id="hud-place"></span>
+        </span>
+        <span class="loc-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+      </button>
+      <span class="hud-mode" id="hud-mode" hidden>📍 Sans bouger</span>
+      <div class="travel-menu" id="travel-menu" hidden>
+        <input id="travel-search" type="search" placeholder="Chercher une ville…" autocomplete="off" spellcheck="false">
+        <div class="travel-menu-list" id="travel-menu-list"></div>
+      </div>
     </div>
     <div class="compass" id="compass" title="Boussole"><div class="compass-tape" id="compass-tape"></div><i class="compass-needle"></i></div>
-    <div class="film" id="hud-film" title="Pellicule"></div>
-    <span class="hud-mode" id="hud-mode" hidden>📍 Sans bouger</span>
-    <div class="hud-actions">
-      <button class="btn ghost" id="btn-travel">Voyager</button>
-    </div>
+    <div class="film" id="hud-film" title="Pellicule : clique sur une photo pour la revoir"></div>
   </div>
 
   <div class="minimap" id="minimap" hidden><div id="minimap-map"></div></div>
@@ -108,7 +114,6 @@
       <button id="btn-shutter" title="Viser puis déclencher (Espace)" aria-label="Prendre la photo"><span></span></button>
     </div>
     <div class="right">
-      <div class="strip" id="hud-strip"></div>
       <button class="btn primary" id="btn-develop" disabled>Développer</button>
     </div>
   </div>

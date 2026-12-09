@@ -160,7 +160,9 @@ async function beginSession({ spot, start, oppName }) {
 // Mode « sans bouger » : on photographie uniquement depuis le point de départ
 function applyMoveMode() {
   const fixed = !!state.noMove;
-  $('#btn-travel').hidden = fixed || !!state.live; // en duel, toutes les manches se jouent dans la même ville
+  // en duel, toutes les manches se jouent dans la même ville : pas de changement de ville
+  $('#hud-loc').classList.toggle('locked', fixed || !!state.live);
+  closeTravelMenu();
   $('#btn-back-start').hidden = fixed;
   $('#hud-mode').hidden = !fixed;
   if (state.pano) state.pano.setOptions({ linksControl: !fixed, clickToGo: !fixed });
@@ -432,13 +434,23 @@ addEventListener('resize', layoutViewfinder);
 // ---------------------------------------------------------------------
 //  Prise de vue
 // ---------------------------------------------------------------------
+// Pellicule : 10 cases en haut à droite, avec la miniature de chaque photo prise
 function renderFilm() {
   const f = $('#hud-film');
   f.innerHTML = '';
   for (let i = 0; i < MAX_SHOTS; i++) {
-    const s = el('i');
-    if (i < state.shots.length) s.classList.add('used');
-    f.appendChild(s);
+    const shot = state.shots[i];
+    const slot = el('button', 'film-slot' + (shot ? ' used' : ''), shot ? '' : `<span>${i + 1}</span>`);
+    slot.type = 'button';
+    slot.tabIndex = -1;
+    if (shot) {
+      slot.title = `Photo ${i + 1} : clique pour la revoir (ou la supprimer)`;
+      slot.addEventListener('click', () => showPreview(shot));
+      getShotImage(shot).then(({ img }) => { if (slot.isConnected) slot.appendChild(img.cloneNode()); });
+    } else {
+      slot.disabled = true;
+    }
+    f.appendChild(slot);
   }
   f.title = `${MAX_SHOTS - state.shots.length} photo(s) restante(s)`;
   $('#btn-shutter').disabled = state.shots.length >= MAX_SHOTS;
@@ -446,17 +458,7 @@ function renderFilm() {
   $('#btn-develop').textContent = `Développer (${state.shots.length})`;
 }
 
-async function renderStrip() {
-  const strip = $('#hud-strip');
-  strip.innerHTML = '';
-  for (const shot of state.shots.slice(-4)) {
-    const { img } = await getShotImage(shot);
-    const t = img.cloneNode();
-    t.title = 'Voir la photo (et la supprimer si elle est ratée)';
-    t.addEventListener('click', () => showPreview(shot));
-    strip.appendChild(t);
-  }
-}
+function renderStrip() { /* les miniatures sont maintenant dans la pellicule (renderFilm) */ }
 
 function shutterSound() {
   try {
@@ -595,18 +597,45 @@ function closeModal(sel) { $(sel).classList.remove('open'); }
 // ---------------------------------------------------------------------
 //  Voyage
 // ---------------------------------------------------------------------
+// Menu déroulant sous le nom de la ville : changer de ville, avec recherche
 function openTravel() {
-  if (state.noMove || (state.live && state.live.phase !== 'lobby')) return;
+  if (state.noMove || state.live) {
+    toast(state.live ? 'En duel, les 3 manches se jouent dans la même ville.' : 'Mode « sans bouger » : pas de voyage.');
+    return;
+  }
   setAiming(false);
-  const list = $('#travel-list');
+  $('#travel-menu').hidden = false;
+  $('#hud-loc').setAttribute('aria-expanded', 'true');
+  $('#travel-search').value = '';
+  renderTravelMenu();
+  setTimeout(() => $('#travel-search').focus(), 30);
+}
+
+function renderTravelMenu() {
+  const q = $('#travel-search').value.trim().toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const list = $('#travel-menu-list');
   list.innerHTML = '';
-  for (const s of SPOTS) {
-    const b = el('button', 'travel-item' + (state.spot && s.id === state.spot.id ? ' current' : ''),
-      `<b>${s.name}</b><small>${s.place}</small>`);
-    b.addEventListener('click', () => travelTo(s));
+  const norm = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const items = SPOTS.filter((s) => !q || norm(`${s.name} ${s.place}`).includes(q));
+  if (!items.length) list.appendChild(el('p', 'muted small travel-empty', 'Aucune ville trouvée.'));
+  for (const s of items) {
+    const cur = state.spot && s.id === state.spot.id;
+    const b = el('button', 'travel-row' + (cur ? ' current' : ''), `<b>${esc(s.name)}</b><small>${esc(s.place)}</small>${cur ? '<i>ici</i>' : ''}`);
+    b.addEventListener('click', () => { closeTravelMenu(); if (!cur) travelTo(s); });
     list.appendChild(b);
   }
-  openModal('#modal-travel');
+}
+
+function closeTravelMenu() {
+  const m = $('#travel-menu');
+  if (!m || m.hidden) return;
+  m.hidden = true;
+  $('#hud-loc').setAttribute('aria-expanded', 'false');
+}
+
+function toggleTravelMenu() {
+  if ($('#travel-menu').hidden) openTravel(); else closeTravelMenu();
 }
 
 // ---------------------------------------------------------------------
@@ -2200,7 +2229,14 @@ function bind() {
   $('#btn-shutter').addEventListener('click', pressShutter);
   $('#btn-zoom-in').addEventListener('click', () => setZoom(getZoom() + 0.5));
   $('#btn-zoom-out').addEventListener('click', () => setZoom(getZoom() - 0.5));
-  $('#btn-travel').addEventListener('click', openTravel);
+  $('#hud-loc').addEventListener('click', toggleTravelMenu);
+  $('#travel-search').addEventListener('input', renderTravelMenu);
+  $('#travel-search').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { const first = $('#travel-menu-list .travel-row'); if (first) first.click(); }
+    if (e.key === 'Escape') closeTravelMenu();
+    e.stopPropagation(); // la touche Espace ne doit pas déclencher l'appareil pendant la recherche
+  });
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.loc-wrap')) closeTravelMenu(); });
   $('#btn-back-start').addEventListener('click', backToStart);
   $('#pv-del').addEventListener('click', deletePreviewed);
   $('#pv-ok').addEventListener('click', hidePreview);
@@ -2233,7 +2269,7 @@ function bind() {
   SPOTS.forEach((s) => dest.appendChild(new Option(`${s.name} — ${s.place}`, s.id)));
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closeModal('#modal-travel'); setAiming(false); hidePreview(); }
+    if (e.key === 'Escape') { closeModal('#modal-travel'); closeTravelMenu(); setAiming(false); hidePreview(); }
     if (e.key === 'ArrowLeft') moveRating(-1);
     if (e.key === 'ArrowRight') moveRating(1);
     if (!$('#screen-game').classList.contains('active')) return;
