@@ -910,7 +910,7 @@ function showLobby() {
   const me = `<div class="player"><span>${host ? '👑 ' : ''}${esc(state.name)} (toi)</span></div>`;
   const opp = live.opp.name
     ? `<div class="player"><span>${host ? '' : '👑 '}${esc(live.opp.name)}</span><span>✓ connecté</span></div>`
-    : '<div class="player waiting"><span>En attente d\'un adversaire…</span></div>';
+    : `<div class="player waiting"><span>${host ? 'En attente d\'un adversaire…' : `Connexion à l'hôte de la salle ${esc(live.code)}…`}</span></div>`;
   $('#lobby-players').innerHTML = host ? me + opp : opp + me;
   $('#lobby-status').textContent = host
     ? (live.opp.name ? 'Tout le monde est là : lance la partie !' : 'Envoie le lien (ou le code) à ton adversaire et garde cette fenêtre ouverte : il apparaîtra ici dès qu\'il l\'ouvre.')
@@ -948,9 +948,12 @@ function onRelayMessage(live, m) {
   if (m.to && m.to !== live.id) return;
   if (m.t === 'full') { onDuelMessage(m); return; }
   if (m.t === 'hello') {
-    if (live.oppId && m.f !== live.oppId) {            // un troisième joueur : salle pleine
-      if (live.role === 'host') relayPost({ t: 'full', to: m.f });
-      return;
+    if (live.oppId && m.f !== live.oppId) {
+      if (live.role !== 'host') return;
+      // Partie déjà lancée : la salle est pleine. Dans la salle d'attente, le nouveau venu
+      // remplace l'ancien (souvent une tentative de connexion précédente restée bloquée).
+      if (live.phase !== 'lobby') { relayPost({ t: 'full', to: m.f }); return; }
+      dropOpponent(live);
     }
     live.oppId = m.f;
     if (live.transport !== 'relay') useTransport('relay');
@@ -975,6 +978,7 @@ function useTransport(kind) {
 
 // ---------- Création / connexion à une salle ----------
 async function createRoom() {
+  leaveDuel();
   duelError('');
   const live = newLive('host', randomCode());
   showLobby();
@@ -984,13 +988,7 @@ async function createRoom() {
     if (state.live !== live) return;
     const peer = new Peer(PEER_PREFIX + live.code);
     live.peer = peer;
-    peer.on('connection', (conn) => {
-      if (live.transport || live.conn) { // salle déjà pleine
-        conn.on('open', () => { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 500); });
-        return;
-      }
-      setupConn(conn);
-    });
+    peer.on('connection', (conn) => hostConn(live, conn));
     peer.on('error', () => {}); // pas grave : le relais prend le relais
   }).catch(() => {});
 }
@@ -999,6 +997,7 @@ async function joinRoom() {
   duelError('');
   const code = $('#room-code').value.trim().toUpperCase();
   if (code.length !== 5) { duelError('Le code de la salle fait 5 caractères.'); return; }
+  leaveDuel();
   const live = newLive('guest', code);
   showLobby();
   await openRelay(live);
@@ -1015,7 +1014,7 @@ async function joinRoom() {
     if (state.live !== live) return;
     const peer = new Peer();
     live.peer = peer;
-    peer.on('open', () => setupConn(peer.connect(PEER_PREFIX + code, { reliable: true })));
+    peer.on('open', () => setupConn(live, peer.connect(PEER_PREFIX + code, { reliable: true })));
     peer.on('error', fallback);
   }).catch(fallback);
 
@@ -1029,8 +1028,44 @@ async function joinRoom() {
   }, 20000);
 }
 
-function setupConn(conn) {
-  const live = state.live;
+// Côté hôte : c'est le « hello » de l'invité qui valide une connexion directe.
+function hostConn(live, conn) {
+  conn.on('data', (m) => {
+    if (state.live !== live) return;
+    if (live.conn === conn) { if (live.transport === 'p2p') onDuelMessage(m); return; }
+    if (!m || m.t !== 'hello') return;
+    if (m.rid && m.rid === live.oppId && live.transport === 'relay') { conn.close(); return; } // il est passé par le relais
+    if (live.oppId && m.rid !== live.oppId && live.phase !== 'lobby') { // partie lancée : salle pleine
+      conn.send({ t: 'full' });
+      setTimeout(() => conn.close(), 500);
+      return;
+    }
+    if (live.oppId && m.rid !== live.oppId) dropOpponent(live);
+    const old = live.conn;
+    live.conn = conn;
+    live.transport = 'p2p';
+    live.oppId = m.rid || null;
+    if (old) { try { old.close(); } catch (e) { /* déjà fermé */ } }
+    conn.send({ t: 'hello', name: state.name, rid: live.id });
+    onDuelMessage(m);
+  });
+  conn.on('close', () => {
+    if (state.live === live && live.conn === conn && live.transport === 'p2p') { live.conn = null; onOpponentLeft(); }
+  });
+  conn.on('error', () => {});
+}
+
+// Hôte, salle d'attente : on libère la place de l'adversaire précédent (il ne répond plus)
+function dropOpponent(live) {
+  if (live.transport === 'relay' && live.oppId) relayPost({ t: 'bye', to: live.oppId });
+  if (live.conn) { const c = live.conn; live.conn = null; try { c.close(); } catch (e) { /* déjà fermé */ } }
+  live.transport = null;
+  live.oppId = null;
+  live.opp.name = '';
+}
+
+// Côté invité
+function setupConn(live, conn) {
   conn.on('open', () => {
     if (state.live !== live) return;
     if (live.transport) { conn.close(); return; } // le relais a déjà été choisi
