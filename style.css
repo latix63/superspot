@@ -206,6 +206,36 @@ details.rules { margin: 18px 0 0; }
 .head-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
 /* ---------- duel ---------- */
+/* ---------- duel en direct ---------- */
+.center { text-align: center; }
+.or { text-align: center; color: var(--muted); margin: 0; font-size: .85rem; }
+.join-row { display: flex; gap: 8px; }
+.join-row input {
+  flex: 1; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: #0f1115; color: var(--text);
+  font-family: var(--display); font-size: 1.4rem; letter-spacing: .3em; text-transform: uppercase; text-align: center; outline: none;
+}
+.join-row input:focus { border-color: var(--gold); }
+.room-code { font-family: var(--display); font-weight: 800; font-size: 3.2rem; letter-spacing: .25em; text-align: center; color: var(--gold); line-height: 1; }
+#btn-copy-room { align-self: center; }
+.players { display: flex; flex-direction: column; gap: 6px; }
+.player { display: flex; justify-content: space-between; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
+.player.waiting { color: var(--muted); border-style: dashed; }
+#duel-bar {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 9;
+  display: flex; align-items: center; gap: 14px; padding: 8px 16px; border-radius: 999px;
+  background: rgba(15, 16, 20, .88); border: 1px solid var(--line); backdrop-filter: blur(8px);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .4); white-space: nowrap; font-size: .9rem;
+}
+body[data-screen="screen-game"] #duel-bar { bottom: auto; top: 62px; }
+#duel-bar .clock { font-family: var(--display); font-weight: 800; font-size: 1.5rem; color: var(--gold); min-width: 64px; text-align: center; }
+#duel-bar .clock.low { color: var(--accent-2); animation: blink 1s infinite; }
+#duel-bar .opp b { color: var(--text); }
+#duel-bar .opp { color: var(--muted); }
+.screen.page { padding-bottom: 90px; }
+.wait-box { min-height: 70vh; display: grid; place-items: center; align-content: center; gap: 14px; text-align: center; }
+.wait-box h1 { font-family: var(--display); font-weight: 800; font-style: italic; text-transform: uppercase; font-size: 2.4rem; margin: 0; }
+.wait-box p { margin: 0; }
+
 .duel-btn { margin-top: 10px; border: 2px solid var(--gold); color: var(--gold); background: rgba(255, 196, 61, .08); }
 .duel-btn:hover:not(:disabled) { background: rgba(255, 196, 61, .16); border-color: var(--gold); }
 .hint { color: var(--muted); font-size: .82rem; text-align: center; margin: 8px 0 0; }

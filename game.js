@@ -52,6 +52,7 @@ const state = {
 // ---------------------------------------------------------------------
 function show(id) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
+  document.body.dataset.screen = id;
   if (id === 'screen-game') layoutViewfinder();
   window.scrollTo(0, 0);
 }
@@ -84,8 +85,19 @@ function initHome() {
     document.querySelector('details.help').hidden = true;
     $('.tagline').insertAdjacentHTML('beforeend', '<br><b style="color:var(--gold)">Mode démo : rues simulées, sans Street View.</b>');
   }
-  $('#btn-start').addEventListener('click', () => startGame(false));
-  $('#btn-start-duel').addEventListener('click', () => startGame(true));
+  $('#btn-start').addEventListener('click', startGame);
+  $('#btn-start-duel').addEventListener('click', () => openDuelModal());
+}
+
+// Vérifie pseudo + clé avant de jouer. Renvoie false (avec un message) si quelque chose manque.
+function checkIdentity(showErr = homeError) {
+  readIdentity();
+  if (!state.name) { showErr('Choisis un pseudo (il apparaît dans les duels).'); return false; }
+  if (!state.demo && !state.key) {
+    showErr('Colle ta clé API Google Maps (ou ajoute ?demo à l\'adresse pour tester sans clé).');
+    return false;
+  }
+  return true;
 }
 
 function homeError(msg) {
@@ -102,49 +114,44 @@ function readIdentity() {
 }
 
 function goHome() {
-  state.challenge = null;
-  renderChallengeBanner();
+  leaveDuel();
   $('#home-error').textContent = '';
   show('screen-home');
 }
 
-// duel = true : à la fin de la séance, on crée directement le lien de défi
-async function startGame(duel) {
-  state.duelMode = !!duel && !state.challenge;
+// Partie solo
+async function startGame() {
   $('#home-error').textContent = '';
-  readIdentity();
-  if (!state.name) { homeError('Choisis un pseudo (il apparaît dans les duels).'); return; }
-  if (!state.demo && !state.key) {
-    homeError('Colle ta clé API Google Maps (ou ajoute ?demo à l\'adresse pour tester sans clé).');
-    return;
+  if (!checkIdentity()) return;
+  const choice = $('#dest').value;
+  const spot = choice === 'random' ? pick(SPOTS) : spotById(choice);
+  try {
+    await beginSession({ spot });
+  } catch (e) {
+    console.error(e);
+    homeError(e.message || 'Impossible de démarrer.');
   }
+}
+
+// Démarre une séance photo : soit vers une ville (spot), soit au départ imposé d'un duel (start)
+async function beginSession({ spot, start, oppName }) {
   state.shots = [];
   state.selected = [];
   state.edits = {};
   state.start = null;
   state.imgCache.clear();
-
-  const ch = state.challenge;
-  const choice = $('#dest').value;
-  const spot = ch ? spotById(ch.start.s) : choice === 'random' ? pick(SPOTS) : spotById(choice);
-
   show('screen-game');
   setAiming(false);
   renderFilm();
   renderStrip();
-  try {
-    if (state.demo) initDemo();
-    else {
-      setLoading(true, 'Chargement de Google Street View…');
-      await loadMaps(state.key);
-      initPano();
-    }
-    if (ch) await travelToStart(ch.start);
-    else await travelTo(spot);
-  } catch (e) {
-    console.error(e);
-    homeError(e.message || 'Impossible de démarrer.');
+  if (state.demo) initDemo();
+  else {
+    setLoading(true, 'Chargement de Google Street View…');
+    await loadMaps(state.key);
+    initPano();
   }
+  if (start) await travelToStart(start, oppName);
+  else await travelTo(spot);
 }
 
 const spotById = (id) => SPOTS.find((s) => s.id === id) || SPOTS[0];
@@ -225,6 +232,7 @@ function setHudSpot(spot) {
   state.spot = spot;
   $('#hud-city').textContent = spot.name;
   $('#hud-place').textContent = spot.place;
+  sendStatus();
 }
 
 async function travelTo(spot) {
@@ -259,8 +267,8 @@ async function travelTo(spot) {
   toast(`Bienvenue à ${spot.name} !`);
 }
 
-// Départ imposé par un défi : même rue, même direction que l'adversaire
-async function travelToStart(st) {
+// Départ imposé par un duel : même rue, même direction que l'adversaire
+async function travelToStart(st, oppName) {
   const spot = spotById(st.s);
   setHudSpot(spot);
   state.start = st;
@@ -276,7 +284,7 @@ async function travelToStart(st) {
   } else {
     showPano(st.p, st.h);
   }
-  toast(`Même départ que ${state.challenge.a.name} : à toi de jouer !`, 3000);
+  toast(`Même départ que ${oppName || 'ton adversaire'} : c'est parti !`, 3000);
 }
 
 function showPano(panoId, heading) {
@@ -426,6 +434,7 @@ function shoot() {
   state.shots.push(shot);
   renderFilm();
   renderStrip();
+  sendStatus();
   toast(`Photo ${state.shots.length}/${MAX_SHOTS}`);
   if (state.shots.length >= MAX_SHOTS) setTimeout(goToSelection, 900);
 }
@@ -500,6 +509,7 @@ function goToSelection() {
   state.selected = state.selected.filter((id) => state.shots.some((s) => s.id === id));
   $('#keep-count').textContent = keep;
   show('screen-select');
+  setPhase('select');
   renderContactSheet();
 }
 
@@ -572,7 +582,8 @@ function goToEdit() {
   state.selected.forEach((id) => { if (!state.edits[id]) state.edits[id] = { ...DEFAULT_EDIT }; });
   state.editIndex = 0;
   show('screen-edit');
-  $('#btn-to-results').textContent = state.challenge ? 'Passer au duel' : state.duelMode ? 'Créer le défi' : 'Terminer';
+  setPhase('edit');
+  $('#btn-to-results').textContent = state.live ? 'Envoyer mes photos' : 'Terminer';
   buildEditorControls();
   renderEditTabs();
   refreshEditor();
@@ -747,13 +758,8 @@ function finishEditing() {
     s.edit = { ...(state.edits[id] || DEFAULT_EDIT) };
     return s;
   });
-  if (state.challenge) {
-    // Je relève un défi : mes photos rejoignent le duel, puis je note l'adversaire
-    state.challenge.b = { name: state.name, shots };
-    startRating('B');
-  } else {
-    goToResults(shots).then(() => { if (state.duelMode) createChallenge(); });
-  }
+  if (state.live) submitMine(shots);  // duel : j'envoie mes photos à l'adversaire
+  else goToResults(shots);
 }
 
 async function goToResults(shots) {
@@ -793,17 +799,27 @@ function downloadCanvas(canvas, name) {
 }
 
 // =====================================================================
-//  DUEL 1 vs 1 (défi par lien ou code, sans serveur)
+//  DUEL EN DIRECT (1 vs 1, en même temps)
 //
-//  Un défi contient :
-//   start : point de départ commun     a : joueur qui lance le défi
-//   b     : joueur qui le relève       rB : notes données par B aux photos de A
-//                                      rA : notes données par A aux photos de B
-//  Étapes : A joue → envoie le code → B joue au même départ et note A
-//           → B renvoie le code (ou A note sur le même PC) → A note B → verdict.
+//  Les deux navigateurs se parlent directement grâce à PeerJS (WebRTC),
+//  sans serveur à nous. L'hôte crée une salle (code à 5 lettres),
+//  l'invité la rejoint. Messages échangés :
+//    hello  : pseudo              start : point de départ commun
+//    status : nb de photos, étape, ville (pour suivre l'adversaire en direct)
+//    done   : mes 3 photos        notes : mes notes sur ses photos
+//
+//  L'hôte est « A », l'invité est « B » :
+//    rA = notes données par A aux photos de B, rB = notes données par B à A.
 // =====================================================================
-const b64enc = (s) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const b64dec = (s) => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
+const DUEL_MS = 3 * 60 * 1000;           // 3 minutes pour photographier, choisir et retoucher
+const PEER_PREFIX = 'superspot-v1-';
+const PEERJS_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+const PHASES = {
+  lobby: 'dans la salle', game: 'en séance photo', select: 'choisit ses photos', edit: 'retouche',
+  done: 'a terminé ✓', rating: 'note tes photos', rated: 'a noté ✓',
+};
 
 function packEdit(e) {
   const out = {};
@@ -829,127 +845,350 @@ function unpackShot(o, id, by) {
   return shot;
 }
 
-function encodeChallenge(ch) {
-  const o = { v: 1, st: ch.start, a: { n: ch.a.name, ph: ch.a.shots.map(packShot) } };
-  if (ch.b) o.b = { n: ch.b.name, ph: ch.b.shots.map(packShot) };
-  if (ch.rB) o.rb = ch.rB;
-  if (ch.rA) o.ra = ch.rA;
-  return b64enc(JSON.stringify(o));
+function loadPeerJs() {
+  if (window.Peer) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = PEERJS_URL;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error('Impossible de charger le module de duel (connexion internet ?).'));
+    document.head.appendChild(s);
+  });
 }
-function decodeChallenge(code) {
-  const o = JSON.parse(b64dec(code));
-  if (!o || o.v !== 1 || !o.a || !o.st) throw new Error('code invalide');
-  state.imgCache.clear();
-  return {
-    start: o.st,
-    a: { name: o.a.n, shots: o.a.ph.map((p, i) => unpackShot(p, 'A' + i, o.a.n)) },
-    b: o.b ? { name: o.b.n, shots: o.b.ph.map((p, i) => unpackShot(p, 'B' + i, o.b.n)) } : null,
-    rB: o.rb || null,
-    rA: o.ra || null,
+
+const randomCode = () => Array.from({ length: 5 }, () => pick(CODE_CHARS)).join('');
+const inviteLink = (code) => `${location.href.split('#')[0]}#salle=${code}`;
+
+function duelError(msg) { $('#duel-error').textContent = msg || ''; }
+
+// ---------- Salle d'attente ----------
+function openDuelModal(code) {
+  $('#home-error').textContent = '';
+  code = code || state.pendingRoom || '';
+  if (!checkIdentity((msg) => homeError(`${msg}${code ? ` Puis clique sur « Duel en direct » pour rejoindre la salle ${code}.` : ''}`))) {
+    state.pendingRoom = code; // invitation gardée en mémoire
+    return;
+  }
+  state.pendingRoom = '';
+  leaveDuel();
+  duelError('');
+  $('#duel-setup').hidden = false;
+  $('#duel-lobby').hidden = true;
+  $('#room-code').value = code || '';
+  openModal('#modal-duel');
+  setTimeout(() => (code ? $('#btn-room-join') : $('#btn-room-create')).focus(), 50);
+}
+
+function newLive(role, code) {
+  state.live = {
+    role, code, peer: null, conn: null,
+    phase: 'lobby',
+    opp: { name: '', shots: 0, phase: 'lobby', city: '', left: false },
+    endsAt: 0, tick: null, mineDone: false, oppPhotos: null, oppNotes: null, finished: false,
   };
+  return state.live;
 }
 
-function shareLink(code) {
-  return `${location.href.split('#')[0]}#defi=${code}`;
+function showLobby() {
+  const live = state.live;
+  $('#duel-setup').hidden = true;
+  $('#duel-lobby').hidden = false;
+  $('#lobby-code').textContent = live.code;
+  const host = live.role === 'host';
+  $('#lobby-dest-field').hidden = !host;
+  $('#btn-duel-go').hidden = !host;
+  $('#btn-duel-go').disabled = !live.opp.name;
+  const me = `<div class="player"><span>${host ? '👑 ' : ''}${esc(state.name)} (toi)</span></div>`;
+  const opp = live.opp.name
+    ? `<div class="player"><span>${host ? '' : '👑 '}${esc(live.opp.name)}</span><span>✓ connecté</span></div>`
+    : '<div class="player waiting"><span>En attente d\'un adversaire…</span></div>';
+  $('#lobby-players').innerHTML = host ? me + opp : opp + me;
+  $('#lobby-status').textContent = host
+    ? (live.opp.name ? 'Tout le monde est là : lance la partie !' : 'Envoie le code (ou le lien) à ton adversaire.')
+    : (live.opp.name ? `En attente que ${live.opp.name} lance la partie…` : 'Connexion à la salle…');
 }
 
-function showShare(title, text) {
-  const code = encodeChallenge(state.challenge);
-  $('#share-title').textContent = title;
-  $('#share-text').textContent = text;
-  $('#share-code').value = code;
-  $('#btn-copy-link').onclick = () => copyText(shareLink(code), 'Lien copié !');
-  $('#btn-copy-code').onclick = () => copyText(code, 'Code copié !');
-  openModal('#modal-share');
+async function createRoom() {
+  duelError('');
+  try { await loadPeerJs(); } catch (e) { duelError(e.message); return; }
+  const live = newLive('host', randomCode());
+  showLobby();
+  const peer = new Peer(PEER_PREFIX + live.code);
+  live.peer = peer;
+  peer.on('open', () => showLobby());
+  peer.on('connection', (conn) => {
+    if (live.conn) { // salle déjà pleine
+      conn.on('open', () => { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 500); });
+      return;
+    }
+    setupConn(conn);
+  });
+  peer.on('error', (err) => {
+    if (err.type === 'unavailable-id') { peer.destroy(); createRoom(); return; } // code déjà pris : on en tire un autre
+    duelError(peerErrorText(err));
+  });
 }
 
-async function copyText(text, okMsg) {
+async function joinRoom() {
+  duelError('');
+  const code = $('#room-code').value.trim().toUpperCase();
+  if (code.length !== 5) { duelError('Le code de la salle fait 5 caractères.'); return; }
+  try { await loadPeerJs(); } catch (e) { duelError(e.message); return; }
+  const live = newLive('guest', code);
+  showLobby();
+  const peer = new Peer();
+  live.peer = peer;
+  peer.on('open', () => setupConn(peer.connect(PEER_PREFIX + code, { reliable: true })));
+  peer.on('error', (err) => {
+    if (err.type === 'peer-unavailable') {
+      duelError(`Aucune salle « ${code} ». Vérifie le code avec ton adversaire.`);
+      $('#duel-setup').hidden = false;
+      $('#duel-lobby').hidden = true;
+      leaveDuel();
+      return;
+    }
+    duelError(peerErrorText(err));
+  });
+}
+
+function peerErrorText(err) {
+  if (err.type === 'browser-incompatible') return 'Ton navigateur ne gère pas le duel en direct. Essaie Chrome, Edge ou Firefox.';
+  if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error') return 'Connexion au serveur de duel impossible. Vérifie ta connexion internet et réessaie.';
+  return `Erreur de connexion (${err.type}). Réessaie.`;
+}
+
+function setupConn(conn) {
+  const live = state.live;
+  live.conn = conn;
+  conn.on('open', () => send({ t: 'hello', name: state.name }));
+  conn.on('data', (m) => { if (state.live === live) onDuelMessage(m); });
+  conn.on('close', () => { if (state.live === live) onOpponentLeft(); });
+  conn.on('error', () => {});
+}
+
+function send(msg) {
+  const c = state.live && state.live.conn;
+  if (c && c.open) c.send(msg);
+}
+
+function sendStatus() {
+  if (!state.live) return;
+  send({ t: 'status', shots: state.shots.length, phase: state.live.phase, city: state.spot ? state.spot.name : '' });
+  renderDuelBar();
+}
+
+function setPhase(p) {
+  if (!state.live) return;
+  state.live.phase = p;
+  sendStatus();
+}
+
+function onDuelMessage(m) {
+  const live = state.live;
+  if (!m || typeof m !== 'object') return;
+  switch (m.t) {
+    case 'hello':
+      live.opp.name = String(m.name || 'Adversaire').slice(0, 16);
+      if (live.phase === 'lobby') showLobby();
+      break;
+    case 'full':
+      duelError('Cette salle est déjà pleine.');
+      leaveDuel();
+      break;
+    case 'start':
+      if (live.role === 'guest') guestStart(m.start);
+      break;
+    case 'status':
+      Object.assign(live.opp, { shots: m.shots | 0, phase: m.phase, city: m.city || '' });
+      renderDuelBar();
+      if ($('#screen-wait').classList.contains('active')) renderWait();
+      break;
+    case 'done':
+      live.oppPhotos = Array.isArray(m.photos) ? m.photos.slice(0, KEEP) : [];
+      live.opp.phase = 'done';
+      renderDuelBar();
+      maybeStartRating();
+      break;
+    case 'notes':
+      live.oppNotes = Array.isArray(m.notes) ? m.notes.map((n) => clamp(n | 0, 1, 10)) : [];
+      live.opp.phase = 'rated';
+      renderDuelBar();
+      maybeVerdict();
+      break;
+  }
+}
+
+function onOpponentLeft() {
+  const live = state.live;
+  live.opp.left = true;
+  live.conn = null;
+  renderDuelBar();
+  if (live.finished) return;
+  if (live.phase === 'lobby') {
+    live.opp.name = '';
+    if (live.role === 'host') showLobby();
+    else { duelError('L\'hôte a fermé la salle.'); leaveDuel(); }
+    return;
+  }
+  toast(`${live.opp.name || 'Ton adversaire'} s'est déconnecté.`, 4000);
+  if ($('#screen-wait').classList.contains('active')) renderWait();
+}
+
+function leaveDuel() {
+  const live = state.live;
+  if (!live) return;
+  clearInterval(live.tick);
+  state.live = null;
+  try { if (live.conn) live.conn.close(); } catch (e) { /* déjà fermé */ }
+  try { if (live.peer) live.peer.destroy(); } catch (e) { /* déjà fermé */ }
+  state.challenge = null;
+  renderDuelBar();
+}
+
+// ---------- Lancement ----------
+async function hostStart() {
+  const live = state.live;
+  if (!live || !live.opp.name) return;
+  closeModal('#modal-duel');
+  const choice = $('#lobby-dest').value;
+  const tries = choice === 'random' ? [...SPOTS].sort(() => Math.random() - 0.5) : [spotById(choice), ...SPOTS];
   try {
-    await navigator.clipboard.writeText(text);
+    await beginSession({ spot: tries[0] });
+    // Si aucune rue n'a été trouvée, on essaie d'autres villes
+    for (let i = 1; !state.start && i < 4; i++) await travelTo(tries[i]);
   } catch (e) {
-    const t = $('#share-code');
-    const old = t.value;
-    t.value = text;
-    t.select();
-    document.execCommand('copy');
-    t.value = old;
-  }
-  const b = document.activeElement;
-  if (b && b.tagName === 'BUTTON') {
-    const label = b.textContent;
-    b.textContent = okMsg;
-    setTimeout(() => { b.textContent = label; }, 1500);
-  }
-}
-
-// A lance un défi à partir de sa sélection
-function createChallenge() {
-  if (!state.start || !state.mine) return;
-  state.challenge = { start: state.start, a: { name: state.name, shots: state.mine }, b: null, rB: null, rA: null };
-  showShare('Défier quelqu\'un',
-    `Envoie ce lien (ou ce code) à ton adversaire. Il partira du même endroit que toi à ${spotById(state.start.s).name}, prendra ses photos, puis notera les tiennes.`);
-}
-
-// Ouverture d'un code ou d'un lien reçu
-function openCode(raw) {
-  raw = String(raw || '').trim();
-  const m = raw.match(/defi=([\w-]+)/);
-  const code = m ? m[1] : raw.replace(/\s+/g, '');
-  if (!code) return;
-  readIdentity();
-  let ch;
-  try { ch = decodeChallenge(code); } catch (e) {
-    homeError('Ce code de défi est invalide ou incomplet. Vérifie qu\'il a été copié en entier.');
+    console.error(e);
+    homeError(e.message || 'Impossible de démarrer.');
+    leaveDuel();
     return;
   }
-  const needsKey = [...ch.a.shots, ...(ch.b ? ch.b.shots : [])].some((s) => s.seed == null);
-  if (needsKey && !state.key && !state.demo) {
-    homeError('Colle d\'abord ta clé API Google Maps, puis rouvre le défi.');
+  if (!state.start) { homeError('Impossible de trouver une rue de départ. Réessaie.'); leaveDuel(); return; }
+  send({ t: 'start', start: state.start });
+  startDuelClock();
+}
+
+async function guestStart(start) {
+  closeModal('#modal-duel');
+  try {
+    await beginSession({ start, oppName: state.live.opp.name });
+  } catch (e) {
+    console.error(e);
+    homeError(e.message || 'Impossible de démarrer.');
+    leaveDuel();
     return;
   }
-  state.challenge = ch;
-  $('#code-input').value = '';
-
-  if (!ch.b) {
-    // Étape 1 : je relève le défi
-    renderChallengeBanner();
-    show('screen-home');
-  } else if (!ch.rA) {
-    // Étape 2 : l'adversaire m'a renvoyé ses photos, je les note
-    startRating('A');
-  } else {
-    // Étape 3 : tout est noté
-    showVerdict();
-  }
+  startDuelClock();
 }
 
-function renderChallengeBanner() {
-  const ch = state.challenge;
-  const banner = $('#challenge-banner');
-  const inChallenge = ch && !ch.b;
-  banner.hidden = !inChallenge;
-  $('#field-dest').hidden = !!inChallenge;
-  $('#btn-start').textContent = inChallenge ? 'Relever le défi' : 'Jouer en solo';
-  $('#btn-start-duel').hidden = !!inChallenge;
-  $('#duel-hint').hidden = !!inChallenge;
-  if (inChallenge) {
-    banner.innerHTML = `<b>Défi de ${esc(ch.a.name)}</b><br>Départ : ${esc(spotById(ch.start.s).name)}. Prends tes photos, puis note les siennes.
-      <button class="link-btn" id="btn-cancel-challenge">annuler</button>`;
-    $('#btn-cancel-challenge').onclick = goHome;
-  }
+function startDuelClock() {
+  const live = state.live;
+  if (!live) return;
+  live.endsAt = Date.now() + DUEL_MS;
+  setPhase('game');
+  clearInterval(live.tick);
+  live.tick = setInterval(() => {
+    if (state.live !== live) return;
+    renderDuelBar();
+    if (!live.mineDone && Date.now() >= live.endsAt) timeUp();
+  }, 250);
 }
 
-// Notation : who = 'B' (B note les photos de A) ou 'A' (A note celles de B)
+function renderDuelBar() {
+  const bar = $('#duel-bar');
+  const live = state.live;
+  const visible = !!live && live.phase !== 'lobby' && !live.finished;
+  bar.hidden = !visible;
+  if (!visible) return;
+  let clock = '✓';
+  let low = false;
+  if (!live.mineDone) {
+    const left = Math.max(0, live.endsAt - Date.now());
+    const s = Math.ceil(left / 1000);
+    clock = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    low = s <= 30;
+  }
+  const o = live.opp;
+  const status = o.left ? 'déconnecté' : (PHASES[o.phase] || '');
+  bar.innerHTML = `<span class="clock${low ? ' low' : ''}">${clock}</span>
+    <span class="opp"><b>${esc(o.name)}</b> · 📷 ${o.shots}/${MAX_SHOTS}${o.city ? ` · ${esc(o.city)}` : ''} · ${status}</span>`;
+}
+
+// ---------- Fin du chrono / envoi des photos ----------
+function timeUp() {
+  toast('⏱ Temps écoulé !', 3000);
+  forceFinish();
+}
+
+// Termine la séance tout de suite : complète la sélection avec les premières photos si besoin
+function forceFinish() {
+  const live = state.live;
+  if (!live || live.mineDone) return;
+  closeModal('#modal-travel');
+  setAiming(false);
+  const keep = Math.min(KEEP, state.shots.length);
+  state.selected = state.selected.filter((id) => state.shots.some((s) => s.id === id)).slice(0, keep);
+  for (const s of state.shots) {
+    if (state.selected.length >= keep) break;
+    if (!state.selected.includes(s.id)) state.selected.push(s.id);
+  }
+  state.selected.forEach((id) => { if (!state.edits[id]) state.edits[id] = { ...DEFAULT_EDIT }; });
+  finishEditing();
+}
+
+function submitMine(shots) {
+  const live = state.live;
+  live.mineDone = true;
+  live.myShots = shots;
+  send({ t: 'done', photos: shots.map(packShot) });
+  setPhase('done');
+  showWait();
+  maybeStartRating();
+}
+
+function showWait(title) {
+  show('screen-wait');
+  renderWait(title);
+}
+
+function renderWait(title) {
+  const live = state.live;
+  if (!live) return;
+  const o = live.opp;
+  if (title) $('#wait-title').textContent = title;
+  else $('#wait-title').textContent = live.phase === 'rated' ? 'Notes envoyées !' : 'Photos envoyées !';
+  $('#wait-sub').textContent = o.left
+    ? `${o.name || 'Ton adversaire'} s'est déconnecté. Tu peux quitter le duel.`
+    : live.phase === 'rated'
+      ? `En attente des notes de ${o.name}…`
+      : `En attente de ${o.name} (${PHASES[o.phase] || '…'}, ${o.shots} photo${o.shots > 1 ? 's' : ''})…`;
+}
+
+// ---------- Notation ----------
+function maybeStartRating() {
+  const live = state.live;
+  if (!live || !live.mineDone || !live.oppPhotos || state.challenge) return;
+  const me = { name: state.name, shots: live.myShots };
+  const opp = { name: live.opp.name, shots: live.oppPhotos.map((p, i) => unpackShot(p, 'O' + i, live.opp.name)) };
+  state.challenge = live.role === 'host'
+    ? { a: me, b: opp, rA: null, rB: null }
+    : { a: opp, b: me, rA: null, rB: null };
+  setPhase('rating');
+  startRating(live.role === 'host' ? 'A' : 'B');
+}
+
+// who = 'A' : l'hôte note les photos de B. who = 'B' : l'invité note celles de A.
 async function startRating(who) {
   const ch = state.challenge;
-  const rater = who === 'B' ? ch.b : ch.a;
   const target = who === 'B' ? ch.a : ch.b;
   state.rating = { who, notes: target.shots.map(() => 0) };
   show('screen-duel');
-  $('#duel-title').textContent = `${rater.name}, à toi de noter !`;
-  $('#duel-sub').textContent = `Donne une note sur 10 à chaque photo de ${target.name}. Sois honnête 😉`;
+  $('#duel-title').textContent = `Note les photos de ${target.name}`;
+  $('#duel-sub').textContent = target.shots.length
+    ? `Donne une note sur 10 à chaque photo. ${target.name} note les tiennes en même temps. Sois honnête 😉`
+    : `${target.name} n'a pris aucune photo… Valide pour voir le résultat.`;
   const grid = $('#duel-grid');
   grid.innerHTML = '';
+  $('#btn-duel-validate').disabled = target.shots.length > 0;
   for (const [i, shot] of target.shots.entries()) {
     const card = el('div', 'result-card');
     card.appendChild(await photoCanvas(shot));
@@ -968,20 +1207,29 @@ async function startRating(who) {
     card.appendChild(body);
     grid.appendChild(card);
   }
-  $('#btn-duel-validate').disabled = true;
 }
 
 function validateRating() {
   const ch = state.challenge;
+  const live = state.live;
+  if (!ch || !live) return;
   const { who, notes } = state.rating;
-  if (who === 'B') {
-    ch.rB = notes;
-    $('#next-text').textContent = `Il faut maintenant que ${ch.a.name} note tes photos.`;
-    $('#btn-next-here').textContent = `${ch.a.name} est à côté de moi : il note maintenant`;
-    $('#btn-next-send').textContent = `Envoyer mes photos à ${ch.a.name}`;
-    openModal('#modal-next');
-  } else {
-    ch.rA = notes;
+  if (who === 'A') ch.rA = notes; else ch.rB = notes;
+  send({ t: 'notes', notes });
+  setPhase('rated');
+  showWait('Notes envoyées !');
+  maybeVerdict();
+}
+
+function maybeVerdict() {
+  const live = state.live;
+  const ch = state.challenge;
+  if (!live || !ch || !live.oppNotes) return;
+  if (live.role === 'host') ch.rB = live.oppNotes; else ch.rA = live.oppNotes;
+  if (ch.rA && ch.rB) {
+    live.finished = true;
+    clearInterval(live.tick);
+    renderDuelBar();
     showVerdict();
   }
 }
@@ -995,8 +1243,6 @@ async function showVerdict() {
   show('screen-verdict');
   $('#verdict-title').textContent = totalA === totalB ? 'Égalité !' : `${totalA > totalB ? ch.a.name : ch.b.name} gagne !`;
   $('#verdict-sub').textContent = `${ch.a.name} ${totalA}/${max}  —  ${ch.b.name} ${totalB}/${max}`;
-  $('#btn-verdict-share').onclick = () => showShare('Envoyer le résultat',
-    'Envoie ce lien (ou ce code) à ton adversaire pour qu\'il voie le verdict.');
 
   const cols = $('#verdict-cols');
   cols.innerHTML = '';
@@ -1008,11 +1254,12 @@ async function showVerdict() {
     const col = el('div', 'verdict-col' + (win ? ' winner' : ''));
     col.appendChild(el('div', 'verdict-head',
       `<span class="verdict-name">${win ? '🏆 ' : ''}${esc(p.name)}</span><span class="score-big">${total}<small>/${max}</small></span>`));
+    if (!p.shots.length) col.appendChild(el('p', 'muted', 'Aucune photo.'));
     for (const [i, shot] of p.shots.entries()) {
       const card = el('div', 'result-card');
       const canvas = await photoCanvas(shot);
       card.appendChild(canvas);
-      const note = notes ? notes[i] : '–';
+      const note = notes && notes[i] ? notes[i] : '–';
       const body = el('div', 'body', `<div class="title-row"><b>${esc(shot.city)}</b><span class="pts">${note}<small>/10</small></span></div>`);
       const dl = el('button', 'btn small', 'Télécharger');
       dl.addEventListener('click', () => downloadCanvas(canvas, `superspot-duel-${p.name}-${i + 1}.png`));
@@ -1021,6 +1268,24 @@ async function showVerdict() {
       col.appendChild(card);
     }
     cols.appendChild(col);
+  }
+}
+
+async function copyText(text, btn) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (e) {
+    const t = document.createElement('textarea');
+    t.value = text;
+    document.body.appendChild(t);
+    t.select();
+    document.execCommand('copy');
+    t.remove();
+  }
+  if (btn) {
+    const label = btn.textContent;
+    btn.textContent = 'Copié !';
+    setTimeout(() => { btn.textContent = label; }, 1500);
   }
 }
 
@@ -1124,40 +1389,39 @@ function bind() {
   $('#btn-to-edit').addEventListener('click', goToEdit);
   $('#btn-to-results').addEventListener('click', finishEditing);
   $('#btn-replay').addEventListener('click', goHome);
-  $('#btn-challenge').addEventListener('click', createChallenge);
-  $('#btn-share-close').addEventListener('click', () => {
-    closeModal('#modal-share');
-    // B vient d'envoyer ses photos : sa partie est terminée
-    if ($('#screen-duel').classList.contains('active')) goHome();
-  });
-  $('#btn-open-code').addEventListener('click', () => openCode($('#code-input').value));
   $('#btn-duel-validate').addEventListener('click', validateRating);
-  $('#btn-next-here').addEventListener('click', () => { closeModal('#modal-next'); startRating('A'); });
-  $('#btn-next-send').addEventListener('click', () => {
-    closeModal('#modal-next');
-    showShare(`Envoyer à ${state.challenge.a.name}`,
-      `Envoie ce lien (ou ce code) à ${state.challenge.a.name} : il verra tes photos, les notera, et découvrira le verdict.`);
-  });
   $('#btn-verdict-new').addEventListener('click', goHome);
+  $('#btn-wait-quit').addEventListener('click', goHome);
+
+  // Duel en direct
+  $('#btn-room-create').addEventListener('click', createRoom);
+  $('#btn-room-join').addEventListener('click', joinRoom);
+  $('#room-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinRoom(); });
+  $('#btn-duel-go').addEventListener('click', hostStart);
+  $('#btn-copy-room').addEventListener('click', (e) => copyText(inviteLink(state.live.code), e.currentTarget));
+  $('#btn-duel-cancel').addEventListener('click', () => { leaveDuel(); closeModal('#modal-duel'); });
+  const dest = $('#lobby-dest');
+  dest.appendChild(new Option('Aléatoire', 'random'));
+  SPOTS.forEach((s) => dest.appendChild(new Option(`${s.name} — ${s.place}`, s.id)));
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closeModal('#modal-travel'); closeModal('#modal-share'); setAiming(false); }
+    if (e.key === 'Escape') { closeModal('#modal-travel'); setAiming(false); }
     if (!$('#screen-game').classList.contains('active')) return;
     if (anyModalOpen()) return;
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) pressShutter(); }
   });
+  addEventListener('beforeunload', leaveDuel);
 }
 
 initHome();
 bind();
 
-// Lien de défi ouvert directement (…/index.html#defi=…)
-function openCodeFromHash() {
-  if (!location.hash.startsWith('#defi=')) return;
-  const raw = location.hash;
+// Lien d'invitation ouvert directement (…/index.html#salle=CODE)
+function openRoomFromHash() {
+  const m = location.hash.match(/^#salle=([A-Za-z0-9]{5})$/);
+  if (!m) return;
   history.replaceState(null, '', location.pathname + location.search);
-  closeModal('#modal-share');
-  openCode(raw);
+  if (!state.live) openDuelModal(m[1].toUpperCase());
 }
-addEventListener('hashchange', openCodeFromHash);
-openCodeFromHash();
+addEventListener('hashchange', openRoomFromHash);
+openRoomFromHash();

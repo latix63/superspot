@@ -17,8 +17,6 @@
     <div class="logo">SUPER<span>SPOT</span></div>
     <p class="tagline">Parcours les rues les plus chics du monde.<br><b>10 clichés</b> sur ta pellicule. Garde les <b>3 meilleurs</b>.</p>
 
-    <div class="challenge-banner" id="challenge-banner" hidden></div>
-
     <label class="field">
       <span>Ton pseudo</span>
       <input id="player-name" type="text" maxlength="16" placeholder="Ton prénom" autocomplete="off">
@@ -45,15 +43,9 @@
     </label>
 
     <button id="btn-start" class="btn primary big">Jouer en solo</button>
-    <button id="btn-start-duel" class="btn big duel-btn">⚔️ Défier quelqu'un</button>
-    <p class="hint" id="duel-hint">Tu fais ta séance, puis tu reçois un lien à envoyer à ton adversaire.</p>
+    <button id="btn-start-duel" class="btn big duel-btn">⚔️ Duel en direct</button>
+    <p class="hint">Jouez en même temps, 3 minutes chrono. Puis chacun note les photos de l'autre.</p>
     <p class="error" id="home-error"></p>
-
-    <details class="code-box" id="code-box">
-      <summary>Rejoindre un défi : colle le lien ou le code reçu</summary>
-      <textarea id="code-input" rows="3" placeholder="Colle le lien ou le code envoyé par ton adversaire"></textarea>
-      <button class="btn small" id="btn-open-code">Ouvrir le défi</button>
-    </details>
 
     <details class="rules">
       <summary>Règles du jeu</summary>
@@ -62,7 +54,7 @@
         <li><b>Molette</b> ou boutons <b>− / +</b> pour zoomer.</li>
         <li><b>Espace</b> (ou le bouton rouge) une fois pour sortir le viseur, une 2e fois pour déclencher. <b>Échap</b> pour ranger l'appareil.</li>
         <li>À la fin, garde 3 photos et retouche-les avec des effets.</li>
-        <li><b>Duel 1 vs 1</b> : clique sur « Défier quelqu'un », fais ta séance, puis envoie le lien obtenu. Ton adversaire part du même endroit, puis chacun note les 3 photos de l'autre sur 10.</li>
+        <li><b>Duel en direct</b> : un joueur crée une salle et envoie le code, l'autre la rejoint. Vous partez du même endroit, avec <b>3 minutes</b> pour photographier, choisir et retoucher. Puis chacun note les 3 photos de l'autre sur 10.</li>
       </ul>
     </details>
   </div>
@@ -155,11 +147,10 @@
   <header class="page-head">
     <div>
       <h1>Ta sélection</h1>
-      <p>Tes 3 meilleures photos. Défie quelqu'un pour savoir qui est le meilleur photographe !</p>
+      <p>Tes 3 meilleures photos. Lance un duel en direct pour savoir qui est le meilleur photographe !</p>
     </div>
     <div class="head-actions">
-      <button class="btn" id="btn-replay">Nouvelle session</button>
-      <button class="btn primary" id="btn-challenge">Défier quelqu'un</button>
+      <button class="btn primary" id="btn-replay">Nouvelle session</button>
     </div>
   </header>
   <div class="results" id="results"></div>
@@ -185,12 +176,24 @@
       <p id="verdict-sub"></p>
     </div>
     <div class="head-actions">
-      <button class="btn" id="btn-verdict-share">Envoyer le résultat</button>
-      <button class="btn primary" id="btn-verdict-new">Nouvelle partie</button>
+      <button class="btn primary" id="btn-verdict-new">Retour à l'accueil</button>
     </div>
   </header>
   <div class="verdict" id="verdict-cols"></div>
 </section>
+
+<!-- ============ DUEL : ATTENTE ============ -->
+<section id="screen-wait" class="screen page">
+  <div class="wait-box">
+    <div class="spinner"></div>
+    <h1 id="wait-title">En attente…</h1>
+    <p class="muted" id="wait-sub"></p>
+    <button class="btn ghost" id="btn-wait-quit">Quitter le duel</button>
+  </div>
+</section>
+
+<!-- Barre du duel : chrono + progression de l'adversaire -->
+<div id="duel-bar" hidden></div>
 
 <!-- ============ MODALES ============ -->
 <div class="modal" id="modal-travel">
@@ -201,26 +204,35 @@
   </div>
 </div>
 
-<div class="modal" id="modal-share">
+<div class="modal" id="modal-duel">
   <div class="modal-box">
-    <h2 id="share-title">Défier quelqu'un</h2>
-    <p class="muted" id="share-text"></p>
-    <textarea id="share-code" rows="5" readonly></textarea>
-    <div class="row">
-      <button class="btn primary" id="btn-copy-link">Copier le lien</button>
-      <button class="btn" id="btn-copy-code">Copier le code</button>
-    </div>
-    <p class="muted small">Le lien marche quand le jeu est en ligne (GitHub). Sinon, envoie le code : ton adversaire le colle sur l'écran d'accueil.</p>
-    <button class="btn ghost" id="btn-share-close">Fermer</button>
-  </div>
-</div>
+    <h2>⚔️ Duel en direct</h2>
 
-<div class="modal" id="modal-next">
-  <div class="modal-box">
-    <h2>Et maintenant ?</h2>
-    <p class="muted" id="next-text"></p>
-    <button class="btn primary" id="btn-next-here">Il est à côté de moi : il note maintenant</button>
-    <button class="btn" id="btn-next-send">Lui envoyer mes photos</button>
+    <div id="duel-setup">
+      <button class="btn primary big" id="btn-room-create">Créer une salle</button>
+      <p class="or">ou</p>
+      <div class="join-row">
+        <input id="room-code" type="text" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false">
+        <button class="btn" id="btn-room-join">Rejoindre</button>
+      </div>
+      <p class="muted small">3 minutes pour photographier, choisir et retoucher tes 3 photos. Ensuite, chacun note les photos de l'autre.</p>
+    </div>
+
+    <div id="duel-lobby" hidden>
+      <p class="muted small center">Code de la salle</p>
+      <div class="room-code" id="lobby-code">—</div>
+      <button class="btn small" id="btn-copy-room">Copier le lien d'invitation</button>
+      <div class="players" id="lobby-players"></div>
+      <label class="field" id="lobby-dest-field">
+        <span>Destination</span>
+        <select id="lobby-dest"></select>
+      </label>
+      <button class="btn primary big" id="btn-duel-go" disabled>Lancer la partie</button>
+      <p class="muted small center" id="lobby-status"></p>
+    </div>
+
+    <p class="error" id="duel-error"></p>
+    <button class="btn ghost" id="btn-duel-cancel">Annuler</button>
   </div>
 </div>
 

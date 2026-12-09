@@ -18,20 +18,23 @@ puis tu défies un adversaire en **1 vs 1**.
 
 **Sans clé ?** Ajoute `?demo` à l'adresse (`index.html?demo`) pour tester le jeu avec des rues simulées.
 
-## Duel 1 vs 1
+## Duel en direct (1 vs 1)
 
-Chacun joue sur son PC, sans serveur : tout passe par un lien (ou un code à copier-coller).
+Vous jouez **en même temps**, chacun sur son PC.
 
-1. **Toi** : sur l'accueil, clique sur **⚔️ Défier quelqu'un** et fais ta séance. À la fin, le jeu te donne
-   un lien (et un code) à envoyer à ton adversaire.
-2. **Ton adversaire** : il ouvre le lien, ou colle le code dans « Tu as reçu un défi ? » sur l'écran d'accueil.
-   Il part **exactement du même endroit** que toi, fait sa séance, puis note tes 3 photos sur 10.
-3. Ensuite, deux possibilités :
-   - vous êtes à côté : il te passe le clavier et tu notes ses photos tout de suite ;
-   - sinon : il te renvoie un lien/code, tu l'ouvres et tu notes ses photos.
-4. **Verdict** : le total le plus haut sur 30 gagne. « Envoyer le résultat » pour lui montrer le verdict.
+1. **Toi** : clique sur **⚔️ Duel en direct**, puis **Créer une salle**. Envoie le code à 5 lettres
+   (ou le lien d'invitation) à ton adversaire.
+2. **Ton adversaire** : il clique sur **⚔️ Duel en direct**, tape le code, puis **Rejoindre**
+   (ou il ouvre simplement le lien d'invitation).
+3. Quand il apparaît dans la salle, choisis la destination et clique sur **Lancer la partie**.
+   Vous partez **exactement du même endroit**.
+4. **3 minutes chrono** pour photographier, choisir et retoucher tes 3 photos. En haut de l'écran,
+   tu vois le temps restant et ce que fait ton adversaire (nombre de photos, ville, étape).
+   À la fin du temps, tes photos sont envoyées automatiquement.
+5. Chacun note les 3 photos de l'autre sur 10, puis le **verdict** s'affiche chez les deux : le total sur 30 le plus haut gagne.
 
-Le lien ne fonctionne que si le jeu est en ligne (GitHub Pages). En local, utilisez le **code**.
+La connexion entre les deux navigateurs passe par [PeerJS](https://peerjs.com) (gratuit, sans compte).
+Sur certains réseaux très protégés (entreprise, école), elle peut être bloquée.
 Chaque joueur a besoin d'une clé API (la même peut être partagée en privé, ou chacun la sienne).
 
 ## Obtenir une clé API Google
