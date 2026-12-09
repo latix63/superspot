@@ -390,3 +390,30 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 }
 #duel-bar .opp { color: #cfd2d8; }
 #btn-develop { white-space: nowrap; }
+
+/* ---------- déclencheur blanc façon appareil photo ---------- */
+#btn-shutter { width: 76px; height: 76px; border: 4px solid #fff; padding: 5px; background: rgba(0, 0, 0, .25); }
+#btn-shutter span { background: #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
+#btn-shutter:hover span { background: #f1f1f1; }
+#btn-shutter:active span { transform: scale(.86); }
+#btn-shutter.aiming { border-color: var(--gold); box-shadow: 0 0 0 5px rgba(255, 196, 61, .3), 0 6px 24px rgba(0, 0, 0, .5); animation: none; }
+#btn-shutter.aiming span { background: #fff; }
+
+/* ---------- aperçu de la photo prise ---------- */
+.shot-preview {
+  position: absolute; right: 16px; bottom: 76px; z-index: 4; width: min(360px, 70vw); border-radius: 14px; overflow: hidden;
+  background: var(--glass-strong); border: 1px solid var(--glass-line); box-shadow: 0 12px 40px rgba(0, 0, 0, .55);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  opacity: 0; transform: translateY(12px) scale(.97); transition: opacity .2s, transform .2s;
+}
+.shot-preview.show { opacity: 1; transform: none; }
+.pv-img { aspect-ratio: 16 / 10; background: #0d0e12; display: grid; place-items: center; }
+.pv-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pv-loading { color: var(--muted); font-size: .85rem; }
+.pv-bar { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
+.pv-bar b { flex: 1; font-size: .9rem; }
+.pv-del:hover:not(:disabled) { border-color: var(--accent); color: #fff; background: rgba(225, 6, 0, .35); }
+.strip img { cursor: pointer; }
+.strip img:hover { border-color: #fff; }
+/* le point rouge clignotant faisait « enregistrement vidéo » : on le retire */
+.rec .dot { display: none; }

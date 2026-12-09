@@ -101,7 +101,7 @@
     </div>
     <div class="shutter-wrap">
       <span class="shutter-hint" id="shutter-hint">Espace : viser</span>
-      <button id="btn-shutter" title="Viser puis déclencher (Espace)"><span></span></button>
+      <button id="btn-shutter" title="Viser puis déclencher (Espace)" aria-label="Prendre la photo"><span></span></button>
     </div>
     <div class="right">
       <div class="strip" id="hud-strip"></div>
@@ -109,6 +109,14 @@
     </div>
   </div>
 
+  <div class="shot-preview" id="shot-preview" hidden>
+    <div class="pv-img" id="pv-img"></div>
+    <div class="pv-bar">
+      <b id="pv-title">Photo 1/10</b>
+      <button class="btn small pv-del" id="pv-del" title="Supprimer cette photo (touche Suppr)">🗑 Supprimer</button>
+      <button class="btn small" id="pv-ok">Garder</button>
+    </div>
+  </div>
   <div id="flash"></div>
   <div id="toast"></div>
   <div id="loading" class="loading"><div class="spinner"></div><span id="loading-text">Recherche d'une rue…</span></div>

@@ -451,23 +451,31 @@ async function renderStrip() {
   strip.innerHTML = '';
   for (const shot of state.shots.slice(-4)) {
     const { img } = await getShotImage(shot);
-    strip.appendChild(img.cloneNode());
+    const t = img.cloneNode();
+    t.title = 'Voir la photo (et la supprimer si elle est ratée)';
+    t.addEventListener('click', () => showPreview(shot));
+    strip.appendChild(t);
   }
 }
 
 function shutterSound() {
   try {
     const ctx = shutterSound.ctx || (shutterSound.ctx = new (window.AudioContext || window.webkitAudioContext)());
-    const len = 0.09 * ctx.sampleRate;
+    // petit « clic » d'obturateur discret : deux bruits très courts, adoucis
+    const len = Math.floor(0.025 * ctx.sampleRate);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
-    [0, 0.07].forEach((t) => {
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
+    [0, 0.045].forEach((t) => {
       const src = ctx.createBufferSource();
       src.buffer = buf;
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.value = t ? 2400 : 3200;
+      f.Q.value = 0.9;
       const g = ctx.createGain();
-      g.gain.value = t ? 0.25 : 0.45;
-      src.connect(g).connect(ctx.destination);
+      g.gain.value = t ? 0.07 : 0.12;
+      src.connect(f).connect(g).connect(ctx.destination);
       src.start(ctx.currentTime + t);
     });
   } catch (e) { /* pas de son, pas grave */ }
@@ -524,8 +532,58 @@ function shoot() {
   renderFilm();
   renderStrip();
   sendStatus();
-  toast(`Photo ${state.shots.length}/${MAX_SHOTS}`);
-  if (state.shots.length >= MAX_SHOTS) setTimeout(goToSelection, 900);
+  showPreview(shot);
+  if (state.shots.length >= MAX_SHOTS) {
+    toast('Pellicule terminée ! Supprime une photo ratée pour en reprendre une, sinon on passe au développement.', 3500);
+    clearTimeout(shoot._done);
+    shoot._done = setTimeout(() => {
+      if (state.shots.length >= MAX_SHOTS && $('#screen-game').classList.contains('active')) { hidePreview(); goToSelection(); }
+    }, 3500);
+  }
+}
+
+// ---------- Aperçu de la dernière photo (avec corbeille) ----------
+function showPreview(shot) {
+  const box = $('#shot-preview');
+  state.previewId = shot.id;
+  const n = state.shots.findIndex((s) => s.id === shot.id) + 1;
+  $('#pv-title').textContent = `Photo ${n}/${MAX_SHOTS}`;
+  const frame = $('#pv-img');
+  frame.innerHTML = '<span class="pv-loading">Développement…</span>';
+  getShotImage(shot).then(({ img }) => {
+    if (state.previewId !== shot.id) return;
+    frame.innerHTML = '';
+    frame.appendChild(img.cloneNode());
+  });
+  box.hidden = false;
+  box.classList.remove('show');
+  void box.offsetWidth;
+  box.classList.add('show');
+  clearTimeout(showPreview._t);
+  showPreview._t = setTimeout(hidePreview, 5000);
+}
+
+function hidePreview() {
+  clearTimeout(showPreview._t);
+  state.previewId = null;
+  $('#shot-preview').classList.remove('show');
+  $('#shot-preview').hidden = true;
+}
+
+function deletePreviewed() {
+  const id = state.previewId;
+  if (!id) return;
+  const i = state.shots.findIndex((s) => s.id === id);
+  if (i < 0) return;
+  state.shots.splice(i, 1);
+  state.selected = state.selected.filter((x) => x !== id);
+  delete state.edits[id];
+  state.imgCache.delete(id);
+  hidePreview();
+  renderFilm();
+  renderStrip();
+  sendStatus();
+  toast(`Photo supprimée · ${MAX_SHOTS - state.shots.length} restante${MAX_SHOTS - state.shots.length > 1 ? 's' : ''}`);
 }
 
 function anyModalOpen() {
@@ -735,6 +793,7 @@ function loadPlainShot(shot) {
 //  Planche contact (choix des 3)
 // ---------------------------------------------------------------------
 function goToSelection() {
+  hidePreview();
   if (!state.shots.length) return;
   closeModal('#modal-travel');
   setAiming(false);
@@ -2143,6 +2202,10 @@ function bind() {
   $('#btn-zoom-out').addEventListener('click', () => setZoom(getZoom() - 0.5));
   $('#btn-travel').addEventListener('click', openTravel);
   $('#btn-back-start').addEventListener('click', backToStart);
+  $('#pv-del').addEventListener('click', deletePreviewed);
+  $('#pv-ok').addEventListener('click', hidePreview);
+  $('#shot-preview').addEventListener('mouseenter', () => clearTimeout(showPreview._t));
+  $('#shot-preview').addEventListener('mouseleave', () => { if (state.previewId) showPreview._t = setTimeout(hidePreview, 2500); });
   $('#btn-travel-close').addEventListener('click', () => closeModal('#modal-travel'));
   $('#btn-develop').addEventListener('click', () => {
     if (state.shots.length < MAX_SHOTS && !confirm(`Il te reste ${MAX_SHOTS - state.shots.length} photo(s). Terminer la séance ?`)) return;
@@ -2176,6 +2239,7 @@ function bind() {
     if (anyModalOpen()) return;
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) pressShutter(); }
     if (e.key === 'r' || e.key === 'R') backToStart();
+    if ((e.key === 'Delete' || e.key === 'Backspace') && state.previewId) { e.preventDefault(); deletePreviewed(); }
   });
   addEventListener('beforeunload', leaveDuel);
 }
