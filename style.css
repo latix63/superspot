@@ -115,10 +115,10 @@ details.rules { margin: 18px 0 0; }
 .compass {
   position: relative; width: 264px; height: 34px; overflow: hidden; border-radius: 999px;
   background: rgba(0, 0, 0, .55); border: 1px solid rgba(255, 255, 255, .12);
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
 }
 .compass-tape { position: absolute; top: 0; left: 50%; height: 100%; will-change: transform; }
+.compass::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(to right, rgba(10, 11, 14, .95), transparent 22%, transparent 78%, rgba(10, 11, 14, .95)); }
 .compass-tape span { position: absolute; top: 50%; transform: translate(-50%, -50%); }
 .c-tick { width: 1px; height: 10px; background: rgba(255, 255, 255, .45); }
 .c-label { font-family: var(--display); font-weight: 800; font-size: .95rem; color: #fff; letter-spacing: .04em; }
@@ -327,3 +327,66 @@ body[data-screen="screen-game"] #duel-bar { bottom: auto; top: 62px; }
 .ranking-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .ranking-col { display: flex; flex-direction: column; gap: 14px; }
 @media (max-width: 900px) { .ranking-cols { grid-template-columns: 1fr; } }
+
+/* =====================================================================
+   Overlay homogène : tous les éléments posés sur Street View partagent
+   le même « verre fumé » (fond sombre translucide + flou + bord clair),
+   pour rester lisibles quel que soit le décor (ciel blanc, façade claire…).
+   ===================================================================== */
+:root {
+  --glass: rgba(10, 11, 14, .8);
+  --glass-strong: rgba(10, 11, 14, .86);
+  --glass-line: rgba(255, 255, 255, .14);
+  --glass-shadow: 0 6px 24px rgba(0, 0, 0, .45);
+  --hud-h: 44px;
+}
+.glass, .loc, .compass, .film, .hud-mode, .hud .btn.ghost, .btn.round, .shutter-hint, .strip:not(:empty), #toast, #duel-bar, .minimap {
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  backdrop-filter: blur(12px) saturate(1.2);
+}
+.hud-top, .hud-bottom { background: none; }
+.hud-top { align-items: flex-start; padding: 14px 16px; }
+.hud-bottom { padding: 16px; }
+
+/* lieu : ville + quartier dans une carte lisible */
+.loc { padding: 8px 14px 9px; border-radius: 12px; min-width: 150px; max-width: 32vw; }
+.loc-city { font-size: 1.6rem; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.loc-place { color: rgba(255, 255, 255, .78); font-size: .82rem; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* même hauteur et même arrondi pour toute la rangée du haut */
+.compass, .film, .hud .btn.ghost, .hud-mode { height: var(--hud-h); border-radius: 12px; }
+.compass { margin-top: 0; }
+.film { align-items: center; padding: 0 12px; }
+.hud-mode { display: inline-flex; align-items: center; padding: 0 14px; font-weight: 600; }
+.hud .btn.ghost { display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; color: #fff; }
+.hud .btn.ghost:hover:not(:disabled) { background: var(--glass-strong); border-color: rgba(255, 255, 255, .3); }
+.c-label { text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+
+/* bas de l'écran */
+.btn.round { width: var(--hud-h); height: var(--hud-h); color: #fff; }
+.btn.round:hover:not(:disabled) { background: var(--glass-strong); border-color: rgba(255, 255, 255, .3); }
+.shutter-hint { padding: 3px 10px; border-radius: 999px; font-size: .72rem; color: #fff; text-shadow: none; }
+#btn-shutter { box-shadow: 0 6px 24px rgba(0, 0, 0, .5); }
+.strip:not(:empty) { padding: 5px; border-radius: 10px; }
+#btn-develop { height: var(--hud-h); border-radius: 12px; box-shadow: var(--glass-shadow); }
+#btn-develop:disabled { opacity: 1; background: var(--glass); border-color: var(--glass-line); color: rgba(255, 255, 255, .55); }
+.minimap { left: 16px; bottom: 76px; border-radius: 12px; padding: 0; opacity: 1; }
+
+/* messages et barre du duel : sous la rangée du haut, jamais par-dessus */
+#toast { top: 136px; border-radius: 12px; color: #fff; }
+body[data-screen="screen-game"] #duel-bar { top: 80px; }
+#duel-bar { padding: 6px 16px; }
+
+/* viseur : textes lisibles sur fond clair */
+.frame .rec { text-shadow: 0 1px 3px #000, 0 0 10px rgba(0, 0, 0, .6); }
+
+@media (max-width: 760px) {
+  .loc { max-width: 46vw; min-width: 0; }
+  .loc-city { font-size: 1.25rem; }
+  .film { display: none; }
+}
+#duel-bar .opp { color: #cfd2d8; }
+#btn-develop { white-space: nowrap; }
