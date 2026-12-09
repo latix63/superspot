@@ -801,8 +801,9 @@ function downloadCanvas(canvas, name) {
 // =====================================================================
 //  DUEL EN DIRECT (1 vs 1, en même temps)
 //
-//  Les deux navigateurs se parlent directement grâce à PeerJS (WebRTC),
-//  sans serveur à nous. L'hôte crée une salle (code à 5 lettres),
+//  Les deux navigateurs se parlent directement grâce à PeerJS (WebRTC).
+//  Si la box internet bloque cette connexion directe, les messages passent
+//  par le relais ntfy.sh. L'hôte crée une salle (code à 5 lettres),
 //  l'invité la rejoint. Messages échangés :
 //    hello  : pseudo              start : point de départ commun
 //    status : nb de photos, étape, ville (pour suivre l'adversaire en direct)
@@ -814,6 +815,10 @@ function downloadCanvas(canvas, name) {
 const DUEL_MS = 3 * 60 * 1000;           // 3 minutes pour photographier, choisir et retoucher
 const PEER_PREFIX = 'superspot-v1-';
 const PEERJS_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+// Relais de secours (gratuit, sans compte) si la connexion directe est bloquée par la box internet
+const RELAY_URL = 'https://ntfy.sh/';
+const RELAY_PREFIX = 'superspot-duel-';
+const randomId = () => Math.random().toString(36).slice(2, 10);
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 const PHASES = {
@@ -882,7 +887,10 @@ function openDuelModal(code) {
 
 function newLive(role, code) {
   state.live = {
-    role, code, peer: null, conn: null,
+    role, code, id: randomId(), oppId: null,
+    transport: null,          // 'p2p' (connexion directe) ou 'relay' (relais ntfy.sh)
+    peer: null, conn: null, es: null,
+    lastStatus: 0, statusTimer: null,
     phase: 'lobby',
     opp: { name: '', shots: 0, phase: 'lobby', city: '', left: false },
     endsAt: 0, tick: null, mineDone: false, oppPhotos: null, oppNotes: null, finished: false,
@@ -909,81 +917,155 @@ function showLobby() {
     : (live.opp.name ? `En attente que ${live.opp.name} lance la partie…` : 'Connexion à la salle…');
 }
 
-async function createRoom() {
-  duelError('');
-  try { await loadPeerJs(); } catch (e) { duelError(e.message); return; }
-  const live = newLive('host', randomCode());
-  showLobby();
-  const peer = new Peer(PEER_PREFIX + live.code);
-  live.peer = peer;
-  peer.on('open', () => showLobby());
-  peer.on('connection', (conn) => {
-    if (live.conn) { // salle déjà pleine
-      conn.on('open', () => { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 500); });
+// ---------- Relais (secours quand la connexion directe est bloquée) ----------
+const relayUrl = (code) => `${RELAY_URL}${RELAY_PREFIX}${code}`;
+
+function openRelay(live) {
+  return new Promise((resolve) => {
+    let es;
+    try { es = new EventSource(`${relayUrl(live.code)}/sse`); } catch (e) { resolve(); return; }
+    live.es = es;
+    es.onopen = () => resolve();
+    es.onmessage = (e) => {
+      if (state.live !== live) return;
+      let m;
+      try { m = JSON.parse(JSON.parse(e.data).message); } catch (err) { return; }
+      onRelayMessage(live, m);
+    };
+    setTimeout(resolve, 5000); // on n'attend pas plus : la connexion directe peut suffire
+  });
+}
+
+function relayPost(msg) {
+  const live = state.live;
+  if (!live) return;
+  fetch(relayUrl(live.code), { method: 'POST', body: JSON.stringify({ ...msg, f: live.id }), keepalive: true })
+    .catch(() => {});
+}
+
+function onRelayMessage(live, m) {
+  if (!m || typeof m !== 'object' || m.f === live.id) return;
+  if (m.to && m.to !== live.id) return;
+  if (m.t === 'full') { onDuelMessage(m); return; }
+  if (m.t === 'hello') {
+    if (live.oppId && m.f !== live.oppId) {            // un troisième joueur : salle pleine
+      if (live.role === 'host') relayPost({ t: 'full', to: m.f });
       return;
     }
-    setupConn(conn);
-  });
-  peer.on('error', (err) => {
-    if (err.type === 'unavailable-id') { peer.destroy(); createRoom(); return; } // code déjà pris : on en tire un autre
-    duelError(peerErrorText(err));
-  });
+    live.oppId = m.f;
+    if (live.transport !== 'relay') useTransport('relay');
+    if (live.role === 'host' && !m.re) relayPost({ t: 'hello', name: state.name, to: m.f, re: 1 });
+    onDuelMessage(m);
+    return;
+  }
+  if (m.f !== live.oppId || live.transport !== 'relay') return;
+  if (m.t === 'bye') onOpponentLeft();
+  else onDuelMessage(m);
+}
+
+function useTransport(kind) {
+  const live = state.live;
+  live.transport = kind;
+  if (kind === 'relay' && live.conn) {
+    const c = live.conn;
+    live.conn = null;
+    try { c.close(); } catch (e) { /* déjà fermé */ }
+  }
+}
+
+// ---------- Création / connexion à une salle ----------
+async function createRoom() {
+  duelError('');
+  const live = newLive('host', randomCode());
+  showLobby();
+  await openRelay(live);
+  if (state.live !== live) return;
+  loadPeerJs().then(() => {
+    if (state.live !== live) return;
+    const peer = new Peer(PEER_PREFIX + live.code);
+    live.peer = peer;
+    peer.on('connection', (conn) => {
+      if (live.transport || live.conn) { // salle déjà pleine
+        conn.on('open', () => { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 500); });
+        return;
+      }
+      setupConn(conn);
+    });
+    peer.on('error', () => {}); // pas grave : le relais prend le relais
+  }).catch(() => {});
 }
 
 async function joinRoom() {
   duelError('');
   const code = $('#room-code').value.trim().toUpperCase();
   if (code.length !== 5) { duelError('Le code de la salle fait 5 caractères.'); return; }
-  try { await loadPeerJs(); } catch (e) { duelError(e.message); return; }
   const live = newLive('guest', code);
   showLobby();
-  const peer = new Peer();
-  live.peer = peer;
-  peer.on('open', () => setupConn(peer.connect(PEER_PREFIX + code, { reliable: true })));
-  // Si rien ne répond au bout de 20 s, on le dit clairement au lieu d'attendre indéfiniment
+  await openRelay(live);
+  if (state.live !== live) return;
+
+  // 1) on tente la connexion directe ; 2) si elle ne s'ouvre pas vite, on passe par le relais
+  const fallback = () => {
+    if (state.live !== live || live.transport) return;
+    useTransport('relay');
+    relayPost({ t: 'hello', name: state.name });
+  };
+  setTimeout(fallback, 6000);
+  loadPeerJs().then(() => {
+    if (state.live !== live) return;
+    const peer = new Peer();
+    live.peer = peer;
+    peer.on('open', () => setupConn(peer.connect(PEER_PREFIX + code, { reliable: true })));
+    peer.on('error', fallback);
+  }).catch(fallback);
+
+  // Si personne ne répond, on le dit clairement au lieu d'attendre indéfiniment
   setTimeout(() => {
     if (state.live !== live || live.opp.name) return;
     leaveDuel();
     $('#duel-setup').hidden = false;
     $('#duel-lobby').hidden = true;
-    duelError(`Impossible de joindre la salle « ${code} ». Vérifie que ton adversaire a toujours la salle ouverte (fenêtre du duel affichée), puis clique à nouveau sur « Rejoindre ».`);
+    duelError(`Personne ne répond dans la salle « ${code} ». Vérifie le code, et que ton adversaire a toujours la fenêtre du duel ouverte, puis clique à nouveau sur « Rejoindre ».`);
   }, 20000);
-  peer.on('error', (err) => {
-    if (err.type === 'peer-unavailable') {
-      duelError(`Aucune salle « ${code} ». Vérifie le code avec ton adversaire.`);
-      $('#duel-setup').hidden = false;
-      $('#duel-lobby').hidden = true;
-      leaveDuel();
-      return;
-    }
-    duelError(peerErrorText(err));
-  });
-}
-
-function peerErrorText(err) {
-  if (err.type === 'browser-incompatible') return 'Ton navigateur ne gère pas le duel en direct. Essaie Chrome, Edge ou Firefox.';
-  if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error') return 'Connexion au serveur de duel impossible. Vérifie ta connexion internet et réessaie.';
-  return `Erreur de connexion (${err.type}). Réessaie.`;
 }
 
 function setupConn(conn) {
   const live = state.live;
-  live.conn = conn;
-  conn.on('open', () => send({ t: 'hello', name: state.name }));
-  conn.on('data', (m) => { if (state.live === live) onDuelMessage(m); });
-  conn.on('close', () => { if (state.live === live) onOpponentLeft(); });
+  conn.on('open', () => {
+    if (state.live !== live) return;
+    if (live.transport) { conn.close(); return; } // le relais a déjà été choisi
+    live.conn = conn;
+    useTransport('p2p');
+    conn.send({ t: 'hello', name: state.name, rid: live.id });
+  });
+  conn.on('data', (m) => {
+    if (state.live === live && live.conn === conn && live.transport === 'p2p') onDuelMessage(m);
+  });
+  conn.on('close', () => {
+    if (state.live === live && live.conn === conn && live.transport === 'p2p') { live.conn = null; onOpponentLeft(); }
+  });
   conn.on('error', () => {});
 }
 
 function send(msg) {
-  const c = state.live && state.live.conn;
-  if (c && c.open) c.send(msg);
+  const live = state.live;
+  if (!live) return;
+  if (live.transport === 'p2p') { if (live.conn && live.conn.open) live.conn.send(msg); }
+  else if (live.transport === 'relay') relayPost(msg);
 }
 
+// Le relais limite le nombre de messages : on regroupe les mises à jour (une toutes les 3 s max)
 function sendStatus() {
-  if (!state.live) return;
-  send({ t: 'status', shots: state.shots.length, phase: state.live.phase, city: state.spot ? state.spot.name : '' });
+  const live = state.live;
+  if (!live) return;
   renderDuelBar();
+  clearTimeout(live.statusTimer);
+  const gap = live.transport === 'relay' ? 3000 : 0;
+  live.statusTimer = setTimeout(() => {
+    if (state.live !== live) return;
+    live.lastStatus = Date.now();
+    send({ t: 'status', shots: state.shots.length, phase: live.phase, city: state.spot ? state.spot.name : '' });
+  }, Math.max(0, live.lastStatus + gap - Date.now()));
 }
 
 function setPhase(p) {
@@ -998,14 +1080,18 @@ function onDuelMessage(m) {
   switch (m.t) {
     case 'hello':
       live.opp.name = String(m.name || 'Adversaire').slice(0, 16);
+      live.opp.left = false;
+      if (m.rid && !live.oppId) live.oppId = m.rid;
       if (live.phase === 'lobby') showLobby();
       break;
     case 'full':
       duelError('Cette salle est déjà pleine.');
+      $('#duel-setup').hidden = false;
+      $('#duel-lobby').hidden = true;
       leaveDuel();
       break;
     case 'start':
-      if (live.role === 'guest') guestStart(m.start);
+      if (live.role === 'guest' && live.phase === 'lobby') guestStart(m.start);
       break;
     case 'status':
       Object.assign(live.opp, { shots: m.shots | 0, phase: m.phase, city: m.city || '' });
@@ -1030,13 +1116,14 @@ function onDuelMessage(m) {
 function onOpponentLeft() {
   const live = state.live;
   live.opp.left = true;
-  live.conn = null;
   renderDuelBar();
   if (live.finished) return;
   if (live.phase === 'lobby') {
     live.opp.name = '';
+    live.oppId = null;
+    live.transport = null;
     if (live.role === 'host') showLobby();
-    else { duelError('L\'hôte a fermé la salle.'); leaveDuel(); }
+    else { duelError('L\'hôte a fermé la salle.'); $('#duel-setup').hidden = false; $('#duel-lobby').hidden = true; leaveDuel(); }
     return;
   }
   toast(`${live.opp.name || 'Ton adversaire'} s'est déconnecté.`, 4000);
@@ -1046,8 +1133,11 @@ function onOpponentLeft() {
 function leaveDuel() {
   const live = state.live;
   if (!live) return;
+  if (live.transport === 'relay') relayPost({ t: 'bye' });
   clearInterval(live.tick);
+  clearTimeout(live.statusTimer);
   state.live = null;
+  try { if (live.es) live.es.close(); } catch (e) { /* déjà fermé */ }
   try { if (live.conn) live.conn.close(); } catch (e) { /* déjà fermé */ }
   try { if (live.peer) live.peer.destroy(); } catch (e) { /* déjà fermé */ }
   state.challenge = null;
@@ -1430,7 +1520,7 @@ function openRoomFromHash() {
   const m = location.hash.match(/^#salle=([A-Za-z0-9]{5})$/);
   if (!m) return;
   history.replaceState(null, '', location.pathname + location.search);
-  if (!state.live) openDuelModal(m[1].toUpperCase());
+  if (!state.live || state.live.finished) openDuelModal(m[1].toUpperCase()); // pas en pleine partie
 }
 addEventListener('hashchange', openRoomFromHash);
 openRoomFromHash();

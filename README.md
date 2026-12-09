@@ -1,4 +1,4 @@
-# SuperSpot 📸🏎️
+﻿# SuperSpot 📸🏎️
 
 Un jeu de photographe de supercars façon GeoGuessr : tu te balades dans les vraies rues
 (Google Street View) des quartiers les plus chics du monde : Monaco, Londres, Dubaï,
@@ -33,8 +33,9 @@ Vous jouez **en même temps**, chacun sur son PC.
    À la fin du temps, tes photos sont envoyées automatiquement.
 5. Chacun note les 3 photos de l'autre sur 10, puis le **verdict** s'affiche chez les deux : le total sur 30 le plus haut gagne.
 
-La connexion entre les deux navigateurs passe par [PeerJS](https://peerjs.com) (gratuit, sans compte).
-Sur certains réseaux très protégés (entreprise, école), elle peut être bloquée.
+Les deux navigateurs se connectent directement grâce à [PeerJS](https://peerjs.com). Si la box internet bloque
+cette connexion, le jeu passe automatiquement par le relais gratuit [ntfy.sh](https://ntfy.sh) (limité à 250 messages par jour
+et par connexion internet, soit plusieurs parties).
 Chaque joueur a besoin d'une clé API (la même peut être partagée en privé, ou chacun la sienne).
 
 ## Obtenir une clé API Google
