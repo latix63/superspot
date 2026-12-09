@@ -876,7 +876,8 @@ function openDuelModal(code) {
   $('#duel-lobby').hidden = true;
   $('#room-code').value = code || '';
   openModal('#modal-duel');
-  setTimeout(() => (code ? $('#btn-room-join') : $('#btn-room-create')).focus(), 50);
+  if (code) joinRoom(); // lien d'invitation : on rejoint la salle tout de suite
+  else setTimeout(() => $('#btn-room-create').focus(), 50);
 }
 
 function newLive(role, code) {
@@ -904,7 +905,7 @@ function showLobby() {
     : '<div class="player waiting"><span>En attente d\'un adversaire…</span></div>';
   $('#lobby-players').innerHTML = host ? me + opp : opp + me;
   $('#lobby-status').textContent = host
-    ? (live.opp.name ? 'Tout le monde est là : lance la partie !' : 'Envoie le code (ou le lien) à ton adversaire.')
+    ? (live.opp.name ? 'Tout le monde est là : lance la partie !' : 'Envoie le lien (ou le code) à ton adversaire et garde cette fenêtre ouverte : il apparaîtra ici dès qu\'il l\'ouvre.')
     : (live.opp.name ? `En attente que ${live.opp.name} lance la partie…` : 'Connexion à la salle…');
 }
 
@@ -939,6 +940,14 @@ async function joinRoom() {
   const peer = new Peer();
   live.peer = peer;
   peer.on('open', () => setupConn(peer.connect(PEER_PREFIX + code, { reliable: true })));
+  // Si rien ne répond au bout de 20 s, on le dit clairement au lieu d'attendre indéfiniment
+  setTimeout(() => {
+    if (state.live !== live || live.opp.name) return;
+    leaveDuel();
+    $('#duel-setup').hidden = false;
+    $('#duel-lobby').hidden = true;
+    duelError(`Impossible de joindre la salle « ${code} ». Vérifie que ton adversaire a toujours la salle ouverte (fenêtre du duel affichée), puis clique à nouveau sur « Rejoindre ».`);
+  }, 20000);
   peer.on('error', (err) => {
     if (err.type === 'peer-unavailable') {
       duelError(`Aucune salle « ${code} ». Vérifie le code avec ton adversaire.`);
