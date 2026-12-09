@@ -17,32 +17,11 @@
     <header class="home-hero">
       <div class="hero-badge">Carspotting · Supercars · Street View</div>
       <div class="logo">SUPER<span>SPOT</span></div>
-      <svg class="hero-car" viewBox="0 0 600 170" aria-hidden="true">
-        <defs>
-          <linearGradient id="car-paint" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#ff3b30"/><stop offset=".45" stop-color="#c00400"/><stop offset="1" stop-color="#5a0200"/>
-          </linearGradient>
-          <linearGradient id="car-glass" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#9fd8ff" stop-opacity=".85"/><stop offset=".5" stop-color="#1b2a3a"/><stop offset="1" stop-color="#0a0f16"/>
-          </linearGradient>
-          <radialGradient id="car-rim" cx=".5" cy=".5" r=".5">
-            <stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#c9ced6"/><stop offset=".8" stop-color="#6b7280"/><stop offset="1" stop-color="#e5e7eb"/>
-          </radialGradient>
-          <filter id="glow" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="9"/></filter>
-        </defs>
-        <ellipse class="underglow" cx="310" cy="150" rx="250" ry="12" filter="url(#glow)"/>
-        <path fill="url(#car-paint)" d="M36 128 L28 104 Q30 92 46 88 L150 74 Q200 66 236 46 Q262 33 300 32 L340 33 Q372 36 402 56 L438 76 Q520 86 566 98 Q588 104 590 116 L586 128 Z"/>
-        <path fill="url(#car-glass)" d="M214 72 Q246 50 272 42 Q300 37 334 39 Q360 42 384 58 L398 72 Z"/>
-        <path d="M300 40 L296 72" stroke="#0b0c0f" stroke-width="3"/>
-        <path class="car-line" d="M60 100 L250 92 L470 94 L578 108" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2"/>
-        <path d="M320 104 L390 100 L410 112 L330 116 Z" fill="#14070a" opacity=".85"/>
-        <path d="M548 102 L580 108 L582 114 L556 112 Z" fill="#fff6d6"/>
-        <path d="M30 106 L44 104 L44 112 L31 114 Z" fill="#ff1a1a"/>
-        <circle cx="150" cy="128" r="38" fill="#0b0c0f"/><circle cx="474" cy="128" r="38" fill="#0b0c0f"/>
-        <g class="wheel" style="transform-origin:150px 128px"><circle cx="150" cy="128" r="31" fill="#16181d"/><circle cx="150" cy="128" r="22" fill="url(#car-rim)"/><path d="M150 108v40M130 128h40M136 114l28 28M164 114l-28 28" stroke="#4b5563" stroke-width="3"/><circle cx="150" cy="128" r="5" fill="#e10600"/></g>
-        <g class="wheel" style="transform-origin:474px 128px"><circle cx="474" cy="128" r="31" fill="#16181d"/><circle cx="474" cy="128" r="22" fill="url(#car-rim)"/><path d="M474 108v40M454 128h40M460 114l28 28M488 114l-28 28" stroke="#4b5563" stroke-width="3"/><circle cx="474" cy="128" r="5" fill="#e10600"/></g>
-        <rect class="shine" x="-120" y="20" width="60" height="120" fill="rgba(255,255,255,.22)" transform="skewX(-20)"/>
-      </svg>
+      <div class="hero-car" aria-hidden="true">
+        <span class="underglow"></span>
+        <img src="img/hero-car.png" alt="" width="473" height="200">
+        <span class="shine"></span>
+      </div>
       <p class="tagline">Traque les plus belles voitures dans les rues les plus chics du monde.<br><b>10 clichés</b> sur ta pellicule, garde les <b>3 meilleurs</b>.</p>
     </header>
 

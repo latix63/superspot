@@ -528,11 +528,23 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
   background: linear-gradient(180deg, #ff8a7a 0%, #ff2a1a 40%, #b00300 60%, #ff4d3d 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.hero-car { display: block; width: 100%; max-width: 400px; margin: 4px auto -4px; overflow: visible; }
-.hero-car .underglow { fill: #b026ff; animation: underglow 2.4s ease-in-out infinite; }
-@keyframes underglow { 0%, 100% { opacity: .75; fill: #b026ff; } 50% { opacity: 1; fill: #ff2bd6; } }
-.hero-car .shine { animation: shine 4.5s ease-in-out infinite; }
-@keyframes shine { 0%, 55% { transform: translateX(0) skewX(-20deg); } 100% { transform: translateX(760px) skewX(-20deg); } }
+.hero-car { position: relative; width: 100%; max-width: 380px; margin: 6px auto 2px; aspect-ratio: 473 / 200; animation: car-idle 3.2s ease-in-out infinite; }
+.hero-car img { position: relative; display: block; width: 100%; height: auto; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .55)); }
+.hero-car .underglow {
+  position: absolute; left: 8%; right: 6%; bottom: 2%; height: 16%; border-radius: 50%;
+  background: #b026ff; filter: blur(16px); animation: underglow 2.4s ease-in-out infinite;
+}
+@keyframes underglow { 0%, 100% { opacity: .75; background: #b026ff; } 50% { opacity: 1; background: #ff2bd6; } }
+/* reflet qui balaie la carrosserie, découpé à la forme de la voiture */
+.hero-car .shine {
+  position: absolute; inset: 0; pointer-events: none;
+  -webkit-mask: url(img/hero-car.png) center / 100% 100% no-repeat; mask: url(img/hero-car.png) center / 100% 100% no-repeat;
+  background: linear-gradient(105deg, transparent 0 40%, rgba(255, 255, 255, .55) 48%, transparent 56%) no-repeat;
+  background-size: 250% 100%; animation: shine 4.5s ease-in-out infinite; mix-blend-mode: screen;
+}
+@keyframes shine { 0%, 50% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
+/* léger roulis de suspension, moteur au ralenti */
+@keyframes car-idle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 .home-hero .tagline { margin: 6px 0 14px; font-size: .92rem; }
 
 /* pseudo façon plaque d'immatriculation */
@@ -558,7 +570,7 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .home-actions .btn.primary { box-shadow: 0 6px 18px rgba(225, 6, 0, .35); }
 .home-actions .duel-btn { border-width: 1px; }
 @media (max-width: 420px) { .home-actions { grid-template-columns: 1fr; } .home-hero .logo { font-size: 3.2rem; } }
-@media (prefers-reduced-motion: reduce) { .hero-car .underglow, .hero-car .shine { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hero-car, .hero-car .underglow, .hero-car .shine { animation: none; } }
 #screen-home.active { display: flex; }
 #screen-home .home-card { margin: auto; }
 @media (max-width: 420px) { .home-hero .logo { font-size: 2.9rem; } .hero-badge { font-size: .66rem; letter-spacing: .14em; } }
