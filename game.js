@@ -2225,7 +2225,7 @@ function demoSnapshot(view) {
 // ---------------------------------------------------------------------
 //  Branchements
 // ---------------------------------------------------------------------
-// Éventail de voitures sur l'accueil : la voiture du centre tourne toutes les 4 s
+// Carrousel de voitures sur l'accueil : défile tout seul toutes les 3,5 s
 function initHeroFan() {
   const cars = [...document.querySelectorAll('#hero-fan .fan-car')];
   const dots = $('#fan-dots');
@@ -2252,10 +2252,9 @@ function initHeroFan() {
   }
   function restart() {
     clearInterval(timer);
-    timer = setInterval(() => { if (!$('#screen-home').classList.contains('active') || document.hidden) return; show(cur + 1); }, 4000);
+    // défilement automatique de gauche à droite : la voiture de gauche avance au centre
+    timer = setInterval(() => { if (!$('#screen-home').classList.contains('active') || document.hidden) return; show(cur - 1); }, 3500);
   }
-  $('#hero-fan').addEventListener('mouseenter', () => clearInterval(timer));
-  $('#hero-fan').addEventListener('mouseleave', restart);
   show(0);
   restart();
 }
