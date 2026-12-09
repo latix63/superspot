@@ -528,22 +528,25 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
   background: linear-gradient(180deg, #ff8a7a 0%, #ff2a1a 40%, #b00300 60%, #ff4d3d 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-/* éventail de voitures : celle du centre est mise en avant (néon, reflet, roulis) */
-.hero-fan { position: relative; width: 100%; max-width: 420px; height: 178px; margin: 22px auto 0; user-select: none; }
-.fan-car {
-  position: absolute; left: 50%; bottom: 10px; width: 84%; height: 150px; cursor: pointer;
-  transform: translateX(-50%) scale(.3); opacity: 0; z-index: 0; pointer-events: none;
-  transition: transform .8s cubic-bezier(.2, .8, .2, 1), opacity .8s, filter .8s;
+/* carrousel de voitures : toutes sur le même cadre 600×270, roues alignées sur le même sol */
+.hero-fan {
+  position: relative; width: 100%; max-width: 428px; aspect-ratio: 600 / 285; margin: 4px auto 0; user-select: none; overflow: hidden;
+  -webkit-mask: linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+  mask: linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%);
 }
-.fan-car img { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .55)); }
-.fan-car[data-pos="0"] { transform: translateX(-50%) scale(1); opacity: 1; z-index: 3; pointer-events: auto; animation: car-idle 3.2s ease-in-out .8s infinite; }
-.fan-car[data-pos="-1"] { transform: translateX(-112%) translateY(-6px) scale(.5); opacity: .5; z-index: 2; pointer-events: auto; filter: brightness(.7) saturate(.8); }
-.fan-car[data-pos="1"] { transform: translateX(12%) translateY(-6px) scale(.5); opacity: .5; z-index: 2; pointer-events: auto; filter: brightness(.7) saturate(.8); }
-.fan-car[data-pos="-2"] { transform: translateX(-165%) translateY(-12px) scale(.34); opacity: .22; z-index: 1; filter: brightness(.55); }
-.fan-car[data-pos="2"] { transform: translateX(65%) translateY(-12px) scale(.34); opacity: .22; z-index: 1; filter: brightness(.55); }
-.fan-car:not([data-pos="0"]):hover { opacity: .8; }
+.fan-car {
+  position: absolute; left: 50%; bottom: 6%; width: 78%; aspect-ratio: 600 / 270; cursor: pointer;
+  transform: translateX(-50%) scale(.3); opacity: 0; z-index: 0; pointer-events: none;
+  transition: transform .9s cubic-bezier(.45, 0, .2, 1), opacity .9s, filter .9s;
+}
+.fan-car img { position: relative; display: block; width: 100%; height: 100%; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .55)); }
+.fan-car[data-pos="0"] { transform: translateX(-50%) scale(1); opacity: 1; z-index: 3; pointer-events: auto; }
+.fan-car[data-pos="0"] img { animation: car-idle 3.2s ease-in-out .9s infinite; }
+/* la voiture sort par la gauche pendant que la suivante entre par la droite */
+.fan-car[data-pos="-1"], .fan-car[data-pos="-2"] { transform: translateX(-165%) scale(.8); opacity: 0; z-index: 1; }
+.fan-car[data-pos="1"], .fan-car[data-pos="2"], .fan-car[data-pos="off"] { transform: translateX(65%) scale(.8); opacity: 0; z-index: 1; }
 .fan-car .underglow {
-  position: absolute; left: 10%; right: 8%; bottom: 0; height: 16%; border-radius: 50%; opacity: 0;
+  position: absolute; left: 14%; right: 14%; bottom: -2%; height: 14%; border-radius: 50%; opacity: 0;
   background: #b026ff; filter: blur(16px); transition: opacity .6s;
 }
 .fan-car[data-pos="0"] .underglow { opacity: 1; animation: underglow 2.4s ease-in-out infinite; }
@@ -551,17 +554,16 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 /* reflet qui balaie la carrosserie, découpé à la forme de la voiture */
 .fan-car .shine {
   position: absolute; inset: 0; pointer-events: none; opacity: 0;
-  -webkit-mask: var(--car) center bottom / contain no-repeat; mask: var(--car) center bottom / contain no-repeat;
+  -webkit-mask: var(--car) center / 100% 100% no-repeat; mask: var(--car) center / 100% 100% no-repeat;
   background: linear-gradient(105deg, transparent 0 40%, rgba(255, 255, 255, .55) 48%, transparent 56%) no-repeat;
   background-size: 250% 100%; mix-blend-mode: screen;
 }
 .fan-car[data-pos="0"] .shine { opacity: 1; animation: shine 4.5s ease-in-out infinite; }
 @keyframes shine { 0%, 50% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
-@keyframes car-idle { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-2px); } }
+@keyframes car-idle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 .fan-dots { display: flex; justify-content: center; gap: 6px; margin: 2px 0 4px; }
 .fan-dots button { width: 7px; height: 7px; padding: 0; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .25); cursor: pointer; transition: width .3s, background .3s; }
 .fan-dots button.on { width: 20px; border-radius: 4px; background: var(--gold); }
-@media (max-width: 420px) { .hero-fan { height: 140px; } .fan-car { height: 116px; } }
 .home-hero .tagline { margin: 6px 0 14px; font-size: .92rem; }
 
 /* pseudo façon plaque d'immatriculation */

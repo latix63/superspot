@@ -2238,7 +2238,6 @@ function initHeroFan() {
     d.title = c.dataset.name;
     d.addEventListener('click', () => { show(i); restart(); });
     dots.appendChild(d);
-    c.addEventListener('click', () => { if (i !== cur) { show(i); restart(); } });
   });
   function show(i) {
     cur = (i + n) % n;
@@ -2252,8 +2251,8 @@ function initHeroFan() {
   }
   function restart() {
     clearInterval(timer);
-    // défilement automatique de gauche à droite : la voiture de gauche avance au centre
-    timer = setInterval(() => { if (!$('#screen-home').classList.contains('active') || document.hidden) return; show(cur - 1); }, 3500);
+    // défilement automatique de droite à gauche : la voiture de droite avance au centre
+    timer = setInterval(() => { if (!$('#screen-home').classList.contains('active') || document.hidden) return; show(cur + 1); }, 3500);
   }
   show(0);
   restart();
