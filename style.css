@@ -528,23 +528,40 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
   background: linear-gradient(180deg, #ff8a7a 0%, #ff2a1a 40%, #b00300 60%, #ff4d3d 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.hero-car { position: relative; width: 100%; max-width: 380px; margin: 22px auto 2px; aspect-ratio: 473 / 200; animation: car-idle 3.2s ease-in-out infinite; }
-.hero-car img { position: relative; display: block; width: 100%; height: auto; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .55)); }
-.hero-car .underglow {
-  position: absolute; left: 8%; right: 6%; bottom: 2%; height: 16%; border-radius: 50%;
-  background: #b026ff; filter: blur(16px); animation: underglow 2.4s ease-in-out infinite;
+/* éventail de voitures : celle du centre est mise en avant (néon, reflet, roulis) */
+.hero-fan { position: relative; width: 100%; max-width: 420px; height: 178px; margin: 22px auto 0; user-select: none; }
+.fan-car {
+  position: absolute; left: 50%; bottom: 10px; width: 84%; height: 150px; cursor: pointer;
+  transform: translateX(-50%) scale(.4); opacity: 0; z-index: 0; pointer-events: none;
+  transition: transform .8s cubic-bezier(.2, .8, .2, 1), opacity .8s, filter .8s;
 }
+.fan-car img { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .55)); }
+.fan-car[data-pos="0"] { transform: translateX(-50%) scale(1); opacity: 1; z-index: 3; pointer-events: auto; animation: car-idle 3.2s ease-in-out .8s infinite; }
+.fan-car[data-pos="-1"] { transform: translateX(-104%) translateY(-16px) scale(.5) rotate(-6deg); opacity: .5; z-index: 2; pointer-events: auto; filter: brightness(.7) saturate(.8); }
+.fan-car[data-pos="1"] { transform: translateX(4%) translateY(-16px) scale(.5) rotate(6deg); opacity: .5; z-index: 2; pointer-events: auto; filter: brightness(.7) saturate(.8); }
+.fan-car[data-pos="-2"] { transform: translateX(-136%) translateY(-30px) scale(.34) rotate(-10deg); opacity: .22; z-index: 1; filter: brightness(.55); }
+.fan-car[data-pos="2"] { transform: translateX(36%) translateY(-30px) scale(.34) rotate(10deg); opacity: .22; z-index: 1; filter: brightness(.55); }
+.fan-car:not([data-pos="0"]):hover { opacity: .8; }
+.fan-car .underglow {
+  position: absolute; left: 10%; right: 8%; bottom: 0; height: 16%; border-radius: 50%; opacity: 0;
+  background: #b026ff; filter: blur(16px); transition: opacity .6s;
+}
+.fan-car[data-pos="0"] .underglow { opacity: 1; animation: underglow 2.4s ease-in-out infinite; }
 @keyframes underglow { 0%, 100% { opacity: .75; background: #b026ff; } 50% { opacity: 1; background: #ff2bd6; } }
 /* reflet qui balaie la carrosserie, découpé à la forme de la voiture */
-.hero-car .shine {
-  position: absolute; inset: 0; pointer-events: none;
-  -webkit-mask: url(img/hero-car.png) center / 100% 100% no-repeat; mask: url(img/hero-car.png) center / 100% 100% no-repeat;
+.fan-car .shine {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  -webkit-mask: var(--car) center bottom / contain no-repeat; mask: var(--car) center bottom / contain no-repeat;
   background: linear-gradient(105deg, transparent 0 40%, rgba(255, 255, 255, .55) 48%, transparent 56%) no-repeat;
-  background-size: 250% 100%; animation: shine 4.5s ease-in-out infinite; mix-blend-mode: screen;
+  background-size: 250% 100%; mix-blend-mode: screen;
 }
+.fan-car[data-pos="0"] .shine { opacity: 1; animation: shine 4.5s ease-in-out infinite; }
 @keyframes shine { 0%, 50% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
-/* léger roulis de suspension, moteur au ralenti */
-@keyframes car-idle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes car-idle { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-2px); } }
+.fan-dots { display: flex; justify-content: center; gap: 6px; margin: 2px 0 4px; }
+.fan-dots button { width: 7px; height: 7px; padding: 0; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .25); cursor: pointer; transition: width .3s, background .3s; }
+.fan-dots button.on { width: 20px; border-radius: 4px; background: var(--gold); }
+@media (max-width: 420px) { .hero-fan { height: 140px; } .fan-car { height: 116px; } }
 .home-hero .tagline { margin: 6px 0 14px; font-size: .92rem; }
 
 /* pseudo façon plaque d'immatriculation */
@@ -570,7 +587,7 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .home-actions .btn.primary { box-shadow: 0 6px 18px rgba(225, 6, 0, .35); }
 .home-actions .duel-btn { border-width: 1px; }
 @media (max-width: 420px) { .home-actions { grid-template-columns: 1fr; } .home-hero .logo { font-size: 3.2rem; } }
-@media (prefers-reduced-motion: reduce) { .hero-car, .hero-car .underglow, .hero-car .shine { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .fan-car, .fan-car .underglow, .fan-car .shine { animation: none !important; } }
 #screen-home.active { display: flex; }
 #screen-home .home-card { margin: auto; }
 @media (max-width: 420px) { .home-hero .logo { font-size: 2.9rem; } .hero-badge { font-size: .66rem; letter-spacing: .14em; } }

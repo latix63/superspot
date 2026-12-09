@@ -2225,7 +2225,43 @@ function demoSnapshot(view) {
 // ---------------------------------------------------------------------
 //  Branchements
 // ---------------------------------------------------------------------
+// Éventail de voitures sur l'accueil : la voiture du centre tourne toutes les 4 s
+function initHeroFan() {
+  const cars = [...document.querySelectorAll('#hero-fan .fan-car')];
+  const dots = $('#fan-dots');
+  if (!cars.length) return;
+  let cur = 0, timer = null;
+  const n = cars.length;
+  cars.forEach((c, i) => {
+    const d = el('button');
+    d.type = 'button';
+    d.title = c.dataset.name;
+    d.addEventListener('click', () => { show(i); restart(); });
+    dots.appendChild(d);
+    c.addEventListener('click', () => { if (i !== cur) { show(i); restart(); } });
+  });
+  function show(i) {
+    cur = (i + n) % n;
+    cars.forEach((c, j) => {
+      let p = j - cur;
+      if (p > n / 2) p -= n;
+      if (p < -n / 2) p += n;
+      c.dataset.pos = Math.abs(p) <= 2 ? String(p) : 'off';
+    });
+    [...dots.children].forEach((d, j) => d.classList.toggle('on', j === cur));
+  }
+  function restart() {
+    clearInterval(timer);
+    timer = setInterval(() => { if (!$('#screen-home').classList.contains('active') || document.hidden) return; show(cur + 1); }, 4000);
+  }
+  $('#hero-fan').addEventListener('mouseenter', () => clearInterval(timer));
+  $('#hero-fan').addEventListener('mouseleave', restart);
+  show(0);
+  restart();
+}
+
 function bind() {
+  initHeroFan();
   $('#btn-shutter').addEventListener('click', pressShutter);
   $('#btn-zoom-in').addEventListener('click', () => setZoom(getZoom() + 0.5));
   $('#btn-zoom-out').addEventListener('click', () => setZoom(getZoom() - 0.5));
