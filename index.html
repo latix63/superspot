@@ -87,7 +87,6 @@
     <div class="film" id="hud-film" title="Pellicule"></div>
     <span class="hud-mode" id="hud-mode" hidden>📍 Sans bouger</span>
     <div class="hud-actions">
-      <button class="btn ghost" id="btn-back-start" title="Revenir au point de départ (touche R)">↺ Départ</button>
       <button class="btn ghost" id="btn-travel">Voyager</button>
     </div>
   </div>
@@ -98,6 +97,11 @@
     <div class="zoom">
       <button class="btn round" id="btn-zoom-out" title="Dézoomer">−</button>
       <button class="btn round" id="btn-zoom-in" title="Zoomer">+</button>
+      <button class="btn round icon-btn" id="btn-back-start" title="Revenir au point de départ (touche R)" aria-label="Revenir au point de départ">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 21V4"/><path d="M5 4.5c2.2-1.4 4.4-1.4 6.6 0s4.4 1.4 6.6 0v9c-2.2 1.4-4.4 1.4-6.6 0s-4.4-1.4-6.6 0"/>
+        </svg>
+      </button>
     </div>
     <div class="shutter-wrap">
       <span class="shutter-hint" id="shutter-hint">Espace : viser</span>

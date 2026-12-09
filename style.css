@@ -426,3 +426,5 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 }
 .pv-close:hover { background: rgba(225, 6, 0, .85); }
 .pv-close:active { transform: scale(.92); }
+.icon-btn { display: grid; place-items: center; }
+.icon-btn svg { display: block; }
