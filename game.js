@@ -404,6 +404,7 @@ function pressShutter() {
 
 function shoot() {
   if (state.shots.length >= MAX_SHOTS || anyModalOpen() || !state.spot) return;
+  if (state.live && state.live.graceUsed) return; // plus de prises de vue après le chrono
   if (!state.demo && (!state.pano || !state.pano.getPano())) return;
   setAiming(false);
 
@@ -927,6 +928,7 @@ function resetRound(live, r) {
   live.oppPhotos = null;
   live.oppNotes = null;
   live.start = null;
+  live.graceUsed = false;
   Object.assign(live.opp, { shots: 0, phase: 'game', city: '' });
   state.challenge = null;
   state.rating = null;
@@ -940,7 +942,7 @@ function saveDuel() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       code: live.code, role: live.role, id: live.id, oppId: live.oppId, oppName: live.opp.name,
-      round: live.round, scores: live.scores, spotId: live.spotId, start: live.start, endsAt: live.endsAt,
+      round: live.round, scores: live.scores, spotId: live.spotId, start: live.start, endsAt: live.endsAt, graceUsed: live.graceUsed,
       myPacked: live.myPacked, myNotes: live.myNotes, oppPhotos: live.oppPhotos, oppNotes: live.oppNotes,
       t: Date.now(),
     }));
@@ -1089,7 +1091,7 @@ async function rejoinDuel() {
   const live = newLive(sv.role, sv.code, sv.id);
   Object.assign(live, {
     oppId: sv.oppId, round: sv.round || 1, scores: sv.scores || [], spotId: sv.spotId, start: sv.start,
-    endsAt: sv.endsAt || 0, myPacked: sv.myPacked, myNotes: sv.myNotes, oppPhotos: sv.oppPhotos, oppNotes: sv.oppNotes,
+    endsAt: sv.endsAt || 0, graceUsed: !!sv.graceUsed, myPacked: sv.myPacked, myNotes: sv.myNotes, oppPhotos: sv.oppPhotos, oppNotes: sv.oppNotes,
     back: true,
   });
   live.opp.name = sv.oppName || '';
@@ -1446,7 +1448,7 @@ function renderDuelBar() {
     const left = Math.max(0, live.endsAt - Date.now());
     const s = Math.ceil(left / 1000);
     clock = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-    low = s <= 30;
+    low = s <= 30 || live.graceUsed;
   }
   const o = live.opp;
   const status = o.left ? 'déconnecté' : (PHASES[o.phase] || '');
@@ -1455,8 +1457,20 @@ function renderDuelBar() {
 }
 
 // ---------- Fin du chrono / envoi des photos ----------
+const GRACE_MS = 60 * 1000; // quand le chrono tombe : 1 minute de plus pour choisir et retoucher
+
 function timeUp() {
-  toast('⏱ Temps écoulé !', 3000);
+  const live = state.live;
+  if (!live || live.mineDone) return;
+  if (!live.graceUsed && state.shots.length) {
+    live.graceUsed = true;
+    live.endsAt = Date.now() + GRACE_MS;
+    saveDuel();
+    toast('⏱ Fin des prises de vue ! Tu as 1 minute pour choisir et retoucher tes photos.', 5000);
+    if ($('#screen-game').classList.contains('active')) goToSelection();
+    return;
+  }
+  toast('⏱ Temps écoulé ! Tes photos sont envoyées.', 3000);
   forceFinish();
 }
 
@@ -1523,36 +1537,82 @@ function buildChallenge(live) {
 }
 
 // who = 'A' : l'hôte note les photos de B. who = 'B' : l'invité note celles de A.
+// Une photo à la fois, en grand, avec flèches (ou ← →) pour passer de l'une à l'autre.
 async function startRating(who) {
   const ch = state.challenge;
   const target = who === 'B' ? ch.a : ch.b;
-  state.rating = { who, notes: target.shots.map(() => 0) };
+  state.rating = { who, notes: target.shots.map(() => 0), index: 0, target, canvases: [] };
   show('screen-duel');
-  $('#duel-title').textContent = `Manche ${state.live ? state.live.round : 1}/${ROUNDS} · Note les photos de ${target.name}`;
-  $('#duel-sub').textContent = target.shots.length
-    ? `Donne une note sur 10 à chaque photo. ${target.name} note les tiennes en même temps. Sois honnête 😉`
-    : `${target.name} n'a pris aucune photo… Valide pour voir le résultat.`;
+  const round = state.live ? state.live.round : 1;
+  $('#duel-title').textContent = `Manche ${round}/${ROUNDS} · Les photos de ${target.name}`;
+  $('#duel-sub').innerHTML = target.shots.length
+    ? `Voici les photos prises par <b>ton adversaire, ${esc(target.name)}</b>. Donne une note sur 10 à chacune. Pendant ce temps, ${esc(target.name)} note les tiennes.`
+    : `${esc(target.name)} n'a pris aucune photo… Valide pour voir le résultat.`;
+  $('#btn-duel-validate').disabled = target.shots.length > 0;
+  state.rating.canvases = await Promise.all(target.shots.map((shot) => photoCanvas(shot)));
+  renderRating();
+}
+
+function renderRating() {
+  const r = state.rating;
   const grid = $('#duel-grid');
   grid.innerHTML = '';
-  $('#btn-duel-validate').disabled = target.shots.length > 0;
-  for (const [i, shot] of target.shots.entries()) {
-    const card = el('div', 'result-card');
-    card.appendChild(await photoCanvas(shot));
-    const body = el('div', 'body', `<div class="title-row"><b>Photo ${i + 1}</b><span class="muted">${esc(shot.city)}</span></div>`);
-    const row = el('div', 'rate-row');
-    for (let n = 1; n <= 10; n++) {
-      const b = el('button', 'rate', String(n));
-      b.addEventListener('click', () => {
-        state.rating.notes[i] = n;
-        row.querySelectorAll('.rate').forEach((x, k) => x.classList.toggle('on', k < n));
-        $('#btn-duel-validate').disabled = state.rating.notes.some((v) => !v);
-      });
-      row.appendChild(b);
-    }
-    body.appendChild(row);
-    card.appendChild(body);
-    grid.appendChild(card);
+  const n = r.target.shots.length;
+  if (!n) return;
+  const i = r.index;
+  const shot = r.target.shots[i];
+  const view = el('div', 'rate-view');
+  // vignettes : on voit d'un coup d'œil combien il y a de photos et lesquelles sont notées
+  const dots = el('div', 'rate-dots');
+  r.target.shots.forEach((_, k) => {
+    const d = el('button', 'rate-dot' + (k === i ? ' on' : '') + (r.notes[k] ? ' done' : ''),
+      `Photo ${k + 1}${r.notes[k] ? ` · ${r.notes[k]}/10` : ''}`);
+    d.addEventListener('click', () => { r.index = k; renderRating(); });
+    dots.appendChild(d);
+  });
+  view.appendChild(dots);
+
+  const stage = el('div', 'rate-stage');
+  const prev = el('button', 'btn round rate-nav', '‹');
+  const next = el('button', 'btn round rate-nav', '›');
+  prev.title = 'Photo précédente (←)';
+  next.title = 'Photo suivante (→)';
+  prev.disabled = i === 0;
+  next.disabled = i === n - 1;
+  prev.addEventListener('click', () => moveRating(-1));
+  next.addEventListener('click', () => moveRating(1));
+  const card = el('div', 'result-card rate-card');
+  card.appendChild(r.canvases[i]);
+  const body = el('div', 'body', `<div class="title-row"><b>Photo ${i + 1} sur ${n}</b><span class="muted">${esc(r.target.name)} · ${esc(shot.city)}</span></div>`);
+  const row = el('div', 'rate-row');
+  for (let v = 1; v <= 10; v++) {
+    const b = el('button', 'rate' + (v <= r.notes[i] ? ' on' : ''), String(v));
+    b.addEventListener('click', () => {
+      r.notes[i] = v;
+      $('#btn-duel-validate').disabled = r.notes.some((x) => !x);
+      // photo suivante non notée, s'il en reste
+      const todo = r.notes.findIndex((x, k) => !x && k !== i);
+      if (todo >= 0) setTimeout(() => { r.index = todo; renderRating(); }, 350);
+      renderRating();
+    });
+    row.appendChild(b);
   }
+  body.appendChild(row);
+  const left = r.notes.filter((x) => !x).length;
+  body.appendChild(el('p', 'muted small rate-hint', left
+    ? `Encore ${left} photo${left > 1 ? 's' : ''} à noter. Utilise les flèches ‹ › (ou ← →) pour passer d'une photo à l'autre.`
+    : 'Toutes les photos sont notées : clique sur « Valider mes notes ».'));
+  card.appendChild(body);
+  stage.append(prev, card, next);
+  view.appendChild(stage);
+  grid.appendChild(view);
+}
+
+function moveRating(d) {
+  const r = state.rating;
+  if (!r || !$('#screen-duel').classList.contains('active')) return;
+  const k = clamp(r.index + d, 0, r.target.shots.length - 1);
+  if (k !== r.index) { r.index = k; renderRating(); }
 }
 
 function validateRating() {
@@ -1629,7 +1689,8 @@ async function showVerdict() {
     const col = el('div', 'verdict-col' + (win ? ' winner' : ''));
     col.appendChild(el('div', 'verdict-head',
       `<span class="verdict-name">${win ? '🏆 ' : ''}${esc(p.name)}</span><span class="score-big">${total}<small>/${max}</small></span>`));
-    col.appendChild(el('div', 'muted small', `Manche ${round}/${ROUNDS}`));
+    const isMe = !!live && ((live.role === 'host') === (p === ch.a));
+    col.appendChild(el('div', 'muted small', `${isMe ? 'Tes photos' : `Photos de ${esc(p.name)}`}, notées par ${isMe ? esc(live.opp.name) : 'toi'} · manche ${round}/${ROUNDS}`));
     if (!p.shots.length) col.appendChild(el('p', 'muted', 'Aucune photo.'));
     for (const [i, shot] of p.shots.entries()) {
       const card = el('div', 'result-card');
@@ -1784,6 +1845,8 @@ function bind() {
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { closeModal('#modal-travel'); setAiming(false); }
+    if (e.key === 'ArrowLeft') moveRating(-1);
+    if (e.key === 'ArrowRight') moveRating(1);
     if (!$('#screen-game').classList.contains('active')) return;
     if (anyModalOpen()) return;
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) pressShutter(); }

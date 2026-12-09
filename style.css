@@ -255,6 +255,20 @@ body[data-screen="screen-game"] #duel-bar { bottom: auto; top: 62px; }
 }
 .rate:hover { border-color: var(--gold); }
 .rate.on { background: var(--gold); border-color: var(--gold); color: #1a1200; }
+/* notation : une photo à la fois */
+#duel-grid { display: block; }
+.rate-view { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.rate-dots { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.rate-dot { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer; font: inherit; font-size: .85rem; }
+.rate-dot.done { color: var(--gold); border-color: rgba(255, 196, 61, .5); }
+.rate-dot.on { background: var(--gold); border-color: var(--gold); color: #1a1200; font-weight: 700; }
+.rate-stage { display: flex; align-items: center; gap: 14px; width: 100%; justify-content: center; }
+.rate-card { width: min(100%, 760px); }
+.rate-nav { font-size: 2rem; line-height: 1; flex: none; }
+.rate-nav:disabled { opacity: .25; cursor: default; }
+.rate-hint { margin: 10px 0 0; }
+/* les images Google font 640 px de large : on évite de trop les agrandir (sinon elles sont floues) */
+.verdict .result-card canvas, .results .result-card canvas { max-width: 760px; margin: 0 auto; }
 .verdict { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .verdict-col { display: flex; flex-direction: column; gap: 14px; padding: 14px; border-radius: 18px; border: 2px solid var(--line); }
 .verdict-col.winner { border-color: var(--gold); box-shadow: 0 0 40px rgba(255, 196, 61, .15); }
