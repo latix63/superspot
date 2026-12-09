@@ -44,7 +44,7 @@
 
     <button id="btn-start" class="btn primary big">Jouer en solo</button>
     <button id="btn-start-duel" class="btn big duel-btn">⚔️ Duel en direct</button>
-    <p class="hint">Jouez en même temps, 3 minutes chrono. Puis chacun note les photos de l'autre.</p>
+    <p class="hint">Jouez en même temps, 3 manches de 5 minutes. Puis chacun note les photos de l'autre.</p>
     <p class="error" id="home-error"></p>
 
     <details class="rules">
@@ -54,7 +54,7 @@
         <li><b>Molette</b> ou boutons <b>− / +</b> pour zoomer.</li>
         <li><b>Espace</b> (ou le bouton rouge) une fois pour sortir le viseur, une 2e fois pour déclencher. <b>Échap</b> pour ranger l'appareil.</li>
         <li>À la fin, garde 3 photos et retouche-les avec des effets.</li>
-        <li><b>Duel en direct</b> : un joueur crée une salle et envoie le code, l'autre la rejoint. Vous partez du même endroit, avec <b>3 minutes</b> pour photographier, choisir et retoucher. Puis chacun note les 3 photos de l'autre sur 10.</li>
+        <li><b>Duel en direct</b> : un joueur crée une salle et envoie le code, l'autre la rejoint. Vous partez du même endroit, avec <b>5 minutes</b> pour photographier, choisir et retoucher. Puis chacun note les 3 photos de l'autre sur 10. Le duel se joue en <b>3 manches</b> dans la même ville. Si tu quittes par erreur, rouvre « Duel en direct » pour revenir dans la partie.</li>
       </ul>
     </details>
   </div>
@@ -176,7 +176,8 @@
       <p id="verdict-sub"></p>
     </div>
     <div class="head-actions">
-      <button class="btn primary" id="btn-verdict-new">Retour à l'accueil</button>
+      <button class="btn primary" id="btn-next-round" hidden>Manche suivante</button>
+      <button class="btn" id="btn-verdict-new">Retour à l'accueil</button>
     </div>
   </header>
   <div class="verdict" id="verdict-cols"></div>
@@ -209,13 +210,18 @@
     <h2>⚔️ Duel en direct</h2>
 
     <div id="duel-setup">
+      <div id="duel-back" hidden>
+        <button class="btn primary big" id="btn-room-back">Revenir dans la partie</button>
+        <p class="muted small center" id="duel-back-info"></p>
+        <p class="or">ou</p>
+      </div>
       <button class="btn primary big" id="btn-room-create">Créer une salle</button>
       <p class="or">ou</p>
       <div class="join-row">
         <input id="room-code" type="text" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false">
         <button class="btn" id="btn-room-join">Rejoindre</button>
       </div>
-      <p class="muted small">3 minutes pour photographier, choisir et retoucher tes 3 photos. Ensuite, chacun note les photos de l'autre.</p>
+      <p class="muted small">3 manches dans la même ville. À chaque manche, 5 minutes pour photographier, choisir et retoucher tes 3 photos. Ensuite, chacun note les photos de l'autre.</p>
     </div>
 
     <div id="duel-lobby" hidden>

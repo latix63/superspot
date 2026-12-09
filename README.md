@@ -28,10 +28,16 @@ Vous jouez **en même temps**, chacun sur son PC.
    (ou il ouvre simplement le lien d'invitation).
 3. Quand il apparaît dans la salle, choisis la destination et clique sur **Lancer la partie**.
    Vous partez **exactement du même endroit**.
-4. **3 minutes chrono** pour photographier, choisir et retoucher tes 3 photos. En haut de l'écran,
-   tu vois le temps restant et ce que fait ton adversaire (nombre de photos, ville, étape).
+4. **5 minutes chrono** pour photographier, choisir et retoucher tes 3 photos. En haut de l'écran,
+   tu vois le temps restant et ce que fait ton adversaire (nombre de photos, étape).
    À la fin du temps, tes photos sont envoyées automatiquement.
-5. Chacun note les 3 photos de l'autre sur 10, puis le **verdict** s'affiche chez les deux : le total sur 30 le plus haut gagne.
+5. Chacun note les 3 photos de l'autre sur 10, puis le résultat de la manche s'affiche chez les deux.
+6. Le duel se joue en **3 manches**, toutes dans la même ville (chaque manche part d'une nouvelle rue).
+   L'hôte lance la manche suivante. Le plus haut total sur les 3 manches (sur 90) gagne.
+
+Si un joueur quitte la partie par erreur (onglet fermé, page rechargée…), il clique à nouveau sur
+**⚔️ Duel en direct** puis **Revenir dans la partie** (ou retape le même code) : il retrouve la manche en cours,
+avec le temps qu'il reste. Les photos déjà envoyées sont conservées ; celles prises mais pas encore envoyées sont perdues.
 
 Les deux navigateurs se connectent directement grâce à [PeerJS](https://peerjs.com). Si la box internet bloque
 cette connexion, le jeu passe automatiquement par le relais gratuit [ntfy.sh](https://ntfy.sh) (limité à 250 messages par jour

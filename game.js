@@ -140,6 +140,7 @@ async function beginSession({ spot, start, oppName }) {
   state.edits = {};
   state.start = null;
   state.imgCache.clear();
+  $('#btn-travel').hidden = !!state.live; // en duel, toutes les manches se jouent dans la même ville
   show('screen-game');
   setAiming(false);
   renderFilm();
@@ -812,7 +813,10 @@ function downloadCanvas(canvas, name) {
 //  L'hôte est « A », l'invité est « B » :
 //    rA = notes données par A aux photos de B, rB = notes données par B à A.
 // =====================================================================
-const DUEL_MS = 3 * 60 * 1000;           // 3 minutes pour photographier, choisir et retoucher
+const DUEL_MS = 5 * 60 * 1000;           // 5 minutes par manche pour photographier, choisir et retoucher
+const ROUNDS = 3;                        // 3 manches, toutes dans la même ville
+const SAVE_KEY = 'superspot.duel';       // partie en cours, pour pouvoir revenir après avoir quitté
+const SAVE_TTL = 30 * 60 * 1000;
 const PEER_PREFIX = 'superspot-v1-';
 const PEERJS_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 // Relais de secours (gratuit, sans compte) si la connexion directe est bloquée par la box internet
@@ -823,7 +827,7 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 const PHASES = {
   lobby: 'dans la salle', game: 'en séance photo', select: 'choisit ses photos', edit: 'retouche',
-  done: 'a terminé ✓', rating: 'note tes photos', rated: 'a noté ✓',
+  done: 'a terminé ✓', rating: 'note tes photos', rated: 'a noté ✓', result: 'regarde le résultat',
 };
 
 function packEdit(e) {
@@ -880,23 +884,74 @@ function openDuelModal(code) {
   $('#duel-setup').hidden = false;
   $('#duel-lobby').hidden = true;
   $('#room-code').value = code || '';
+  const saved = loadSaved();
+  $('#duel-back').hidden = !saved;
+  if (saved) {
+    $('#duel-back-info').textContent = `Salle ${saved.code} contre ${saved.oppName || 'ton adversaire'} · manche ${saved.round}/${ROUNDS}`;
+  }
   openModal('#modal-duel');
   if (code) joinRoom(); // lien d'invitation : on rejoint la salle tout de suite
-  else setTimeout(() => $('#btn-room-create').focus(), 50);
+  else setTimeout(() => $(saved ? '#btn-room-back' : '#btn-room-create').focus(), 50);
 }
 
-function newLive(role, code) {
+function newLive(role, code, id) {
   state.live = {
-    role, code, id: randomId(), oppId: null,
+    role, code, id: id || randomId(), oppId: null,
     transport: null,          // 'p2p' (connexion directe) ou 'relay' (relais ntfy.sh)
     peer: null, conn: null, es: null,
     lastStatus: 0, statusTimer: null,
     phase: 'lobby',
     opp: { name: '', shots: 0, phase: 'lobby', city: '', left: false },
-    endsAt: 0, tick: null, mineDone: false, oppPhotos: null, oppNotes: null, finished: false,
+    heard: false,             // l'adversaire a répondu (au moins un « hello »)
+    back: false,              // je reviens dans une partie déjà commencée
+    round: 1, scores: [],     // scores[i] = { a, b } : points reçus par l'hôte (a) et l'invité (b) à la manche i+1
+    spotId: null, start: null,
+    endsAt: 0, tick: null,
+    mineDone: false, myShots: null, myPacked: null, myNotes: null, oppPhotos: null, oppNotes: null,
+    finished: false,
   };
   return state.live;
 }
+
+// Remet à zéro ce qui concerne une manche
+function resetRound(live, r) {
+  live.round = r;
+  live.mineDone = false;
+  live.myShots = null;
+  live.myPacked = null;
+  live.myNotes = null;
+  live.oppPhotos = null;
+  live.oppNotes = null;
+  live.start = null;
+  Object.assign(live.opp, { shots: 0, phase: 'game', city: '' });
+  state.challenge = null;
+  state.rating = null;
+}
+
+// ---------- Sauvegarde de la partie (pour revenir après avoir quitté) ----------
+function saveDuel() {
+  const live = state.live;
+  if (!live || live.phase === 'lobby' || live.back) return;
+  if (live.finished) { clearSaved(); return; }
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      code: live.code, role: live.role, id: live.id, oppId: live.oppId, oppName: live.opp.name,
+      round: live.round, scores: live.scores, spotId: live.spotId, start: live.start, endsAt: live.endsAt,
+      myPacked: live.myPacked, myNotes: live.myNotes, oppPhotos: live.oppPhotos, oppNotes: live.oppNotes,
+      t: Date.now(),
+    }));
+  } catch (e) { /* stockage plein ou bloqué */ }
+}
+function loadSaved() {
+  try {
+    const sv = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (sv && sv.code && Date.now() - sv.t < SAVE_TTL) return sv;
+  } catch (e) { /* illisible */ }
+  return null;
+}
+function clearSaved() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* rien */ } }
+
+const helloMsg = (live) => ({ t: 'hello', name: state.name, rid: live.id, ...(live.back ? { back: 1 } : {}) });
 
 function showLobby() {
   const live = state.live;
@@ -907,6 +962,13 @@ function showLobby() {
   $('#lobby-dest-field').hidden = !host;
   $('#btn-duel-go').hidden = !host;
   $('#btn-duel-go').disabled = !live.opp.name;
+  if (live.back) {
+    $('#lobby-dest-field').hidden = true;
+    $('#btn-duel-go').hidden = true;
+    $('#lobby-players').innerHTML = `<div class="player waiting"><span>Reconnexion à ${esc(live.opp.name || 'ton adversaire')}…</span></div>`;
+    $('#lobby-status').textContent = `Retour dans la partie (manche ${live.round}/${ROUNDS})…`;
+    return;
+  }
   const me = `<div class="player"><span>${host ? '👑 ' : ''}${esc(state.name)} (toi)</span></div>`;
   const opp = live.opp.name
     ? `<div class="player"><span>${host ? '' : '👑 '}${esc(live.opp.name)}</span><span>✓ connecté</span></div>`
@@ -957,7 +1019,7 @@ function onRelayMessage(live, m) {
     }
     live.oppId = m.f;
     if (live.transport !== 'relay') useTransport('relay');
-    if (live.role === 'host' && !m.re) relayPost({ t: 'hello', name: state.name, to: m.f, re: 1 });
+    if ((live.role === 'host' || m.back) && !m.re) relayPost({ t: 'hello', name: state.name, to: m.f, re: 1 });
     onDuelMessage(m);
     return;
   }
@@ -979,11 +1041,16 @@ function useTransport(kind) {
 // ---------- Création / connexion à une salle ----------
 async function createRoom() {
   leaveDuel();
+  clearSaved();
   duelError('');
   const live = newLive('host', randomCode());
   showLobby();
   await openRelay(live);
   if (state.live !== live) return;
+  hostListen(live);
+}
+
+function hostListen(live) {
   loadPeerJs().then(() => {
     if (state.live !== live) return;
     const peer = new Peer(PEER_PREFIX + live.code);
@@ -997,35 +1064,70 @@ async function joinRoom() {
   duelError('');
   const code = $('#room-code').value.trim().toUpperCase();
   if (code.length !== 5) { duelError('Le code de la salle fait 5 caractères.'); return; }
+  const saved = loadSaved();
+  if (saved && saved.code === code) { rejoinDuel(); return; } // même salle : on reprend la partie
   leaveDuel();
+  clearSaved();
   const live = newLive('guest', code);
   showLobby();
   await openRelay(live);
   if (state.live !== live) return;
+  guestConnect(live);
+  noAnswerTimeout(live, `Personne ne répond dans la salle « ${code} ». Vérifie le code, et que ton adversaire a toujours la fenêtre du duel ouverte, puis clique à nouveau sur « Rejoindre ».`);
+}
 
+// Revenir dans une partie quittée par erreur (onglet fermé, page rechargée, « Quitter »…)
+async function rejoinDuel() {
+  const sv = loadSaved();
+  if (!sv) { duelError('Plus de partie en cours à reprendre.'); $('#duel-back').hidden = true; return; }
+  leaveDuel();
+  duelError('');
+  const live = newLive(sv.role, sv.code, sv.id);
+  Object.assign(live, {
+    oppId: sv.oppId, round: sv.round || 1, scores: sv.scores || [], spotId: sv.spotId, start: sv.start,
+    endsAt: sv.endsAt || 0, myPacked: sv.myPacked, myNotes: sv.myNotes, oppPhotos: sv.oppPhotos, oppNotes: sv.oppNotes,
+    back: true,
+  });
+  live.opp.name = sv.oppName || '';
+  openModal('#modal-duel');
+  showLobby();
+  await openRelay(live);
+  if (state.live !== live) return;
+  if (live.role === 'host') {
+    hostListen(live);
+    useTransport('relay');
+    relayPost(helloMsg(live));
+  } else {
+    guestConnect(live);
+  }
+  noAnswerTimeout(live, `${live.opp.name || 'Ton adversaire'} ne répond pas. Il a peut-être quitté le duel lui aussi : réessaie dans un instant avec « Revenir dans la partie ».`);
+}
+
+function noAnswerTimeout(live, msg) {
+  setTimeout(() => {
+    if (state.live !== live || live.heard) return;
+    leaveDuel();
+    $('#duel-setup').hidden = false;
+    $('#duel-lobby').hidden = true;
+    duelError(msg);
+  }, 20000);
+}
+
+function guestConnect(live) {
   // 1) on tente la connexion directe ; 2) si elle ne s'ouvre pas vite, on passe par le relais
   const fallback = () => {
     if (state.live !== live || live.transport) return;
     useTransport('relay');
-    relayPost({ t: 'hello', name: state.name });
+    relayPost(helloMsg(live));
   };
   setTimeout(fallback, 6000);
   loadPeerJs().then(() => {
     if (state.live !== live) return;
     const peer = new Peer();
     live.peer = peer;
-    peer.on('open', () => setupConn(live, peer.connect(PEER_PREFIX + code, { reliable: true })));
+    peer.on('open', () => setupConn(live, peer.connect(PEER_PREFIX + live.code, { reliable: true })));
     peer.on('error', fallback);
   }).catch(fallback);
-
-  // Si personne ne répond, on le dit clairement au lieu d'attendre indéfiniment
-  setTimeout(() => {
-    if (state.live !== live || live.opp.name) return;
-    leaveDuel();
-    $('#duel-setup').hidden = false;
-    $('#duel-lobby').hidden = true;
-    duelError(`Personne ne répond dans la salle « ${code} ». Vérifie le code, et que ton adversaire a toujours la fenêtre du duel ouverte, puis clique à nouveau sur « Rejoindre ».`);
-  }, 20000);
 }
 
 // Côté hôte : c'est le « hello » de l'invité qui valide une connexion directe.
@@ -1034,7 +1136,7 @@ function hostConn(live, conn) {
     if (state.live !== live) return;
     if (live.conn === conn) { if (live.transport === 'p2p') onDuelMessage(m); return; }
     if (!m || m.t !== 'hello') return;
-    if (m.rid && m.rid === live.oppId && live.transport === 'relay') { conn.close(); return; } // il est passé par le relais
+    if (m.rid && m.rid === live.oppId && live.transport === 'relay' && !m.back) { conn.close(); return; } // il est passé par le relais
     if (live.oppId && m.rid !== live.oppId && live.phase !== 'lobby') { // partie lancée : salle pleine
       conn.send({ t: 'full' });
       setTimeout(() => conn.close(), 500);
@@ -1046,7 +1148,7 @@ function hostConn(live, conn) {
     live.transport = 'p2p';
     live.oppId = m.rid || null;
     if (old) { try { old.close(); } catch (e) { /* déjà fermé */ } }
-    conn.send({ t: 'hello', name: state.name, rid: live.id });
+    conn.send(helloMsg(live));
     onDuelMessage(m);
   });
   conn.on('close', () => {
@@ -1071,7 +1173,7 @@ function setupConn(live, conn) {
     if (live.transport) { conn.close(); return; } // le relais a déjà été choisi
     live.conn = conn;
     useTransport('p2p');
-    conn.send({ t: 'hello', name: state.name, rid: live.id });
+    conn.send(helloMsg(live));
   });
   conn.on('data', (m) => {
     if (state.live === live && live.conn === conn && live.transport === 'p2p') onDuelMessage(m);
@@ -1107,6 +1209,7 @@ function setPhase(p) {
   if (!state.live) return;
   state.live.phase = p;
   sendStatus();
+  saveDuel();
 }
 
 function onDuelMessage(m) {
@@ -1116,8 +1219,18 @@ function onDuelMessage(m) {
     case 'hello':
       live.opp.name = String(m.name || 'Adversaire').slice(0, 16);
       live.opp.left = false;
+      live.heard = true;
       if (m.rid && !live.oppId) live.oppId = m.rid;
+      if (live.back) break; // j'attends la « sync » de l'adversaire
       if (live.phase === 'lobby') showLobby();
+      else {
+        if (m.back) { toast(`${live.opp.name} est de retour !`, 3000); sendSync(); }
+        renderDuelBar();
+        if ($('#screen-wait').classList.contains('active')) renderWait();
+      }
+      break;
+    case 'sync':
+      if (live.back) onSync(m);
       break;
     case 'full':
       duelError('Cette salle est déjà pleine.');
@@ -1125,27 +1238,92 @@ function onDuelMessage(m) {
       $('#duel-lobby').hidden = true;
       leaveDuel();
       break;
-    case 'start':
-      if (live.role === 'guest' && live.phase === 'lobby') guestStart(m.start);
+    case 'start': {
+      const r = m.r || 1;
+      if (live.role !== 'guest' || live.back) break;
+      if (live.phase !== 'lobby' && r <= live.round && live.start) break; // manche déjà lancée
+      resetRound(live, r);
+      if (m.spot) live.spotId = m.spot;
+      if (Array.isArray(m.scores)) live.scores = m.scores;
+      guestStart(m.start);
       break;
+    }
     case 'status':
       Object.assign(live.opp, { shots: m.shots | 0, phase: m.phase, city: m.city || '' });
       renderDuelBar();
       if ($('#screen-wait').classList.contains('active')) renderWait();
       break;
     case 'done':
+      if (m.r && m.r !== live.round) break;
       live.oppPhotos = Array.isArray(m.photos) ? m.photos.slice(0, KEEP) : [];
       live.opp.phase = 'done';
       renderDuelBar();
       maybeStartRating();
       break;
     case 'notes':
+      if ((m.r && m.r !== live.round) || live.phase === 'result') break;
       live.oppNotes = Array.isArray(m.notes) ? m.notes.map((n) => clamp(n | 0, 1, 10)) : [];
       live.opp.phase = 'rated';
       renderDuelBar();
       maybeVerdict();
       break;
   }
+  saveDuel();
+}
+
+// ---------- Retour d'un joueur ----------
+// Celui qui est resté envoie l'état de la manche à celui qui revient
+function sendSync() {
+  const live = state.live;
+  send({
+    t: 'sync', r: live.round, scores: live.scores, spot: live.spotId, start: live.start,
+    left: live.start ? live.endsAt - Date.now() : null,
+    photos: live.myPacked, notes: live.myNotes,
+    gotPhotos: !!live.oppPhotos, gotNotes: !!live.oppNotes,
+    phase: live.phase, shots: state.shots.length, city: state.spot ? state.spot.name : '',
+  });
+}
+
+// Celui qui revient se remet à l'endroit où en est la partie
+async function onSync(m) {
+  const live = state.live;
+  live.back = false;
+  live.heard = true;
+  if (m.r !== live.round) resetRound(live, m.r);
+  if (Array.isArray(m.scores)) live.scores = m.scores;
+  if (m.spot) live.spotId = m.spot;
+  if (m.start) live.start = m.start;
+  Object.assign(live.opp, { phase: m.phase || 'game', shots: m.shots | 0, city: m.city || '', left: false });
+  if (m.photos) live.oppPhotos = m.photos.slice(0, KEEP);
+  if (m.notes) live.oppNotes = m.notes.map((n) => clamp(n | 0, 1, 10));
+  // ce que l'adversaire n'a pas reçu de moi, je le renvoie
+  if (live.myPacked && !m.gotPhotos) send({ t: 'done', r: live.round, photos: live.myPacked });
+  if (live.myNotes && !m.gotNotes) send({ t: 'notes', r: live.round, notes: live.myNotes });
+  closeModal('#modal-duel');
+  toast(`De retour dans la partie contre ${live.opp.name} !`, 3000);
+
+  if (live.myPacked) {
+    live.mineDone = true;
+    live.myShots = live.myPacked.map((p, i) => unpackShot(p, 'M' + i, state.name));
+  }
+  if (live.myNotes && live.oppNotes) { live.phase = 'rated'; maybeVerdict(); return; }
+  if (live.myNotes) { setPhase('rated'); showWait('Notes envoyées !'); return; }
+  if (live.mineDone) {
+    setPhase('done');
+    showWait();
+    maybeStartRating();
+    return;
+  }
+  if (!m.start) { setPhase('result'); showWait('En attente de la prochaine manche…'); return; }
+  // manche en cours : on repart du même départ avec le temps qu'il reste
+  live.endsAt = Date.now() + Math.max(0, m.left || 0);
+  try {
+    await beginSession({ start: m.start, oppName: live.opp.name });
+  } catch (e) {
+    console.error(e);
+  }
+  if (state.live !== live) return;
+  startDuelClock(live.endsAt);
 }
 
 function onOpponentLeft() {
@@ -1197,11 +1375,35 @@ async function hostStart() {
     return;
   }
   if (!state.start) { homeError('Impossible de trouver une rue de départ. Réessaie.'); leaveDuel(); return; }
-  send({ t: 'start', start: state.start });
+  live.spotId = state.start.s;
+  live.start = state.start;
+  send({ t: 'start', r: live.round, spot: live.spotId, scores: live.scores, start: live.start });
+  startDuelClock();
+}
+
+// L'hôte lance la manche suivante, dans la même ville
+async function nextRound() {
+  const live = state.live;
+  if (!live || live.role !== 'host' || live.phase !== 'result' || live.round >= ROUNDS) return;
+  resetRound(live, live.round + 1);
+  const spot = spotById(live.spotId);
+  try {
+    await beginSession({ spot });
+    for (let i = 1; !state.start && i < 4; i++) await travelTo(spot); // autre rue de la même ville
+  } catch (e) {
+    console.error(e);
+  }
+  if (state.live !== live) return;
+  if (!state.start) { toast(`Pas de rue trouvée à ${spot.name}, réessaie.`, 3500); live.phase = 'result'; showVerdict(); return; }
+  live.start = state.start;
+  send({ t: 'start', r: live.round, spot: live.spotId, scores: live.scores, start: live.start });
   startDuelClock();
 }
 
 async function guestStart(start) {
+  const live = state.live;
+  live.start = start;
+  live.spotId = live.spotId || start.s;
   closeModal('#modal-duel');
   try {
     await beginSession({ start, oppName: state.live.opp.name });
@@ -1214,11 +1416,12 @@ async function guestStart(start) {
   startDuelClock();
 }
 
-function startDuelClock() {
+function startDuelClock(endsAt) {
   const live = state.live;
   if (!live) return;
-  live.endsAt = Date.now() + DUEL_MS;
+  live.endsAt = endsAt || Date.now() + DUEL_MS;
   setPhase('game');
+  if (Date.now() >= live.endsAt) { timeUp(); return; }
   clearInterval(live.tick);
   live.tick = setInterval(() => {
     if (state.live !== live) return;
@@ -1230,7 +1433,7 @@ function startDuelClock() {
 function renderDuelBar() {
   const bar = $('#duel-bar');
   const live = state.live;
-  const visible = !!live && live.phase !== 'lobby' && !live.finished;
+  const visible = !!live && live.phase !== 'lobby' && live.phase !== 'result' && !live.finished && !live.back;
   bar.hidden = !visible;
   if (!visible) return;
   let clock = '✓';
@@ -1244,7 +1447,7 @@ function renderDuelBar() {
   const o = live.opp;
   const status = o.left ? 'déconnecté' : (PHASES[o.phase] || '');
   bar.innerHTML = `<span class="clock${low ? ' low' : ''}">${clock}</span>
-    <span class="opp"><b>${esc(o.name)}</b> · 📷 ${o.shots}/${MAX_SHOTS}${o.city ? ` · ${esc(o.city)}` : ''} · ${status}</span>`;
+    <span class="opp">Manche ${live.round}/${ROUNDS} · <b>${esc(o.name)}</b> · 📷 ${o.shots}/${MAX_SHOTS}${o.city ? ` · ${esc(o.city)}` : ''} · ${status}</span>`;
 }
 
 // ---------- Fin du chrono / envoi des photos ----------
@@ -1273,7 +1476,8 @@ function submitMine(shots) {
   const live = state.live;
   live.mineDone = true;
   live.myShots = shots;
-  send({ t: 'done', photos: shots.map(packShot) });
+  live.myPacked = shots.map(packShot);
+  send({ t: 'done', r: live.round, photos: live.myPacked });
   setPhase('done');
   showWait();
   maybeStartRating();
@@ -1301,13 +1505,17 @@ function renderWait(title) {
 function maybeStartRating() {
   const live = state.live;
   if (!live || !live.mineDone || !live.oppPhotos || state.challenge) return;
-  const me = { name: state.name, shots: live.myShots };
+  buildChallenge(live);
+  setPhase('rating');
+  startRating(live.role === 'host' ? 'A' : 'B');
+}
+
+function buildChallenge(live) {
+  const me = { name: state.name, shots: live.myShots || [] };
   const opp = { name: live.opp.name, shots: live.oppPhotos.map((p, i) => unpackShot(p, 'O' + i, live.opp.name)) };
   state.challenge = live.role === 'host'
     ? { a: me, b: opp, rA: null, rB: null }
     : { a: opp, b: me, rA: null, rB: null };
-  setPhase('rating');
-  startRating(live.role === 'host' ? 'A' : 'B');
 }
 
 // who = 'A' : l'hôte note les photos de B. who = 'B' : l'invité note celles de A.
@@ -1316,7 +1524,7 @@ async function startRating(who) {
   const target = who === 'B' ? ch.a : ch.b;
   state.rating = { who, notes: target.shots.map(() => 0) };
   show('screen-duel');
-  $('#duel-title').textContent = `Note les photos de ${target.name}`;
+  $('#duel-title').textContent = `Manche ${state.live ? state.live.round : 1}/${ROUNDS} · Note les photos de ${target.name}`;
   $('#duel-sub').textContent = target.shots.length
     ? `Donne une note sur 10 à chaque photo. ${target.name} note les tiennes en même temps. Sois honnête 😉`
     : `${target.name} n'a pris aucune photo… Valide pour voir le résultat.`;
@@ -1349,7 +1557,8 @@ function validateRating() {
   if (!ch || !live) return;
   const { who, notes } = state.rating;
   if (who === 'A') ch.rA = notes; else ch.rB = notes;
-  send({ t: 'notes', notes });
+  live.myNotes = notes;
+  send({ t: 'notes', r: live.round, notes });
   setPhase('rated');
   showWait('Notes envoyées !');
   maybeVerdict();
@@ -1357,12 +1566,18 @@ function validateRating() {
 
 function maybeVerdict() {
   const live = state.live;
+  if (!live || !live.oppNotes) return;
+  if (!state.challenge && live.mineDone && live.oppPhotos) buildChallenge(live); // retour d'un joueur
   const ch = state.challenge;
-  if (!live || !ch || !live.oppNotes) return;
-  if (live.role === 'host') ch.rB = live.oppNotes; else ch.rA = live.oppNotes;
+  if (!ch) return;
+  if (live.role === 'host') { ch.rB = live.oppNotes; if (live.myNotes) ch.rA = live.myNotes; }
+  else { ch.rA = live.oppNotes; if (live.myNotes) ch.rB = live.myNotes; }
   if (ch.rA && ch.rB) {
-    live.finished = true;
+    const sum = (arr) => (arr || []).reduce((a, b) => a + b, 0);
+    live.scores[live.round - 1] = { a: sum(ch.rB), b: sum(ch.rA) };
     clearInterval(live.tick);
+    if (live.round >= ROUNDS) live.finished = true;
+    setPhase('result');
     renderDuelBar();
     showVerdict();
   }
@@ -1374,9 +1589,31 @@ async function showVerdict() {
   const totalA = sum(ch.rB); // notes reçues par A
   const totalB = sum(ch.rA); // notes reçues par B
   const max = KEEP * 10;
+  const live = state.live;
+  const round = live ? live.round : 1;
+  const scores = live ? live.scores.filter(Boolean) : [];
+  const cumA = scores.reduce((t, x) => t + x.a, 0);
+  const cumB = scores.reduce((t, x) => t + x.b, 0);
+  const last = round >= ROUNDS;
   show('screen-verdict');
-  $('#verdict-title').textContent = totalA === totalB ? 'Égalité !' : `${totalA > totalB ? ch.a.name : ch.b.name} gagne !`;
-  $('#verdict-sub').textContent = `${ch.a.name} ${totalA}/${max}  —  ${ch.b.name} ${totalB}/${max}`;
+  const winner = (x, y) => (x === y ? null : x > y ? ch.a.name : ch.b.name);
+  if (last) {
+    const w = winner(cumA, cumB);
+    $('#verdict-title').textContent = w ? `${w} remporte le duel !` : 'Égalité parfaite !';
+  } else {
+    const w = winner(totalA, totalB);
+    $('#verdict-title').textContent = `Manche ${round}/${ROUNDS} : ${w ? `${w} gagne la manche` : 'égalité'}`;
+  }
+  const detail = scores.map((x, i) => `M${i + 1} ${x.a}-${x.b}`).join(' · ');
+  let next = '';
+  if (!last && live) {
+    next = live.role === 'host'
+      ? ' Lance la manche suivante quand vous êtes prêts.'
+      : ` En attente que ${live.opp.name} lance la manche ${round + 1}…`;
+  }
+  $('#verdict-sub').textContent = `Total après ${round} manche${round > 1 ? 's' : ''} : ${ch.a.name} ${cumA}/${max * round}  —  ${ch.b.name} ${cumB}/${max * round}  (${detail}).${next}`;
+  $('#btn-next-round').hidden = last || !live || live.role !== 'host';
+  $('#btn-verdict-new').textContent = last || !live ? 'Retour à l\'accueil' : 'Quitter le duel';
 
   const cols = $('#verdict-cols');
   cols.innerHTML = '';
@@ -1388,6 +1625,7 @@ async function showVerdict() {
     const col = el('div', 'verdict-col' + (win ? ' winner' : ''));
     col.appendChild(el('div', 'verdict-head',
       `<span class="verdict-name">${win ? '🏆 ' : ''}${esc(p.name)}</span><span class="score-big">${total}<small>/${max}</small></span>`));
+    col.appendChild(el('div', 'muted small', `Manche ${round}/${ROUNDS}`));
     if (!p.shots.length) col.appendChild(el('p', 'muted', 'Aucune photo.'));
     for (const [i, shot] of p.shots.entries()) {
       const card = el('div', 'result-card');
@@ -1529,6 +1767,8 @@ function bind() {
 
   // Duel en direct
   $('#btn-room-create').addEventListener('click', createRoom);
+  $('#btn-room-back').addEventListener('click', rejoinDuel);
+  $('#btn-next-round').addEventListener('click', nextRound);
   $('#btn-room-join').addEventListener('click', joinRoom);
   $('#room-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinRoom(); });
   $('#btn-duel-go').addEventListener('click', hostStart);
