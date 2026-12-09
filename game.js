@@ -2228,17 +2228,9 @@ function demoSnapshot(view) {
 // Carrousel de voitures sur l'accueil : défile tout seul toutes les 3,5 s
 function initHeroFan() {
   const cars = [...document.querySelectorAll('#hero-fan .fan-car')];
-  const dots = $('#fan-dots');
   if (!cars.length) return;
   let cur = 0, timer = null;
   const n = cars.length;
-  cars.forEach((c, i) => {
-    const d = el('button');
-    d.type = 'button';
-    d.title = c.dataset.name;
-    d.addEventListener('click', () => { show(i); restart(); });
-    dots.appendChild(d);
-  });
   function show(i) {
     cur = (i + n) % n;
     cars.forEach((c, j) => {
@@ -2247,7 +2239,6 @@ function initHeroFan() {
       if (p < -n / 2) p += n;
       c.dataset.pos = Math.abs(p) <= 2 ? String(p) : 'off';
     });
-    [...dots.children].forEach((d, j) => d.classList.toggle('on', j === cur));
   }
   function restart() {
     clearInterval(timer);
