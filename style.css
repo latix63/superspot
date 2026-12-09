@@ -517,17 +517,17 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
   text-transform: uppercase; color: var(--gold); padding: 4px 12px; border-radius: 999px;
   border: 1px solid rgba(255, 196, 61, .45); background: rgba(255, 196, 61, .08); margin-bottom: 10px;
 }
+@font-face { font-family: 'Leckerli One'; src: url(fonts/LeckerliOne-Regular.ttf) format('truetype'); font-display: swap; }
+/* titre façon émission tuning des années 2000 : script rétro jaune, liseré rouge, relief bleu nuit */
 .home-hero .logo {
-  font-size: 3.9rem;
-  background: linear-gradient(180deg, #ffffff 0%, #d9dde3 38%, #7d8591 52%, #f4f6f8 66%, #a9b0ba 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .6)) drop-shadow(0 0 18px rgba(255, 255, 255, .08));
-  padding-right: .1em;
+  font-family: 'Leckerli One', 'Brush Script MT', cursive; font-style: normal; font-weight: 400;
+  font-size: 4.2rem; line-height: 1.05; letter-spacing: 0; margin: 4px 0 0; padding: 0 .12em .1em 0;
+  color: #ffc20e; -webkit-text-stroke: 2.5px #e0251b; paint-order: stroke fill;
+  transform: rotate(-5deg);
+  text-shadow: 1px 1px 0 #2a2c7a, 2px 2px 0 #2a2c7a, 3px 3px 0 #2a2c7a, 4px 4px 0 #2a2c7a, 5px 5px 0 #2a2c7a,
+    6px 6px 0 #2a2c7a, 7px 7px 0 #2a2c7a, 8px 8px 0 #2a2c7a, 9px 9px 0 #2a2c7a, 10px 10px 14px rgba(0, 0, 0, .55);
 }
-.home-hero .logo span {
-  background: linear-gradient(180deg, #ff8a7a 0%, #ff2a1a 40%, #b00300 60%, #ff4d3d 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}
+.home-hero .logo span { color: inherit; }
 /* carrousel de voitures : toutes sur le même cadre 600×270, roues alignées sur le même sol */
 .hero-fan {
   position: relative; width: calc(100% + 24px); aspect-ratio: 600 / 282; margin: 10px -12px 6px; user-select: none; overflow: hidden;
@@ -586,9 +586,9 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .home-actions .btn.big { padding: 11px 8px; font-size: 1.1rem; white-space: nowrap; letter-spacing: .05em; margin: 0; border-radius: 10px; }
 .home-actions .btn.primary { box-shadow: 0 6px 18px rgba(225, 6, 0, .35); }
 .home-actions .duel-btn { border-width: 1px; }
-@media (max-width: 420px) { .home-actions { grid-template-columns: 1fr; } .home-hero .logo { font-size: 3.2rem; } }
+@media (max-width: 420px) { .home-actions { grid-template-columns: 1fr; } .home-hero .logo { font-size: 3.4rem; } }
 @media (prefers-reduced-motion: reduce) { .fan-car, .fan-car .underglow, .fan-car .shine { animation: none !important; } }
 #screen-home.active { display: flex; }
 #screen-home .home-card { margin: auto; }
-@media (max-width: 420px) { .home-hero .logo { font-size: 2.9rem; } .hero-badge { font-size: .66rem; letter-spacing: .14em; } }
+@media (max-width: 420px) { .home-hero .logo { font-size: 3.2rem; } .hero-badge { font-size: .66rem; letter-spacing: .14em; } }
 .fan-car[data-pos="off"] { transform: translateX(-200%) translateY(-12px) scale(.3); transition: none; }
