@@ -2204,6 +2204,7 @@ function bind() {
   $('#btn-back-start').addEventListener('click', backToStart);
   $('#pv-del').addEventListener('click', deletePreviewed);
   $('#pv-ok').addEventListener('click', hidePreview);
+  $('#pv-close').addEventListener('click', hidePreview);
   $('#shot-preview').addEventListener('mouseenter', () => clearTimeout(showPreview._t));
   $('#shot-preview').addEventListener('mouseleave', () => { if (state.previewId) showPreview._t = setTimeout(hidePreview, 2500); });
   $('#btn-travel-close').addEventListener('click', () => closeModal('#modal-travel'));
@@ -2232,7 +2233,7 @@ function bind() {
   SPOTS.forEach((s) => dest.appendChild(new Option(`${s.name} — ${s.place}`, s.id)));
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closeModal('#modal-travel'); setAiming(false); }
+    if (e.key === 'Escape') { closeModal('#modal-travel'); setAiming(false); hidePreview(); }
     if (e.key === 'ArrowLeft') moveRating(-1);
     if (e.key === 'ArrowRight') moveRating(1);
     if (!$('#screen-game').classList.contains('active')) return;

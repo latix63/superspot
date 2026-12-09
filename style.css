@@ -417,3 +417,12 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .strip img:hover { border-color: #fff; }
 /* le point rouge clignotant faisait « enregistrement vidéo » : on le retire */
 .rec .dot { display: none; }
+.shot-preview { position: absolute; }
+.pv-close {
+  position: absolute; top: 8px; right: 8px; z-index: 1; width: 32px; height: 32px; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center; font-size: .95rem; line-height: 1; color: #fff;
+  background: rgba(10, 11, 14, .75); border: 1px solid rgba(255, 255, 255, .25); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  transition: background .15s, transform .1s;
+}
+.pv-close:hover { background: rgba(225, 6, 0, .85); }
+.pv-close:active { transform: scale(.92); }
