@@ -520,14 +520,13 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 @font-face { font-family: 'Leckerli One'; src: url(fonts/LeckerliOne-Regular.ttf) format('truetype'); font-display: swap; }
 /* Candice est utilisée si elle est installée sur l'ordinateur du joueur (police non libre, donc pas hébergée ici) ;
    sinon Leckerli One prend le relais. */
-/* titre façon émission tuning des années 2000 : script rétro jaune, liseré rouge, relief bleu nuit */
+/* titre façon émission tuning des années 2000 : script rétro rouge, relief blanc, droit */
 .home-hero .logo {
   font-family: 'Candice', 'ITC Candice', 'Candice Std', 'Leckerli One', 'Brush Script MT', cursive; font-style: normal; font-weight: 400;
   font-size: 4.2rem; line-height: 1.05; letter-spacing: 0; margin: 4px 0 0; padding: 0 .12em .1em 0;
-  color: #ffc20e; -webkit-text-stroke: 2.5px #e0251b; paint-order: stroke fill;
-  transform: rotate(-5deg);
-  text-shadow: 1px 1px 0 #2a2c7a, 2px 2px 0 #2a2c7a, 3px 3px 0 #2a2c7a, 4px 4px 0 #2a2c7a, 5px 5px 0 #2a2c7a,
-    6px 6px 0 #2a2c7a, 7px 7px 0 #2a2c7a, 8px 8px 0 #2a2c7a, 9px 9px 0 #2a2c7a, 10px 10px 14px rgba(0, 0, 0, .55);
+  color: #e10600; -webkit-text-stroke: 2.5px #e0251b; paint-order: stroke fill;
+  text-shadow: 1px 1px 0 #f2f3f5, 2px 2px 0 #f2f3f5, 3px 3px 0 #f2f3f5, 4px 4px 0 #f2f3f5, 5px 5px 0 #f2f3f5,
+    6px 6px 0 #f2f3f5, 7px 7px 0 #f2f3f5, 8px 8px 0 #f2f3f5, 9px 9px 0 #f2f3f5, 10px 10px 14px rgba(0, 0, 0, .55);
 }
 .home-hero .logo span { color: inherit; }
 /* carrousel de voitures : toutes sur le même cadre 600×270, roues alignées sur le même sol */
