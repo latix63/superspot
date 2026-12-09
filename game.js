@@ -199,6 +199,7 @@ function initPano() {
     updateFocal();
   });
   state.pano.addListener('pano_changed', checkStuck);
+  state.pano.addListener('pov_changed', () => updateCompass(state.pano.getPov().heading));
 }
 
 // Cherche une vue Street View officielle de Google (voiture Google), où l'on peut se déplacer.
@@ -244,6 +245,7 @@ async function travelTo(spot) {
   if (state.demo) {
     state.demoView = { heading, zoom: 1, seed: Math.floor(rand(1, 99999)) };
     if (!state.start) state.start = { s: spot.id, d: state.demoView.seed, h: r1(heading) };
+    state.origin = { spot, heading, seed: state.demoView.seed };
     drawDemo();
     updateFocal();
     toast(`Bienvenue à ${spot.name} !`);
@@ -264,6 +266,7 @@ async function travelTo(spot) {
     return;
   }
   showPano(data.location.pano, heading);
+  state.origin = { spot, pano: data.location.pano, heading };
   if (!state.start) state.start = { s: spot.id, p: data.location.pano, h: r1(heading) };
   toast(`Bienvenue à ${spot.name} !`);
 }
@@ -286,6 +289,7 @@ async function travelToStart(st, oppName) {
   } else {
     showPano(st.p, st.h);
   }
+  state.origin = { spot, pano: st.p, heading: st.h, seed: state.demoView.seed };
   toast(`Même départ que ${oppName || 'ton adversaire'} : c'est parti !`, 3000);
 }
 
@@ -307,6 +311,42 @@ function setZoom(z) {
 }
 const zoomToFov = (z) => clamp(180 / Math.pow(2, z), 10, 120);
 const fovToZoom = (f) => Math.log2(180 / f);
+
+// Boussole : bande graduée qui défile avec la direction du regard
+const COMPASS_PX = 2.2; // pixels par degré
+function buildCompass() {
+  const tape = $('#compass-tape');
+  if (!tape || tape.childElementCount) return;
+  const names = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SO', 270: 'O', 315: 'NO' };
+  for (let d = -360; d <= 720; d += 15) {
+    const a = ((d % 360) + 360) % 360;
+    const mark = el('span', names[a] != null ? 'c-label' + (a === 0 ? ' c-north' : '') : 'c-tick', names[a] || '');
+    mark.style.left = `${(d + 360) * COMPASS_PX}px`;
+    tape.appendChild(mark);
+  }
+}
+function updateCompass(heading) {
+  const tape = $('#compass-tape');
+  if (!tape) return;
+  buildCompass();
+  const h = ((heading % 360) + 360) % 360;
+  tape.style.transform = `translateX(${-(h + 360) * COMPASS_PX}px)`;
+}
+
+// Retour au point d'arrivée (le départ commun en duel)
+function backToStart() {
+  const o = state.origin;
+  if (!o || anyModalOpen()) return;
+  setHudSpot(o.spot);
+  if (state.demo) {
+    state.demoView = { heading: o.heading, zoom: 1, seed: o.seed };
+    drawDemo();
+    updateFocal();
+  } else {
+    showPano(o.pano, o.heading);
+  }
+  toast('Retour au point de départ');
+}
 
 function updateFocal() {
   const fov = zoomToFov(getZoom());
@@ -502,12 +542,13 @@ const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const norm3 = (a) => { const l = Math.hypot(a[0], a[1], a[2]); return [a[0] / l, a[1] / l, a[2] / l]; };
 const angle3 = (a, b) => Math.acos(clamp(dot3(norm3(a), norm3(b)), -1, 1)) / RAD;
 
-function hdTiles(shot) {
+function hdTiles(shot, HD_W = 1280, HD_H = 800) {
   const B = camBasis(shot.heading, shot.pitch);
   const f = (HD_W / 2) / Math.tan((shot.fov / 2) * RAD);
   const ray = (x, y) => [0, 1, 2].map((k) => B.F[k] * f + B.R[k] * (x - HD_W / 2) + B.U[k] * (HD_H / 2 - y));
-  const cols = shot.fov > 80 ? 3 : 2;
-  const rows = 2;
+  const big = HD_W > 1280; // Ultra HD : plus d'images, plus zoomées
+  const cols = big ? Math.ceil(HD_W / 560) : shot.fov > 80 ? 3 : 2;
+  const rows = big ? Math.ceil(HD_H / 560) : 2;
   const tiles = [];
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -551,8 +592,8 @@ function loadCorsImage(src) {
   });
 }
 
-async function buildHdImage(shot) {
-  const tiles = hdTiles(shot);
+async function buildHdImage(shot, HD_W = 1280, HD_H = 800) {
+  const tiles = hdTiles(shot, HD_W, HD_H);
   const imgs = await Promise.all(tiles.map((t) => loadCorsImage(tileUrl(shot, t))));
   const px = imgs.map((img) => {
     const c = document.createElement('canvas');
@@ -923,9 +964,42 @@ async function goToResults(shots) {
     dl.style.marginTop = '10px';
     dl.addEventListener('click', () => downloadCanvas(canvas, `superspot-${i + 1}-${shot.city}.png`));
     body.appendChild(dl);
+    const uhd = ultraButton(shot, `superspot-${i + 1}-${shot.city}.png`);
+    if (uhd) { uhd.style.marginTop = '10px'; uhd.style.marginLeft = '8px'; body.appendChild(uhd); }
     card.appendChild(body);
     box.appendChild(card);
   }
+}
+
+// Ultra HD : jusqu'à 2560×1600 (Google n'a pas beaucoup plus de détails), calculée seulement au téléchargement
+function ultraSize(shot) {
+  const W = clamp(Math.round((shot.fov * 45) / 16) * 16, 1280, 2560);
+  return [W, Math.round(W * 0.625)];
+}
+
+function ultraButton(shot, name) {
+  if (!shot.pano || shot.seed != null) return null; // mode démo : pas d'image Google
+  const [W, H] = ultraSize(shot);
+  if (W <= 1280) return null; // photo très zoomée : la HD est déjà au maximum
+  const b = el('button', 'btn small', 'Ultra HD');
+  b.title = `Télécharger en ${W}×${H} (${hdTiles(shot, W, H).length} images Google)`;
+  b.addEventListener('click', async () => {
+    const label = b.textContent;
+    b.disabled = true;
+    b.textContent = 'Calcul…';
+    try {
+      const img = await buildHdImage(shot, W, H);
+      const c = document.createElement('canvas');
+      renderPhoto(c, img, editOf(shot), shot);
+      downloadCanvas(c, name.replace(/\.png$/, `-${W}x${H}.png`));
+    } catch (e) {
+      console.error(e);
+      toast('Impossible de créer la photo Ultra HD (Google a refusé les images).', 4000);
+    }
+    b.disabled = false;
+    b.textContent = label;
+  });
+  return b;
 }
 
 function downloadCanvas(canvas, name) {
@@ -1840,6 +1914,8 @@ async function showVerdict() {
       const dl = el('button', 'btn small', 'Télécharger');
       dl.addEventListener('click', () => downloadCanvas(canvas, `superspot-duel-${p.name}-${i + 1}.png`));
       body.appendChild(dl);
+      const uhd = ultraButton(shot, `superspot-duel-${p.name}-${i + 1}.png`);
+      if (uhd) { uhd.style.marginLeft = '8px'; body.appendChild(uhd); }
       card.appendChild(body);
       col.appendChild(card);
     }
@@ -1940,6 +2016,7 @@ function drawDemo() {
   const c = $('#demo-scene');
   c.width = innerWidth; c.height = innerHeight;
   paintDemo(c.getContext('2d'), c.width, c.height, state.demoView);
+  updateCompass(state.demoView.heading);
 }
 
 function demoSnapshot(view) {
@@ -1957,6 +2034,7 @@ function bind() {
   $('#btn-zoom-in').addEventListener('click', () => setZoom(getZoom() + 0.5));
   $('#btn-zoom-out').addEventListener('click', () => setZoom(getZoom() - 0.5));
   $('#btn-travel').addEventListener('click', openTravel);
+  $('#btn-back-start').addEventListener('click', backToStart);
   $('#btn-travel-close').addEventListener('click', () => closeModal('#modal-travel'));
   $('#btn-develop').addEventListener('click', () => {
     if (state.shots.length < MAX_SHOTS && !confirm(`Il te reste ${MAX_SHOTS - state.shots.length} photo(s). Terminer la séance ?`)) return;
@@ -1989,6 +2067,7 @@ function bind() {
     if (!$('#screen-game').classList.contains('active')) return;
     if (anyModalOpen()) return;
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) pressShutter(); }
+    if (e.key === 'r' || e.key === 'R') backToStart();
   });
   addEventListener('beforeunload', leaveDuel);
 }
