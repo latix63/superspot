@@ -115,6 +115,7 @@ function readIdentity() {
 
 function goHome() {
   leaveDuel();
+  state.noMove = false;
   $('#home-error').textContent = '';
   show('screen-home');
 }
@@ -125,6 +126,7 @@ async function startGame() {
   if (!checkIdentity()) return;
   const choice = $('#dest').value;
   const spot = choice === 'random' ? pick(SPOTS) : spotById(choice);
+  state.noMove = $('#opt-nomove').checked;
   try {
     await beginSession({ spot });
   } catch (e) {
@@ -140,7 +142,6 @@ async function beginSession({ spot, start, oppName }) {
   state.edits = {};
   state.start = null;
   state.imgCache.clear();
-  $('#btn-travel').hidden = !!state.live; // en duel, toutes les manches se jouent dans la même ville
   show('screen-game');
   setAiming(false);
   renderFilm();
@@ -151,8 +152,47 @@ async function beginSession({ spot, start, oppName }) {
     await loadMaps(state.key);
     initPano();
   }
+  applyMoveMode();
   if (start) await travelToStart(start, oppName);
   else await travelTo(spot);
+}
+
+// Mode « sans bouger » : on photographie uniquement depuis le point de départ
+function applyMoveMode() {
+  const fixed = !!state.noMove;
+  $('#btn-travel').hidden = fixed || !!state.live; // en duel, toutes les manches se jouent dans la même ville
+  $('#btn-back-start').hidden = fixed;
+  $('#hud-mode').hidden = !fixed;
+  if (state.pano) state.pano.setOptions({ linksControl: !fixed, clickToGo: !fixed });
+}
+
+// ---------- Mini-carte ----------
+function initMinimap() {
+  const box = $('#minimap');
+  if (state.demo || !window.google || !google.maps) { box.hidden = true; return; }
+  box.hidden = false;
+  if (state.minimap) return;
+  state.minimap = new google.maps.Map($('#minimap-map'), {
+    zoom: 16, disableDefaultUI: true, clickableIcons: false, keyboardShortcuts: false,
+    gestureHandling: 'cooperative', backgroundColor: '#1d2027',
+    styles: [{ featureType: 'poi', stylers: [{ visibility: 'off' }] }],
+  });
+  state.minimapMarker = new google.maps.Marker({
+    map: state.minimap, clickable: false,
+    icon: { path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW, scale: 5, fillColor: '#e10600', fillOpacity: 1, strokeColor: '#fff', strokeWeight: 2, rotation: 0 },
+  });
+  const update = () => {
+    const pos = state.pano && state.pano.getPosition();
+    if (!pos) return;
+    state.minimapMarker.setPosition(pos);
+    state.minimap.panTo(pos);
+  };
+  state.pano.addListener('position_changed', update);
+  state.pano.addListener('pov_changed', () => {
+    const icon = state.minimapMarker.getIcon();
+    state.minimapMarker.setIcon({ ...icon, rotation: state.pano.getPov().heading });
+  });
+  update();
 }
 
 const spotById = (id) => SPOTS.find((s) => s.id === id) || SPOTS[0];
@@ -177,7 +217,7 @@ function loadMaps(key) {
 function initPano() {
   $('#pano').hidden = false;
   $('#demo-scene').hidden = true;
-  if (state.pano) return;
+  if (state.pano) { initMinimap(); return; }
   state.sv = new google.maps.StreetViewService();
   state.pano = new google.maps.StreetViewPanorama($('#pano'), {
     // Comme GeoGuessr : pas d'adresse, pas de noms de rue
@@ -198,8 +238,14 @@ function initPano() {
     if (z < ZOOM_MIN || z > ZOOM_MAX) state.pano.setZoom(clamp(z, ZOOM_MIN, ZOOM_MAX));
     updateFocal();
   });
-  state.pano.addListener('pano_changed', checkStuck);
+  state.pano.addListener('pano_changed', () => {
+    // mode sans bouger : on revient au départ si le joueur a quand même avancé (flèches du clavier…)
+    const o = state.origin;
+    if (state.noMove && o && o.pano && state.pano.getPano() !== o.pano) { state.pano.setPano(o.pano); return; }
+    checkStuck();
+  });
   state.pano.addListener('pov_changed', () => updateCompass(state.pano.getPov().heading));
+  initMinimap();
 }
 
 // Cherche une vue Street View officielle de Google (voiture Google), où l'on peut se déplacer.
@@ -336,7 +382,7 @@ function updateCompass(heading) {
 // Retour au point d'arrivée (le départ commun en duel)
 function backToStart() {
   const o = state.origin;
-  if (!o || anyModalOpen()) return;
+  if (!o || anyModalOpen() || state.noMove) return;
   setHudSpot(o.spot);
   if (state.demo) {
     state.demoView = { heading: o.heading, zoom: 1, seed: o.seed };
@@ -492,6 +538,7 @@ function closeModal(sel) { $(sel).classList.remove('open'); }
 //  Voyage
 // ---------------------------------------------------------------------
 function openTravel() {
+  if (state.noMove || (state.live && state.live.phase !== 'lobby')) return;
   setAiming(false);
   const list = $('#travel-list');
   list.innerHTML = '';
@@ -1122,6 +1169,7 @@ function newLive(role, code, id) {
     opp: { name: '', shots: 0, phase: 'lobby', city: '', left: false },
     heard: false,             // l'adversaire a répondu (au moins un « hello »)
     back: false,              // je reviens dans une partie déjà commencée
+    noMove: false, history: [], // history : photos et notes de chaque manche (pour le classement final)
     round: 1, scores: [],     // scores[i] = { a, b } : points reçus par l'hôte (a) et l'invité (b) à la manche i+1
     spotId: null, start: null,
     endsAt: 0, tick: null,
@@ -1156,6 +1204,7 @@ function saveDuel() {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       code: live.code, role: live.role, id: live.id, oppId: live.oppId, oppName: live.opp.name,
       round: live.round, scores: live.scores, spotId: live.spotId, start: live.start, endsAt: live.endsAt, graceUsed: live.graceUsed,
+      noMove: live.noMove, history: live.history,
       myPacked: live.myPacked, myNotes: live.myNotes, oppPhotos: live.oppPhotos, oppNotes: live.oppNotes,
       t: Date.now(),
     }));
@@ -1179,10 +1228,12 @@ function showLobby() {
   $('#lobby-code').textContent = live.code;
   const host = live.role === 'host';
   $('#lobby-dest-field').hidden = !host;
+  $('#lobby-nomove-field').hidden = !host || live.back;
   $('#btn-duel-go').hidden = !host;
   $('#btn-duel-go').disabled = !live.opp.name;
   if (live.back) {
     $('#lobby-dest-field').hidden = true;
+    $('#lobby-nomove-field').hidden = true;
     $('#btn-duel-go').hidden = true;
     $('#lobby-players').innerHTML = `<div class="player waiting"><span>Reconnexion à ${esc(live.opp.name || 'ton adversaire')}…</span></div>`;
     $('#lobby-status').textContent = `Retour dans la partie (manche ${live.round}/${ROUNDS})…`;
@@ -1304,10 +1355,11 @@ async function rejoinDuel() {
   const live = newLive(sv.role, sv.code, sv.id);
   Object.assign(live, {
     oppId: sv.oppId, round: sv.round || 1, scores: sv.scores || [], spotId: sv.spotId, start: sv.start,
-    endsAt: sv.endsAt || 0, graceUsed: !!sv.graceUsed, myPacked: sv.myPacked, myNotes: sv.myNotes, oppPhotos: sv.oppPhotos, oppNotes: sv.oppNotes,
+    endsAt: sv.endsAt || 0, graceUsed: !!sv.graceUsed, noMove: !!sv.noMove, history: sv.history || [], myPacked: sv.myPacked, myNotes: sv.myNotes, oppPhotos: sv.oppPhotos, oppNotes: sv.oppNotes,
     back: true,
   });
   live.opp.name = sv.oppName || '';
+  state.noMove = live.noMove;
   openModal('#modal-duel');
   showLobby();
   await openRelay(live);
@@ -1464,6 +1516,8 @@ function onDuelMessage(m) {
       resetRound(live, r);
       if (m.spot) live.spotId = m.spot;
       if (Array.isArray(m.scores)) live.scores = m.scores;
+      live.noMove = !!m.nm;
+      state.noMove = live.noMove;
       guestStart(m.start);
       break;
     }
@@ -1500,6 +1554,7 @@ function sendSync() {
     photos: live.myPacked, notes: live.myNotes,
     gotPhotos: !!live.oppPhotos, gotNotes: !!live.oppNotes,
     phase: live.phase, shots: state.shots.length, city: state.spot ? state.spot.name : '',
+    nm: live.noMove ? 1 : 0, hist: live.history,
   });
 }
 
@@ -1513,6 +1568,9 @@ async function onSync(m) {
   if (m.spot) live.spotId = m.spot;
   if (m.start) live.start = m.start;
   Object.assign(live.opp, { phase: m.phase || 'game', shots: m.shots | 0, city: m.city || '', left: false });
+  live.noMove = !!m.nm;
+  state.noMove = live.noMove;
+  if (Array.isArray(m.hist) && m.hist.length > live.history.length) live.history = m.hist;
   if (m.photos) live.oppPhotos = m.photos.slice(0, KEEP);
   if (m.notes) live.oppNotes = m.notes.map((n) => clamp(n | 0, 1, 10));
   // ce que l'adversaire n'a pas reçu de moi, je le renvoie
@@ -1581,6 +1639,8 @@ async function hostStart() {
   const live = state.live;
   if (!live || !live.opp.name) return;
   closeModal('#modal-duel');
+  live.noMove = $('#lobby-nomove').checked;
+  state.noMove = live.noMove;
   const choice = $('#lobby-dest').value;
   const tries = choice === 'random' ? [...SPOTS].sort(() => Math.random() - 0.5) : [spotById(choice), ...SPOTS];
   try {
@@ -1596,7 +1656,7 @@ async function hostStart() {
   if (!state.start) { homeError('Impossible de trouver une rue de départ. Réessaie.'); leaveDuel(); return; }
   live.spotId = state.start.s;
   live.start = state.start;
-  send({ t: 'start', r: live.round, spot: live.spotId, scores: live.scores, start: live.start });
+  send({ t: 'start', r: live.round, spot: live.spotId, scores: live.scores, start: live.start, nm: live.noMove ? 1 : 0 });
   startDuelClock();
 }
 
@@ -1615,7 +1675,7 @@ async function nextRound() {
   if (state.live !== live) return;
   if (!state.start) { toast(`Pas de rue trouvée à ${spot.name}, réessaie.`, 3500); live.phase = 'result'; showVerdict(); return; }
   live.start = state.start;
-  send({ t: 'start', r: live.round, spot: live.spotId, scores: live.scores, start: live.start });
+  send({ t: 'start', r: live.round, spot: live.spotId, scores: live.scores, start: live.start, nm: live.noMove ? 1 : 0 });
   startDuelClock();
 }
 
@@ -1852,11 +1912,57 @@ function maybeVerdict() {
   if (ch.rA && ch.rB) {
     const sum = (arr) => (arr || []).reduce((a, b) => a + b, 0);
     live.scores[live.round - 1] = { a: sum(ch.rB), b: sum(ch.rA) };
+    const hostPhotos = live.role === 'host' ? live.myPacked : live.oppPhotos;
+    const guestPhotos = live.role === 'host' ? live.oppPhotos : live.myPacked;
+    live.history = live.history.filter((h) => h.r !== live.round);
+    live.history.push({ r: live.round, a: hostPhotos || [], b: guestPhotos || [], ra: ch.rB, rb: ch.rA });
     clearInterval(live.tick);
     if (live.round >= ROUNDS) live.finished = true;
     setPhase('result');
     renderDuelBar();
     showVerdict();
+  }
+}
+
+// Classement final : toutes les photos de chaque joueur sur les 3 manches, de la mieux notée à la moins bien notée
+async function renderRanking(ch) {
+  const live = state.live;
+  const box = $('#verdict-ranking');
+  box.innerHTML = '';
+  if (!live || !live.history.length) { box.hidden = true; return; }
+  box.hidden = false;
+  box.appendChild(el('h2', 'ranking-title', '🏆 Classement des meilleures photos'));
+  const cols = el('div', 'ranking-cols');
+  box.appendChild(cols);
+  const medals = ['🥇', '🥈', '🥉'];
+  for (const side of ['a', 'b']) {
+    const name = ch[side].name;
+    const isMe = (live.role === 'host') === (side === 'a');
+    const all = [];
+    for (const h of [...live.history].sort((x, y) => x.r - y.r)) {
+      const notes = h['r' + side] || [];
+      (h[side] || []).forEach((p, i) => all.push({ p, note: notes[i] || 0, r: h.r, i }));
+    }
+    all.sort((x, y) => y.note - x.note || x.r - y.r);
+    const col = el('div', 'ranking-col');
+    col.appendChild(el('div', 'verdict-head', `<span class="verdict-name">${esc(name)}</span><span class="muted small">${isMe ? 'tes photos' : 'ses photos'} · ${all.length} au total</span>`));
+    if (!all.length) col.appendChild(el('p', 'muted', 'Aucune photo.'));
+    for (const [k, it] of all.slice(0, 5).entries()) {
+      const shot = unpackShot(it.p, `R${side}${it.r}-${it.i}`, name);
+      const card = el('div', 'result-card ranking-card');
+      const canvas = await photoCanvas(shot);
+      card.appendChild(canvas);
+      const body = el('div', 'body', `<div class="title-row"><b>${medals[k] || `#${k + 1}`} ${esc(shot.city)} · manche ${it.r}</b><span class="pts">${it.note || '–'}<small>/10</small></span></div>`);
+      const dl = el('button', 'btn small', 'Télécharger');
+      const fname = `superspot-top-${name}-${k + 1}.png`;
+      dl.addEventListener('click', () => downloadCanvas(canvas, fname));
+      body.appendChild(dl);
+      const uhd = ultraButton(shot, fname);
+      if (uhd) { uhd.style.marginLeft = '8px'; body.appendChild(uhd); }
+      card.appendChild(body);
+      col.appendChild(card);
+    }
+    cols.appendChild(col);
   }
 }
 
@@ -1891,6 +1997,7 @@ async function showVerdict() {
   $('#verdict-sub').textContent = `Total après ${round} manche${round > 1 ? 's' : ''} : ${ch.a.name} ${cumA}/${max * round}  —  ${ch.b.name} ${cumB}/${max * round}  (${detail}).${next}`;
   $('#btn-next-round').hidden = last || !live || live.role !== 'host';
   $('#btn-verdict-new').textContent = last || !live ? 'Retour à l\'accueil' : 'Quitter le duel';
+  $('#verdict-ranking').hidden = true;
 
   const cols = $('#verdict-cols');
   cols.innerHTML = '';
@@ -1921,6 +2028,7 @@ async function showVerdict() {
     }
     cols.appendChild(col);
   }
+  if (last) await renderRanking(ch);
 }
 
 async function copyText(text, btn) {
