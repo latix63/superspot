@@ -479,9 +479,150 @@ function placeholderImage(text) {
   return img;
 }
 
+// ---------- Photos HD ----------
+// Google ne donne pas d'image de plus de 640 px. Pour une photo nette en 1280×800, on demande
+// plusieurs images plus zoomées (4 ou 6) et on les recolle en recalculant la perspective pixel par pixel.
+const HD_W = 1280;
+const HD_H = 800;
+const HD_TILE = 640;
+const HD_MIN_FOV = 25; // plus zoomé que ça, Google n'a pas plus de détails : une image suffit
+const RAD = Math.PI / 180;
+
+// Repère de la caméra (x = droite, y = haut, z = devant) pour un cap et une inclinaison donnés
+function camBasis(headingDeg, pitchDeg) {
+  const t = headingDeg * RAD;
+  const f = pitchDeg * RAD;
+  return {
+    F: [Math.cos(f) * Math.sin(t), Math.sin(f), Math.cos(f) * Math.cos(t)],
+    R: [Math.cos(t), 0, -Math.sin(t)],
+    U: [-Math.sin(f) * Math.sin(t), Math.cos(f), -Math.sin(f) * Math.cos(t)],
+  };
+}
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const norm3 = (a) => { const l = Math.hypot(a[0], a[1], a[2]); return [a[0] / l, a[1] / l, a[2] / l]; };
+const angle3 = (a, b) => Math.acos(clamp(dot3(norm3(a), norm3(b)), -1, 1)) / RAD;
+
+function hdTiles(shot) {
+  const B = camBasis(shot.heading, shot.pitch);
+  const f = (HD_W / 2) / Math.tan((shot.fov / 2) * RAD);
+  const ray = (x, y) => [0, 1, 2].map((k) => B.F[k] * f + B.R[k] * (x - HD_W / 2) + B.U[k] * (HD_H / 2 - y));
+  const cols = shot.fov > 80 ? 3 : 2;
+  const rows = 2;
+  const tiles = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x0 = (HD_W * c) / cols, x1 = (HD_W * (c + 1)) / cols;
+      const y0 = (HD_H * r) / rows, y1 = (HD_H * (r + 1)) / rows;
+      const d = norm3(ray((x0 + x1) / 2, (y0 + y1) / 2));
+      const heading = (Math.atan2(d[0], d[2]) / RAD + 360) % 360;
+      const pitch = Math.asin(d[1]) / RAD;
+      let half = 0;
+      for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1], [(x0 + x1) / 2, y0], [(x0 + x1) / 2, y1], [x0, (y0 + y1) / 2], [x1, (y0 + y1) / 2]]) {
+        half = Math.max(half, angle3(d, ray(x, y)));
+      }
+      const fov = Math.min(120, half * 2 * 1.08 + 2);
+      tiles.push({ heading, pitch, fov });
+    }
+  }
+  return tiles;
+}
+
+function tileUrl(shot, t) {
+  const p = new URLSearchParams({
+    size: `${HD_TILE}x${HD_TILE}`,
+    pano: shot.pano,
+    heading: t.heading.toFixed(2),
+    pitch: t.pitch.toFixed(2),
+    fov: t.fov.toFixed(2),
+    return_error_code: 'true',
+    key: state.key,
+  });
+  return `https://maps.googleapis.com/maps/api/streetview?${p}`;
+}
+
+function loadCorsImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.referrerPolicy = 'no-referrer-when-downgrade';
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+async function buildHdImage(shot) {
+  const tiles = hdTiles(shot);
+  const imgs = await Promise.all(tiles.map((t) => loadCorsImage(tileUrl(shot, t))));
+  const px = imgs.map((img) => {
+    const c = document.createElement('canvas');
+    c.width = HD_TILE; c.height = HD_TILE;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0, HD_TILE, HD_TILE);
+    return g.getImageData(0, 0, HD_TILE, HD_TILE).data; // échoue si Google refuse le CORS
+  });
+  const cams = tiles.map((t) => ({ ...camBasis(t.heading, t.pitch), ft: (HD_TILE / 2) / Math.tan((t.fov / 2) * RAD) }));
+  const B = camBasis(shot.heading, shot.pitch);
+  const f = (HD_W / 2) / Math.tan((shot.fov / 2) * RAD);
+  const out = document.createElement('canvas');
+  out.width = HD_W; out.height = HD_H;
+  const og = out.getContext('2d');
+  const od = og.createImageData(HD_W, HD_H);
+  const o = od.data;
+  const T = HD_TILE, Tm = HD_TILE - 1.001;
+  const d = [0, 0, 0];
+  for (let y = 0; y < HD_H; y++) {
+    const vy = HD_H / 2 - y - 0.5;
+    for (let x = 0; x < HD_W; x++) {
+      const vx = x + 0.5 - HD_W / 2;
+      d[0] = B.F[0] * f + B.R[0] * vx + B.U[0] * vy;
+      d[1] = B.F[1] * f + B.R[1] * vx + B.U[1] * vy;
+      d[2] = B.F[2] * f + B.R[2] * vx + B.U[2] * vy;
+      // image la plus centrée sur ce pixel
+      let best = 0, bz = -Infinity;
+      for (let k = 0; k < cams.length; k++) {
+        const z = dot3(d, cams[k].F);
+        if (z > bz) { bz = z; best = k; }
+      }
+      const cam = cams[best];
+      const u = clamp(T / 2 + (cam.ft * dot3(d, cam.R)) / bz - 0.5, 0, Tm);
+      const v = clamp(T / 2 - (cam.ft * dot3(d, cam.U)) / bz - 0.5, 0, Tm);
+      // interpolation bilinéaire
+      const u0 = u | 0, v0 = v | 0, fu = u - u0, fv = v - v0;
+      const src = px[best];
+      const i00 = (v0 * T + u0) * 4, i10 = i00 + 4, i01 = i00 + T * 4, i11 = i01 + 4;
+      const j = (y * HD_W + x) * 4;
+      for (let ch = 0; ch < 3; ch++) {
+        const a = src[i00 + ch] + (src[i10 + ch] - src[i00 + ch]) * fu;
+        const b = src[i01 + ch] + (src[i11 + ch] - src[i01 + ch]) * fu;
+        o[j + ch] = a + (b - a) * fv;
+      }
+      o[j + 3] = 255;
+    }
+  }
+  og.putImageData(od, 0, 0);
+  const img = new Image();
+  await new Promise((resolve) => { img.onload = resolve; img.src = out.toDataURL('image/jpeg', 0.93); });
+  return img;
+}
+
 function getShotImage(shot) {
   if (state.imgCache.has(shot.id)) return state.imgCache.get(shot.id);
-  const p = new Promise((resolve) => {
+  if (shot.pano && shot.seed == null && shot.fov >= HD_MIN_FOV) {
+    // photo HD ; si ça échoue (CORS, quota…), on retombe sur l'image simple de 640 px
+    const hd = buildHdImage(shot)
+      .then((img) => ({ img, cors: true, hd: true }))
+      .catch((e) => { console.warn('Photo HD impossible, image simple utilisée', e); return loadPlainShot(shot); });
+    state.imgCache.set(shot.id, hd);
+    return hd;
+  }
+  const p = loadPlainShot(shot);
+  state.imgCache.set(shot.id, p);
+  return p;
+}
+
+function loadPlainShot(shot) {
+  return new Promise((resolve) => {
     // Adresse complète de la page envoyée à Google : sinon une clé limitée à « …/superspot/* » refuse l'image
     const withCors = new Image();
     withCors.referrerPolicy = 'no-referrer-when-downgrade';
@@ -500,8 +641,6 @@ function getShotImage(shot) {
     };
     withCors.src = shot.src;
   });
-  state.imgCache.set(shot.id, p);
-  return p;
 }
 
 // ---------------------------------------------------------------------
