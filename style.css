@@ -518,9 +518,11 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
   border: 1px solid rgba(255, 196, 61, .45); background: rgba(255, 196, 61, .08); margin-bottom: 10px;
 }
 @font-face { font-family: 'Leckerli One'; src: url(fonts/LeckerliOne-Regular.ttf) format('truetype'); font-display: swap; }
+/* Candice est utilisée si elle est installée sur l'ordinateur du joueur (police non libre, donc pas hébergée ici) ;
+   sinon Leckerli One prend le relais. */
 /* titre façon émission tuning des années 2000 : script rétro jaune, liseré rouge, relief bleu nuit */
 .home-hero .logo {
-  font-family: 'Leckerli One', 'Brush Script MT', cursive; font-style: normal; font-weight: 400;
+  font-family: 'Candice', 'ITC Candice', 'Candice Std', 'Leckerli One', 'Brush Script MT', cursive; font-style: normal; font-weight: 400;
   font-size: 4.2rem; line-height: 1.05; letter-spacing: 0; margin: 4px 0 0; padding: 0 .12em .1em 0;
   color: #ffc20e; -webkit-text-stroke: 2.5px #e0251b; paint-order: stroke fill;
   transform: rotate(-5deg);
