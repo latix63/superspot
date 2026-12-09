@@ -481,11 +481,14 @@ function placeholderImage(text) {
 function getShotImage(shot) {
   if (state.imgCache.has(shot.id)) return state.imgCache.get(shot.id);
   const p = new Promise((resolve) => {
+    // Adresse complète de la page envoyée à Google : sinon une clé limitée à « …/superspot/* » refuse l'image
     const withCors = new Image();
+    withCors.referrerPolicy = 'no-referrer-when-downgrade';
     withCors.crossOrigin = 'anonymous';
     withCors.onload = () => resolve({ img: withCors, cors: true });
     withCors.onerror = () => {
       const plain = new Image();
+      plain.referrerPolicy = 'no-referrer-when-downgrade';
       plain.onload = () => resolve({ img: plain, cors: false });
       plain.onerror = () => {
         const ph = placeholderImage('Image indisponible\nVérifie ta clé (Street View Static API)');
