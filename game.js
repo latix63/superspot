@@ -662,36 +662,112 @@ function carLabelFrom(r) {
 }
 let visionWarned = false;
 
+// Gemini (IA d'image de Google) : marque, modèle, génération et années, comme l'aperçu IA de la recherche par image
+const GEMINI_MODELS = ['gemini-flash-latest', 'gemini-3.8-flash'];
+const GEMINI_PROMPT = `Tu es un expert en automobiles (carspotting). Identifie la voiture principale de cette photo Street View : celle au centre de l'image, sinon la plus grande. Sers-toi de la silhouette, des phares, des feux, de la calandre, des logos et des inscriptions visibles.
+Réponds uniquement en JSON : {"found": true|false, "brand": "marque", "model": "modèle précis (ex. Range Rover Sport, 911 Carrera 4S, Vito)", "generation": "code ou nom de génération si connu (ex. L494, 992), sinon vide", "years": "années de production de cette génération (ex. 2013-2022), sinon vide", "confidence": nombre entre 0 et 1}.
+S'il n'y a pas de voiture nette, réponds {"found": false}.`;
+let geminiState = 'unknown'; // 'ok' | 'off' (API non activée) | 'unknown'
+let geminiWarned = false;
+
+async function shotJpeg(shot, maxW = 1024) {
+  const { img, cors, failed } = await getShotImage(shot);
+  if (!cors || failed) throw new Error('image');
+  const c = document.createElement('canvas');
+  const w = Math.min(maxW, img.naturalWidth || img.width);
+  c.width = w;
+  c.height = Math.round(w * (img.naturalHeight || img.height) / (img.naturalWidth || img.width));
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.88).split(',')[1];
+}
+
+async function googleJson(url, body) {
+  const res = await fetch(url, {
+    method: 'POST',
+    referrerPolicy: 'no-referrer-when-downgrade',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.error) {
+    const msg = (data.error && data.error.message) || res.statusText;
+    const e = new Error(msg);
+    e.status = res.status;
+    e.setup = res.status === 403 || /not been used|disabled|not authorized|blocked|API key|SERVICE_DISABLED/i.test(msg);
+    throw e;
+  }
+  return data;
+}
+
+function geminiLabel(j) {
+  if (!j || !j.found || !j.brand || !j.model) return null;
+  const brand = String(j.brand).trim();
+  let model = String(j.model).trim();
+  // pas de doublon « Land Rover Range Rover… » ni « Porsche Porsche 911 »
+  if (norm(model).startsWith(norm(brand))) model = model.slice(brand.length).trim();
+  const name = /^range rover/i.test(model) ? model : `${brand} ${model}`;
+  const years = String(j.years || '').trim().replace(/\s*[-–]\s*/, '–');
+  return {
+    label: (years ? `${name} (${years})` : name).slice(0, 70),
+    generation: String(j.generation || '').trim(),
+    confidence: Number(j.confidence) || 0,
+  };
+}
+
+async function identifyWithGemini(content) {
+  let lastErr;
+  for (const m of GEMINI_MODELS) {
+    try {
+      const data = await googleJson(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(state.key)}`, {
+        contents: [{ parts: [{ text: GEMINI_PROMPT }, { inline_data: { mime_type: 'image/jpeg', data: content } }] }],
+        generationConfig: { responseMimeType: 'application/json', temperature: 0.1 },
+      });
+      const txt = (((data.candidates || [])[0] || {}).content || {}).parts?.map((p) => p.text || '').join('') || '';
+      geminiState = 'ok';
+      return geminiLabel(JSON.parse(txt.replace(/^```(json)?|```$/g, '').trim()));
+    } catch (e) {
+      lastErr = e;
+      if (e.setup) break; // API non activée : inutile d'essayer l'autre modèle
+    }
+  }
+  throw lastErr;
+}
+
+async function identifyWithVision(content) {
+  const data = await googleJson(`https://vision.googleapis.com/v1/images:annotate?key=${encodeURIComponent(state.key)}`, {
+    requests: [{ image: { content }, features: [{ type: 'WEB_DETECTION', maxResults: 15 }, { type: 'LOGO_DETECTION', maxResults: 5 }, { type: 'TEXT_DETECTION' }] }],
+  });
+  const r0 = (data.responses && data.responses[0]) || {};
+  if (r0.error) throw new Error(r0.error.message);
+  const label = carLabelFrom(r0);
+  return label ? { label } : null;
+}
+
 async function identifyCar(shot) {
   if (state.demo || !state.key || shot.car) return;
   shot.car = { status: 'pending' };
   refreshCarTags(shot);
   try {
-    const { img, cors, failed } = await getShotImage(shot);
-    if (!cors || failed) throw new Error('image');
-    const c = document.createElement('canvas');
-    const w = Math.min(1024, img.naturalWidth || img.width);
-    c.width = w;
-    c.height = Math.round(w * (img.naturalHeight || img.height) / (img.naturalWidth || img.width));
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    const content = c.toDataURL('image/jpeg', 0.88).split(',')[1];
-    const res = await fetch(`https://vision.googleapis.com/v1/images:annotate?key=${encodeURIComponent(state.key)}`, {
-      method: 'POST',
-      referrerPolicy: 'no-referrer-when-downgrade',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ requests: [{ image: { content }, features: [{ type: 'WEB_DETECTION', maxResults: 15 }, { type: 'LOGO_DETECTION', maxResults: 5 }, { type: 'TEXT_DETECTION' }] }] }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.error) {
-      const msg = (data.error && data.error.message) || res.statusText;
-      const e = new Error(msg);
-      e.setup = res.status === 403 || /not been used|disabled|not authorized|blocked|API key/i.test(msg);
-      throw e;
+    const content = await shotJpeg(shot);
+    let found = null;
+    if (geminiState !== 'off') {
+      try {
+        found = await identifyWithGemini(content);
+      } catch (e) {
+        console.warn('Gemini indisponible, repli sur Cloud Vision', e);
+        if (e.setup) {
+          geminiState = 'off';
+          if (!geminiWarned) {
+            geminiWarned = true;
+            toast('Pour avoir aussi la génération et l\'année, active « Gemini API » (Generative Language API) sur ta clé Google.', 6500);
+          }
+        }
+        found = await identifyWithVision(content);
+      }
+    } else {
+      found = await identifyWithVision(content);
     }
-    const r0 = (data.responses && data.responses[0]) || {};
-    if (r0.error) throw new Error(r0.error.message);
-    const label = carLabelFrom(r0);
-    shot.car = label ? { status: 'ok', label } : { status: 'none' };
+    shot.car = found ? { status: 'ok', ...found } : { status: 'none' };
   } catch (e) {
     console.warn('Reconnaissance de la voiture impossible', e);
     shot.car = { status: e.setup ? 'setup' : 'error' };
@@ -716,7 +792,11 @@ function fillCarTag(t, shot, withLens) {
   t.classList.toggle('pending', !!c && c.status === 'pending');
   t.innerHTML = '';
   if (!c) return;
-  if (c.status === 'ok') t.appendChild(el('span', 'car-tag-name', `🚘 ${esc(c.label)}`));
+  if (c.status === 'ok') {
+    const n = el('span', 'car-tag-name', `🚘 ${esc(c.label)}`);
+    n.title = c.generation ? `${c.label} · génération ${c.generation}` : c.label;
+    t.appendChild(n);
+  }
   else if (c.status === 'pending') t.appendChild(el('span', 'car-tag-name', 'Identification…'));
   else if (withLens) t.appendChild(el('span', 'car-tag-name muted-tag', 'Modèle inconnu'));
   if (withLens && c.status !== 'pending') {
@@ -1413,7 +1493,7 @@ function unpackShot(o, id, by) {
     pano: o.p, seed: o.d, heading: o.h, pitch: o.t, fov: o.f,
     edit: { ...DEFAULT_EDIT, ...(o.e || {}) },
   };
-  if (o.c) shot.car = { status: 'ok', label: String(o.c).slice(0, 60) };
+  if (o.c) shot.car = { status: 'ok', label: String(o.c).slice(0, 70) };
   shot.src = o.d != null
     ? demoSnapshot({ seed: o.d, heading: o.h, zoom: fovToZoom(o.f) })
     : staticUrl(shot);
