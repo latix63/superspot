@@ -668,3 +668,22 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 /* Réglage du bruit de l'obturateur */
 .sound-toggle { margin: 4px 0 14px; color: var(--muted); }
 .pause-sound { justify-content: center; margin: 14px 0 0; }
+
+/* Accueil aéré (12/2026) */
+.home-card { padding: 0 30px 30px; }
+.home-hero { margin: 0 -30px 24px; padding-left: 30px; padding-right: 30px; }
+#screen-home .field { margin-bottom: 20px; }
+#screen-home .field > span:first-child { margin-bottom: 8px; }
+#screen-home details.help { margin: -8px 0 22px; }
+#screen-home .sound-toggle { margin: 0 0 24px; }
+.home-actions { gap: 14px; margin-top: 0; }
+.home-actions .btn.big { padding: 15px 10px; }
+#screen-home .hint { margin-top: 16px; line-height: 1.5; }
+#screen-home .error:empty { display: none; }
+#screen-home details.rules { margin-top: 24px; }
+@media (max-width: 420px) {
+  .home-card { padding: 0 22px 26px; }
+  .home-hero { margin: 0 -22px 22px; padding-left: 22px; padding-right: 22px; }
+  .home-actions { gap: 14px; }
+  .home-actions .btn.big { padding: 16px 10px; }
+}
