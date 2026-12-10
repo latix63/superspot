@@ -2997,6 +2997,10 @@ function onEscape() {
   const busy = anyModalOpen() || travelOpen || state.aiming || state.previewId;
   closeModal('#modal-travel'); closeModal('#modal-timed'); closeTravelMenu(); setAiming(false); hidePreview();
   if (busy || !PAUSE_SCREENS.includes(document.body.dataset.screen)) return;
+  openPause();
+}
+function openPause() {
+  closeModal('#modal-travel'); closeModal('#modal-timed'); closeTravelMenu(); setAiming(false); hidePreview();
   $('#pause-info').textContent = state.live
     ? 'Tu quittes le duel : tu pourras y revenir depuis l\'accueil (« Duel en direct » > « Revenir dans la partie »).'
     : 'Si tu quittes, cette partie et ses photos seront perdues.';
@@ -3071,6 +3075,7 @@ function bind() {
   $('#btn-timed-cancel').addEventListener('click', () => closeModal('#modal-timed'));
   document.querySelectorAll('.timed-opt').forEach((b) => b.addEventListener('click', () => startGame(Number(b.dataset.ms))));
   $('#btn-pause-quit').addEventListener('click', quitGame);
+  $('#btn-gear').addEventListener('click', openPause);
   document.querySelectorAll('.opt-shutter').forEach((c) => {
     c.checked = shutterOn();
     c.addEventListener('change', () => setShutterOn(c.checked));
