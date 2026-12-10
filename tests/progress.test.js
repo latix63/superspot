@@ -83,6 +83,24 @@ t('migration, export et import', () => {
   assert.throws(() => P.importProfile('pas du json'));
   assert.strictEqual(P.migrate(null).xp, 0);
 });
+t('trophées', () => {
+  const p = P.newProfile();
+  assert.deepStrictEqual(P.checkTrophies(p), []);
+  p.stats.shots = 1;
+  P.registerShot(p, shot(10, 'F40'));
+  const got = P.checkTrophies(p).map((x) => x.trophy.id).sort();
+  assert.deepStrictEqual(got, ['first-find', 'first-flash', 'legend', 'millionaire'].filter((id) => id !== 'millionaire'));
+  assert.deepStrictEqual(P.checkTrophies(p), []); // une seule fois
+  P.registerShot(p, { id: 11, car: { brand: 'Ferrari', model: 'Enzo', confidence: 0.9, value: 4000000 }, pano: 'E', ll: [1, 1] });
+  assert.ok(P.checkTrophies(p).some((x) => x.trophy.id === 'millionaire'));
+  for (let i = 0; i < 10; i++) P.rewardDuel(p, 'd' + i, true, 'Frérot');
+  const ids = P.checkTrophies(p).map((x) => x.trophy.id);
+  for (const id of ['duel-1', 'duel-win', 'duel-wins-10', 'invincible', 'rival']) assert.ok(ids.includes(id), id);
+  P.rewardDuel(p, 'perdu', false, 'Frérot');
+  assert.strictEqual(p.stats.duelStreak, 0); assert.strictEqual(p.stats.bestStreak, 10);
+  assert.ok(P.trophyState(p).every((t) => t.current <= t.goal));
+  const ids2 = new Set(); for (const t of P.TROPHIES) { assert.ok(!ids2.has(t.id)); ids2.add(t.id); assert.ok(P.TIER[t.tier]); }
+});
 t('catalogue cohérent', () => {
   const C = require('../cars.js');
   const ids = new Set();

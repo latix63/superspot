@@ -62,8 +62,8 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 | Écran CarDex (grille, filtres, tri, recherche, favoris, fiche, progression par rareté / marque / pays / catégorie) | Implémentée, testée (390 px et 1400 px) | |
 | Animation de découverte par rareté | Implémentée | Rayons et particules pour Légendaire et Mythique ; touche pour passer ; `prefers-reduced-motion` respecté. Son : **À faire**. |
 | Voitures hors catalogue | Implémentée | Liste « Autres voitures repérées », 5 XP la première fois. |
-| Trophées | À faire | Prochaine étape. |
-| Statistiques détaillées | En cours | Parties, destinations, duels ; à étendre. |
+| Trophées (25, bronze à platine, 2 secrets) | Implémentée, testée | Onglet « Trophées » du CarDex, animation au déblocage, XP par palier. Seulement des objectifs réellement mesurés. Vitesse (« supercar en moins de 10 s ») : **À faire**. |
+| Statistiques détaillées | En cours | Clichés, parties, destinations, Open World, duels, série de victoires, adversaires ; à étendre. |
 | Correction manuelle d'une identification | À faire | Sans récompense compétitive. |
 
 ### Phases suivantes
@@ -83,3 +83,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 
 ## 5. Journal
 - 2026-12-10 · V2.0 étape 1 : CarDex, raretés, XP, niveaux, profil, export/import, animations. Cache `?v=45`.
+- 2026-12-10 · V2.0 étape 2 : trophées (25), statistiques de clichés et de duels. Cache `?v=46`.

@@ -14,6 +14,11 @@ function loadProfile() {
     return P.newProfile();
   }
 }
+// Après chaque progrès : trophées éventuellement débloqués, puis sauvegarde
+function afterProgress() {
+  for (const ev of P.checkTrophies(profile)) queueReveal(ev);
+  saveProfile();
+}
 function saveProfile() {
   try { localStorage.setItem(PROFILE_STORAGE, JSON.stringify(profile)); } catch (e) { console.warn('Sauvegarde du profil impossible', e); }
   renderProfileStrip();
@@ -27,6 +32,8 @@ const panoLink = (s) => (s.pano ? `https://www.google.com/maps/@?api=1&map_actio
 // Silhouette maison (pas d'image sous droits) : coupé vu de profil
 const CAR_SVG = '<svg viewBox="0 0 120 44" aria-hidden="true"><path d="M6 32c0-5 3-8 9-9l16-3 14-9c3-2 7-3 11-3h18c5 0 9 2 13 5l9 7 12 2c5 1 7 4 7 8v4c0 2-1 3-3 3h-7a11 11 0 0 0-21 0H39a11 11 0 0 0-21 0H9c-2 0-3-1-3-3z"/><circle cx="28.5" cy="35" r="8"/><circle cx="91.5" cy="35" r="8"/></svg>';
 
+const CUP_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 6h28v6h10v6c0 8-6 14-13 15a14 14 0 0 1-8 7v7h9v7H20v-7h9v-7a14 14 0 0 1-8-7C14 32 8 26 8 18v-6h10zm-4 12c0 4 3 8 6 9V18zm36 0h-6v9c3-1 6-5 6-9z"/></svg>';
+
 // ---------------------------------------------------------------------
 //  Récompenses de fin de partie
 // ---------------------------------------------------------------------
@@ -36,10 +43,10 @@ function cityKeyOf(shot) {
 }
 function progressAfterGame(shots, gameKey) {
   if (state.demo || !shots || !shots.length) return;
-  const g = P.rewardGame(profile, gameKey || shots.map((s) => s.id).join('+'), { cityKey: cityKeyOf(shots[0]), cityName: shots[0].city, cityPlace: shots[0].place });
+  const g = P.rewardGame(profile, gameKey || shots.map((s) => s.id).join('+'), { cityKey: cityKeyOf(shots[0]), cityName: shots[0].city, cityPlace: shots[0].place, world: !!spotById(shots[0].spotId).world });
   if (g) queueReveal({ type: 'game', xp: g.xp, newCity: g.newCity, city: shots[0].city, levelUp: g.levelUp });
   for (const s of shots) { s.kept = true; registerKept(s); }
-  saveProfile();
+  afterProgress();
 }
 // Une photo gardée entre dans le CarDex dès que Gemini a fini (identification rapide ignorée : on attend la précise)
 function registerKept(shot) {
@@ -47,16 +54,22 @@ function registerKept(shot) {
   const c = shot.car;
   if (c.status !== 'ok' || c.src !== 'gemini' || c.quick) return;
   const ev = P.registerShot(profile, { id: shot.id, car: c, pano: shot.pano, ll: shot.ll, city: shot.city, place: shot.place, t: Date.now() });
-  saveProfile();
   if (ev.type === 'new' || ev.type === 'repeat' || ev.type === 'other') queueReveal(ev);
   else if (ev.type === 'dup') toast(`${ev.car.name} : déjà photographiée ici, pas de nouvelle découverte.`, 3000);
+  if (ev.type !== 'skip') afterProgress();
 }
-function progressAfterDuel(code, won) {
+// Chaque cliché compte pour les trophées de photographie (pas en démo)
+function progressOnShot() {
   if (state.demo) return;
-  const r = P.rewardDuel(profile, code, won);
+  profile.stats.shots++;
+  afterProgress();
+}
+function progressAfterDuel(code, won, opponent) {
+  if (state.demo) return;
+  const r = P.rewardDuel(profile, code, won, opponent);
   if (!r) return;
-  saveProfile();
   queueReveal({ type: 'duel', xp: r.xp, won, levelUp: r.levelUp });
+  afterProgress();
 }
 
 // ---------------------------------------------------------------------
@@ -96,6 +109,14 @@ function nextReveal() {
     html = `<div class="reveal-card small"><p class="reveal-kicker">Hors catalogue</p><h2>${esc(ev.label)}</h2><p class="muted small">Ajoutée à « Autres voitures repérées »</p><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   } else if (ev.type === 'game') {
     html = `<div class="reveal-card small"><p class="reveal-kicker">Partie terminée</p>${ev.newCity ? `<h2>Nouvelle destination : ${esc(ev.city)}</h2>` : ''}<p class="reveal-xp">+${ev.xp} XP</p></div>`;
+  } else if (ev.type === 'trophy') {
+    const tier = P.TIER[ev.trophy.tier];
+    cls += ' trophy';
+    ms = ev.trophy.tier === 'platine' || ev.trophy.tier === 'or' ? 2600 : 2000;
+    html = `<div class="reveal-card" style="--rar:${tier.color}"><div class="reveal-flash"></div>
+      <p class="reveal-kicker">Trophée ${esc(tier.name)}${ev.trophy.secret ? ' secret' : ''}</p>
+      <div class="trophy-cup">${CUP_SVG}</div>
+      <h2>${esc(ev.trophy.name)}</h2><p class="muted small">${esc(ev.trophy.desc)}</p><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   } else if (ev.type === 'duel') {
     html = `<div class="reveal-card small"><p class="reveal-kicker">${ev.won ? 'Duel gagné' : 'Duel terminé'}</p><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   }
@@ -195,6 +216,7 @@ function renderCardex() {
   }
   renderDexGrid();
   renderOthers();
+  renderTrophies();
 }
 function renderDexGrid() {
   const grid = $('#dex-grid');
@@ -233,6 +255,30 @@ function syncDexControls() {
   $('#dex-country').value = dexUi.country;
   $('#dex-brand').value = dexUi.brand;
   $('#dex-sort').value = dexUi.sort;
+}
+
+// Onglet Trophées
+function renderTrophies() {
+  const list = P.trophyState(profile);
+  const done = list.filter((t) => t.unlocked).length;
+  $('#dex-tab-trophies b').textContent = `${done}/${list.length}`;
+  const cats = [...new Set(list.map((t) => t.cat))];
+  $('#dex-trophies').innerHTML = cats.map((cat) => `<h3 class="tro-cat">${esc(cat)}</h3><div class="tro-grid">${list.filter((t) => t.cat === cat).sort((a, b) => !!b.unlocked - !!a.unlocked).map((t) => {
+    const tier = P.TIER[t.tier];
+    const hidden = t.secret && !t.unlocked;
+    return `<div class="tro${t.unlocked ? ' on' : ''}" style="--tier:${tier.color}">
+      <span class="tro-cup">${CUP_SVG}</span>
+      <div><b>${hidden ? 'Trophée secret' : esc(t.name)}</b><small class="tro-tier">${esc(tier.name)} · +${tier.xp} XP</small>
+      <p>${hidden ? 'Continue à jouer pour le découvrir…' : esc(t.desc)}</p>
+      ${t.unlocked ? `<small class="tro-date">Débloqué le ${fmtDate(t.unlocked)}</small>` : hidden ? '' : `<i class="tro-bar"><u style="width:${Math.round(t.current / t.goal * 100)}%"></u></i><small>${t.current.toLocaleString('fr-FR')} / ${t.goal.toLocaleString('fr-FR')}</small>`}</div>
+    </div>`;
+  }).join('')}</div>`).join('');
+}
+function setDexTab(tab) {
+  $('#dex-pane-cars').hidden = tab !== 'cars';
+  $('#dex-pane-trophies').hidden = tab !== 'trophies';
+  $('#dex-tab-cars').classList.toggle('on', tab === 'cars');
+  $('#dex-tab-trophies').classList.toggle('on', tab === 'trophies');
 }
 
 // Fiche détaillée d'un modèle
@@ -318,6 +364,8 @@ function initProgress() {
   let t = 0;
   $('#dex-search').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { dexUi.q = $('#dex-search').value; renderDexGrid(); }, 120); });
   $('#btn-dex-back').addEventListener('click', goHome);
+  $('#dex-tab-cars').addEventListener('click', () => setDexTab('cars'));
+  $('#dex-tab-trophies').addEventListener('click', () => setDexTab('trophies'));
   $('#btn-dex-export').addEventListener('click', exportSave);
   $('#btn-dex-import').addEventListener('click', () => $('#dex-import-file').click());
   $('#dex-import-file').addEventListener('change', (e) => { importSave(e.target.files[0]); e.target.value = ''; });
@@ -325,6 +373,8 @@ function initProgress() {
   $('#reveal').addEventListener('click', () => { clearTimeout(nextReveal.t); nextReveal(); });
   // le profil peut changer dans un autre onglet
   addEventListener('storage', (e) => { if (e.key === PROFILE_STORAGE) { profile = loadProfile(); renderProfileStrip(); } });
+  // trophées déjà mérités avant leur ajout au jeu : débloqués sans animation
+  if (!state.demo && P.checkTrophies(profile).length) saveProfile();
   renderProfileStrip();
 }
 initProgress();

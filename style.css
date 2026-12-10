@@ -1190,3 +1190,26 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
   .dex-total b { font-size: 1.5rem; }
   .prog-list { grid-template-columns: 1fr; }
 }
+
+/* Trophées */
+.dex-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.dex-tab { font-family: var(--display); font-style: italic; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; font-size: 1.05rem; color: var(--muted);
+  background: #111318; border: 1px solid var(--line); border-radius: 6px; padding: 8px 16px; transform: skewX(-8deg); cursor: pointer; }
+.dex-tab b { font-family: var(--ui); font-style: normal; font-size: .75rem; margin-left: 4px; }
+.dex-tab.on { color: #fff; background: var(--accent); border-color: var(--accent); box-shadow: 0 0 14px rgba(225, 6, 0, .45); }
+.tro-cat { font-family: var(--display); font-style: italic; text-transform: uppercase; margin: 16px 0 8px; letter-spacing: .04em; }
+.tro-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.tro { display: flex; gap: 10px; padding: 10px; border-radius: 8px; background: #111318; border: 1px solid #262a33; border-left: 4px solid #3a3f4a; }
+.tro.on { border-left-color: var(--tier); background: linear-gradient(90deg, color-mix(in srgb, var(--tier) 14%, #111318), #111318 60%); }
+.tro-cup svg { width: 38px; height: 38px; fill: #2b2f38; flex: none; }
+.tro.on .tro-cup svg { fill: var(--tier); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tier) 60%, transparent)); }
+.tro > div { flex: 1; min-width: 0; }
+.tro b { display: block; font-family: var(--display); font-style: italic; text-transform: uppercase; font-size: 1.05rem; line-height: 1.1; }
+.tro p { margin: 3px 0 4px; font-size: .78rem; color: var(--muted); }
+.tro small { font-size: .7rem; color: var(--muted); }
+.tro-tier { color: var(--tier) !important; font-weight: 700; }
+.tro-date { color: var(--tier) !important; }
+.tro-bar { display: block; height: 5px; background: #0b0c0f; border-radius: 2px; overflow: hidden; margin-bottom: 2px; }
+.tro-bar u { display: block; height: 100%; background: var(--tier); }
+.trophy-cup svg { width: 76px; height: 76px; fill: var(--rar); filter: drop-shadow(0 0 14px var(--rar)); animation: reveal-car .8s ease-out both; }
+@media (max-width: 700px) { .tro-grid { grid-template-columns: 1fr; } }
