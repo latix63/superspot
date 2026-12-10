@@ -13,6 +13,7 @@ const PHOTO_H = 400;
 const ZOOM_MIN = 0.6;  // ≈ 120° de champ
 const ZOOM_MAX = 4;    // ≈ 11° de champ
 const KEY_STORAGE = 'superspot.apiKey';
+const GEMINI_KEY_STORAGE = 'superspot.geminiKey';
 const NAME_STORAGE = 'superspot.name';
 
 const $ = (s) => document.querySelector(s);
@@ -79,9 +80,11 @@ function initHome() {
   SPOTS.forEach((s) => sel.appendChild(new Option(`${s.name} — ${s.place}`, s.id)));
 
   $('#api-key').value = localStorage.getItem(KEY_STORAGE) || '';
+  $('#gemini-key').value = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
   $('#player-name').value = localStorage.getItem(NAME_STORAGE) || '';
   if (state.demo) {
     $('#field-key').hidden = true;
+    $('#field-gemini').hidden = true;
     document.querySelector('details.help').hidden = true;
     $('.tagline').insertAdjacentHTML('beforeend', '<br><b style="color:var(--gold)">Mode démo : rues simulées, sans Street View.</b>');
   }
@@ -110,6 +113,8 @@ function readIdentity() {
   state.key = $('#api-key').value.trim();
   state.name = $('#player-name').value.trim().slice(0, 16);
   if (state.key) localStorage.setItem(KEY_STORAGE, state.key);
+  state.geminiKey = $('#gemini-key').value.trim();
+  if (state.geminiKey) localStorage.setItem(GEMINI_KEY_STORAGE, state.geminiKey); else localStorage.removeItem(GEMINI_KEY_STORAGE);
   if (state.name) localStorage.setItem(NAME_STORAGE, state.name);
 }
 
@@ -718,7 +723,7 @@ async function identifyWithGemini(content) {
   let lastErr;
   for (const m of GEMINI_MODELS) {
     try {
-      const data = await googleJson(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(state.key)}`, {
+      const data = await googleJson(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(state.geminiKey || state.key)}`, {
         contents: [{ parts: [{ text: GEMINI_PROMPT }, { inline_data: { mime_type: 'image/jpeg', data: content } }] }],
         generationConfig: { responseMimeType: 'application/json', temperature: 0.1 },
       });
@@ -759,7 +764,7 @@ async function identifyCar(shot) {
           geminiState = 'off';
           if (!geminiWarned) {
             geminiWarned = true;
-            toast('Pour avoir aussi la génération et l\'année, active « Gemini API » (Generative Language API) sur ta clé Google.', 6500);
+            toast(state.geminiKey ? 'Ta clé Gemini est refusée par Google : vérifie-la sur aistudio.google.com/apikey.' : 'Pour avoir le modèle exact et les années, ajoute une clé Gemini sur l\'écran d\'accueil (aistudio.google.com/apikey).', 6500);
           }
         }
         found = await identifyWithVision(content);
