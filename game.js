@@ -692,6 +692,7 @@ async function googleJson(url, body) {
     referrerPolicy: 'no-referrer-when-downgrade',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout ? AbortSignal.timeout(25000) : undefined,
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || data.error) {
@@ -787,6 +788,7 @@ async function identifyCar(shot) {
     }
   }
   refreshCarTags(shot);
+  if (state.previewId === shot.id) armPreviewTimer(shot, 6000);
 }
 
 // Étiquette grise, texte blanc, posée sur la photo
@@ -858,8 +860,15 @@ function showPreview(shot) {
   box.classList.remove('show');
   void box.offsetWidth;
   box.classList.add('show');
+  armPreviewTimer(shot, 5000);
+}
+
+// L'aperçu reste ouvert tant que la voiture est en cours d'identification, puis se ferme quelques secondes après le résultat
+function armPreviewTimer(shot, ms) {
   clearTimeout(showPreview._t);
-  showPreview._t = setTimeout(hidePreview, 5000);
+  if (state.previewId !== shot.id || $('#shot-preview').matches(':hover')) return;
+  if (shot.car && shot.car.status === 'pending') return;
+  showPreview._t = setTimeout(hidePreview, ms);
 }
 
 function hidePreview() {
@@ -2571,7 +2580,7 @@ function bind() {
   $('#pv-ok').addEventListener('click', hidePreview);
   $('#pv-close').addEventListener('click', hidePreview);
   $('#shot-preview').addEventListener('mouseenter', () => clearTimeout(showPreview._t));
-  $('#shot-preview').addEventListener('mouseleave', () => { if (state.previewId) showPreview._t = setTimeout(hidePreview, 2500); });
+  $('#shot-preview').addEventListener('mouseleave', () => { const s = state.shots.find((x) => x.id === state.previewId); if (s) setTimeout(() => armPreviewTimer(s, 2500)); });
   $('#btn-travel-close').addEventListener('click', () => closeModal('#modal-travel'));
   $('#btn-develop').addEventListener('click', () => {
     if (state.shots.length < MAX_SHOTS && !confirm(`Il te reste encore des photos sur ta pellicule (${MAX_SHOTS - state.shots.length}). Terminer la séance ?`)) return;
