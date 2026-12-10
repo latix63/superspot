@@ -136,7 +136,7 @@ async function startGame(timedMs) {
   if (!checkIdentity()) return;
   const choice = $('#dest').value;
   const spot = choice === 'random' ? pick(SPOTS) : spotById(choice);
-  state.noMove = $('#opt-nomove').checked;
+  state.noMove = false;
   try {
     await beginSession({ spot });
     if (Number.isFinite(timedMs) && timedMs > 0) startTimed(timedMs);
@@ -1705,7 +1705,7 @@ async function resumeSolo(sv) {
   if (!state.demo && !state.key) return false;
   state.resuming = true;
   try {
-    state.noMove = !!sv.noMove;
+    state.noMove = false;
     state.shots = (sv.shots || []).map((x) => {
       const shot = unpackShot(x, x.id, state.name);
       shot.edit = undefined;
@@ -1871,12 +1871,12 @@ function showLobby() {
   $('#lobby-code').textContent = live.code;
   const host = live.role === 'host';
   $('#lobby-dest-field').hidden = !host;
-  $('#lobby-nomove-field').hidden = !host || live.back;
+
   $('#btn-duel-go').hidden = !host;
   $('#btn-duel-go').disabled = !live.opp.name;
   if (live.back) {
     $('#lobby-dest-field').hidden = true;
-    $('#lobby-nomove-field').hidden = true;
+
     $('#btn-duel-go').hidden = true;
     $('#lobby-players').innerHTML = `<div class="player waiting"><span>Reconnexion à ${esc(live.opp.name || 'ton adversaire')}…</span></div>`;
     $('#lobby-status').textContent = `Retour dans la partie (manche ${live.round}/${ROUNDS})…`;
@@ -2282,7 +2282,7 @@ async function hostStart() {
   const live = state.live;
   if (!live || !live.opp.name) return;
   closeModal('#modal-duel');
-  live.noMove = $('#lobby-nomove').checked;
+  live.noMove = false;
   state.noMove = live.noMove;
   const choice = $('#lobby-dest').value;
   const tries = choice === 'random' ? [...SPOTS].sort(() => Math.random() - 0.5) : [spotById(choice), ...SPOTS];
