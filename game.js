@@ -691,13 +691,13 @@ async function shotJpeg(shot, maxW = 1024) {
   return c.toDataURL('image/jpeg', 0.92).split(',')[1];
 }
 
-async function googleJson(url, body) {
+async function googleJson(url, body, timeoutMs = 18000) {
   const res = await fetch(url, {
     method: 'POST',
     referrerPolicy: 'no-referrer-when-downgrade',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout ? AbortSignal.timeout(18000) : undefined,
+    signal: AbortSignal.timeout ? AbortSignal.timeout(timeoutMs) : undefined,
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || data.error) {
@@ -734,13 +734,13 @@ async function identifyWithGemini(content) {
       const data = await googleJson(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(state.geminiKey || state.key)}`, {
         contents: [{ parts: [{ text: GEMINI_PROMPT }, { inline_data: { mime_type: 'image/jpeg', data: content } }] }],
         generationConfig: { responseMimeType: 'application/json', temperature: 0.1 },
-      });
+      }, 35000);
       const txt = (((data.candidates || [])[0] || {}).content || {}).parts?.map((p) => p.text || '').join('') || '';
       geminiState = 'ok';
       return geminiLabel(JSON.parse(txt.replace(/^```(json)?|```$/g, '').trim()));
     } catch (e) {
-      lastErr = e;
-      if (e.name === 'TimeoutError') e.message = 'pas de réponse en 18 s';
+      // une erreur de délai (DOMException) a un message en lecture seule : on en crée une nouvelle
+      lastErr = e.name === 'TimeoutError' ? Object.assign(new Error('pas de réponse en 35 s'), { timeout: true }) : e;
       if (e.setup || e.name === 'TimeoutError') break; // API non activée : inutile d'essayer l'autre modèle
     }
   }
@@ -762,14 +762,14 @@ async function identifyCar(shot) {
   shot.car = { status: 'pending' };
   refreshCarTags(shot);
   const t0 = performance.now();
-  // Filet de sécurité : jamais plus de 45 s sur « Identification… »
+  // Filet de sécurité : jamais plus de 60 s sur « Identification… »
   const guard = setTimeout(() => {
     if (shot.car && shot.car.status === 'pending') {
       shot.car = { status: 'error' };
       refreshCarTags(shot);
       if (state.previewId === shot.id) armPreviewTimer(shot, 6000);
     }
-  }, 45000);
+  }, 60000);
   try {
     const content = await shotJpeg(shot, 1280);
     let found = null;
