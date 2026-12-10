@@ -54,6 +54,7 @@ const state = {
 function show(id) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
   document.body.dataset.screen = id;
+  setTimeout(saveSolo);
   if (id === 'screen-game') layoutViewfinder();
   window.scrollTo(0, 0);
 }
@@ -120,6 +121,7 @@ function readIdentity() {
 
 function goHome() {
   leaveDuel();
+  clearSolo();
   state.noMove = false;
   $('#home-error').textContent = '';
   show('screen-home');
@@ -142,6 +144,7 @@ async function startGame() {
 
 // Démarre une séance photo : soit vers une ville (spot), soit au départ imposé d'un duel (start)
 async function beginSession({ spot, start, oppName }) {
+  clearSolo();
   state.shots = [];
   state.selected = [];
   state.edits = {};
@@ -1413,6 +1416,7 @@ function finishEditing() {
 }
 
 async function goToResults(shots) {
+  clearSolo();
   state.mine = shots;
   show('screen-results');
   const box = $('#results');
@@ -1536,6 +1540,107 @@ function unpackShot(o, id, by) {
     ? demoSnapshot({ seed: o.d, heading: o.h, zoom: fovToZoom(o.f) })
     : staticUrl(shot);
   return shot;
+}
+
+// ---------------------------------------------------------------------
+//  Partie solo : sauvegarde continue, pour reprendre au même endroit après F5
+// ---------------------------------------------------------------------
+const SOLO_KEY = 'superspot.solo';
+const SOLO_TTL = 6 * 60 * 60 * 1000; // une partie abandonnée depuis plus de 6 h n'est pas reprise
+const SOLO_SCREENS = { 'screen-game': 'game', 'screen-select': 'select', 'screen-edit': 'edit' };
+
+function saveSolo() {
+  if (state.live || state.resuming) return;
+  const screen = SOLO_SCREENS[document.body.dataset.screen];
+  if (!screen || !state.spot) return;
+  let view;
+  if (state.demo) view = { ...state.demoView };
+  else if (state.pano && state.pano.getPano()) {
+    const pov = state.pano.getPov();
+    view = { p: state.pano.getPano(), h: r1(pov.heading), t: r1(pov.pitch), z: r1(state.pano.getZoom()) };
+  }
+  const o = state.origin || {};
+  try {
+    localStorage.setItem(SOLO_KEY, JSON.stringify({
+      demo: state.demo, screen, spotId: state.spot.id, noMove: !!state.noMove, start: state.start,
+      origin: { s: (o.spot || state.spot).id, p: o.pano, h: o.heading, d: o.seed },
+      view,
+      shots: state.shots.map((x) => ({ id: x.id, ...packShot(x), car: x.car && x.car.status === 'ok' ? x.car : undefined })),
+      selected: state.selected, edits: state.edits, editIndex: state.editIndex,
+      t: Date.now(),
+    }));
+  } catch (e) { /* stockage plein ou bloqué */ }
+}
+function loadSolo() {
+  try {
+    const sv = JSON.parse(localStorage.getItem(SOLO_KEY) || 'null');
+    if (sv && sv.spotId && !!sv.demo === state.demo && Date.now() - sv.t < SOLO_TTL && spotById(sv.spotId)) return sv;
+  } catch (e) { /* illisible */ }
+  return null;
+}
+function clearSolo() { try { localStorage.removeItem(SOLO_KEY); } catch (e) { /* rien */ } }
+
+async function resumeSolo(sv) {
+  state.key = localStorage.getItem(KEY_STORAGE) || '';
+  state.geminiKey = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
+  state.name = localStorage.getItem(NAME_STORAGE) || '';
+  if (!state.demo && !state.key) return false;
+  state.resuming = true;
+  try {
+    state.noMove = !!sv.noMove;
+    state.shots = (sv.shots || []).map((x) => {
+      const shot = unpackShot(x, x.id, state.name);
+      shot.edit = undefined;
+      if (x.car) shot.car = x.car;
+      return shot;
+    });
+    state.selected = (sv.selected || []).filter((id) => state.shots.some((x) => x.id === id));
+    state.edits = sv.edits || {};
+    state.start = sv.start || null;
+    state.imgCache.clear();
+    show('screen-game');
+    setAiming(false);
+    if (state.demo) initDemo();
+    else {
+      setLoading(true, 'Reprise de ta partie…');
+      await loadMaps(state.key);
+      initPano();
+    }
+    applyMoveMode();
+    const spot = spotById(sv.spotId);
+    setHudSpot(spot);
+    const o = sv.origin || {};
+    state.origin = { spot: spotById(o.s) || spot, pano: o.p, heading: o.h, seed: o.d };
+    const v = sv.view;
+    if (state.demo) {
+      state.demoView = v && v.seed != null ? { ...v } : { heading: o.h || 0, zoom: 1, seed: o.d || 1 };
+      drawDemo();
+      updateFocal();
+    } else if (v && v.p) {
+      showPano(v.p, v.h);
+      state.pano.setPov({ heading: v.h, pitch: v.t || 0 });
+      state.pano.setZoom(v.z || 1);
+    } else if (o.p) showPano(o.p, o.h || 0);
+    else { setLoading(false); await travelTo(spot); }
+    setLoading(false);
+    renderFilm();
+    renderStrip();
+    if (sv.screen === 'select' || sv.screen === 'edit') goToSelection();
+    if (sv.screen === 'edit' && state.selected.length) {
+      goToEdit();
+      state.editIndex = clamp(sv.editIndex || 0, 0, state.selected.length - 1);
+      renderEditTabs();
+      refreshEditor();
+    }
+    toast('Partie reprise là où tu l\'avais laissée.', 2600);
+    return true;
+  } catch (e) {
+    console.error('Reprise impossible', e);
+    setLoading(false);
+    return false;
+  } finally {
+    state.resuming = false;
+  }
 }
 
 function loadPeerJs() {
@@ -2635,11 +2740,21 @@ function bind() {
     if (e.key === 'r' || e.key === 'R') backToStart();
     if ((e.key === 'Delete' || e.key === 'Backspace') && state.previewId) { e.preventDefault(); deletePreviewed(); }
   });
-  addEventListener('beforeunload', leaveDuel);
+  addEventListener('beforeunload', () => { saveSolo(); leaveDuel(); });
+  addEventListener('pagehide', saveSolo);
+  setInterval(saveSolo, 2000);
 }
 
 initHome();
 bind();
+
+// F5 en pleine partie : on reprend la partie solo, ou on revient dans le duel en cours
+(function autoResume() {
+  if (/^#salle=/.test(location.hash)) return;
+  const solo = loadSolo();
+  if (solo) { resumeSolo(solo).then((ok) => { if (!ok) { clearSolo(); show('screen-home'); } }); return; }
+  if (loadSaved()) { readIdentity(); openDuelModal(); rejoinDuel(); }
+})();
 
 // Lien d'invitation ouvert directement (…/index.html#salle=CODE)
 function openRoomFromHash() {
