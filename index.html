@@ -69,9 +69,9 @@
     <details class="rules">
       <summary>Règles du jeu</summary>
       <ul>
-        <li>Déplace-toi comme dans GeoGuessr : clique sur la route ou utilise les flèches.</li>
+        <li>Déplace-toi comme dans GeoGuessr : clique sur la route ou garde une <b>flèche</b> enfoncée pour avancer en continu.</li>
         <li><b>Molette</b> ou boutons <b>− / +</b> pour zoomer.</li>
-        <li><b>Espace</b> (ou le bouton rouge) une fois pour sortir le viseur, une 2e fois pour déclencher. <b>Échap</b> pour ranger l'appareil.</li>
+        <li><b>Espace</b> (ou le bouton rouge) une fois pour sortir le viseur, une 2e fois pour déclencher. <b>Échap</b> pour ranger l'appareil. Clique sur l'aperçu (ou touche <b>F</b>) pour l'agrandir.</li>
         <li>À la fin, garde 3 photos et retouche-les avec des effets.</li>
         <li><b>Duel en direct</b> : un joueur crée une salle et envoie le code, l'autre la rejoint. Vous partez du même endroit, avec <b>5 minutes</b> pour photographier, choisir et retoucher. Puis chacun note les 3 photos de l'autre sur 10. Le duel se joue en <b>3 manches</b> dans la même ville. Si tu quittes par erreur, rouvre « Duel en direct » pour revenir dans la partie.</li>
       </ul>
@@ -136,7 +136,9 @@
     </div>
   </div>
 
+  <div class="pv-backdrop" id="pv-backdrop" hidden></div>
   <div class="shot-preview" id="shot-preview" hidden>
+    <button class="pv-close pv-zoom" id="pv-zoom" title="Agrandir (clic sur l'image ou touche F)" aria-label="Agrandir l'aperçu">⤢</button>
     <button class="pv-close" id="pv-close" title="Fermer l'aperçu (Échap)" aria-label="Fermer l'aperçu">✕</button>
     <div class="pv-img" id="pv-img"></div>
     <div class="pv-bar">

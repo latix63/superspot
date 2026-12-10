@@ -1099,12 +1099,24 @@ function showPreview(shot) {
 // L'aperçu reste ouvert tant que la voiture est en cours d'identification, puis se ferme quelques secondes après le résultat
 function armPreviewTimer(shot, ms) {
   clearTimeout(showPreview._t);
-  if (state.previewId !== shot.id || $('#shot-preview').matches(':hover')) return;
+  if (state.previewId !== shot.id || $('#shot-preview').matches(':hover') || previewBig()) return;
   if (shot.car && shot.car.status === 'pending') return;
   showPreview._t = setTimeout(hidePreview, ms);
 }
 
+// Aperçu agrandi (quasi plein écran), avec la même barre et la même étiquette
+function previewBig() { return $('#shot-preview').classList.contains('big'); }
+function setPreviewBig(on) {
+  if (on && !state.previewId) return;
+  $('#shot-preview').classList.toggle('big', on);
+  $('#pv-backdrop').hidden = !on;
+  $('#pv-zoom').textContent = on ? '⤡' : '⤢';
+  $('#pv-zoom').title = on ? 'Réduire (clic sur l\'image, touche F ou Échap)' : 'Agrandir (clic sur l\'image ou touche F)';
+  clearTimeout(showPreview._t);
+  if (!on) { const s = state.shots.find((x) => x.id === state.previewId); if (s) armPreviewTimer(s, 4000); }
+}
 function hidePreview() {
+  setPreviewBig(false);
   resumeDuelClock();
   if (!$('#modal-pause').classList.contains('open')) resumeTimed();
   clearTimeout(showPreview._t);
@@ -2936,6 +2948,7 @@ function onEscape() {
   // Échap ferme d'abord ce qui est ouvert ; sinon, il ouvre (ou ferme) la pause
   if ($('#modal-pause').classList.contains('open')) { closeModal('#modal-pause'); resumeTimed(); return; }
   const travelOpen = !$('#travel-menu').hidden;
+  if (previewBig()) { setPreviewBig(false); return; }
   const busy = anyModalOpen() || travelOpen || state.aiming || state.previewId;
   closeModal('#modal-travel'); closeModal('#modal-timed'); closeTravelMenu(); setAiming(false); hidePreview();
   if (busy || !PAUSE_SCREENS.includes(document.body.dataset.screen)) return;
@@ -2970,6 +2983,9 @@ function bind() {
   $('#pv-del').addEventListener('click', deletePreviewed);
   $('#pv-ok').addEventListener('click', hidePreview);
   $('#pv-close').addEventListener('click', hidePreview);
+  $('#pv-zoom').addEventListener('click', () => setPreviewBig(!previewBig()));
+  $('#pv-backdrop').addEventListener('click', () => setPreviewBig(false));
+  $('#pv-img').addEventListener('click', (e) => { if (!e.target.closest('a, button, .car-tag')) setPreviewBig(!previewBig()); });
   $('#shot-preview').addEventListener('mouseenter', () => clearTimeout(showPreview._t));
   $('#shot-preview').addEventListener('mouseleave', () => { const s = state.shots.find((x) => x.id === state.previewId); if (s) setTimeout(() => armPreviewTimer(s, 2500)); });
   $('#btn-travel-close').addEventListener('click', () => closeModal('#modal-travel'));
@@ -3013,6 +3029,7 @@ function bind() {
     if (!$('#screen-game').classList.contains('active')) return;
     if (anyModalOpen()) return;
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) pressShutter(); }
+    if ((e.key === 'f' || e.key === 'F') && state.previewId) { setPreviewBig(!previewBig()); return; }
     if (e.key === 'r' || e.key === 'R') backToStart();
     if ((e.key === 'Delete' || e.key === 'Backspace') && state.previewId) { e.preventDefault(); deletePreviewed(); }
   });
