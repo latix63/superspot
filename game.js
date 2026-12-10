@@ -472,7 +472,14 @@ function onStepLinks() {
 }
 
 function onStepKeyDown(e) {
-  if (!(e.key in STEP_KEYS) || !canStep()) return;
+  if (!(e.key in STEP_KEYS)) return;
+  // aperçu agrandi : ← → passent d'une capture à l'autre
+  if (previewBig() && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    e.preventDefault(); e.stopPropagation();
+    previewStep(e.key === 'ArrowLeft' ? -1 : 1);
+    return;
+  }
+  if (!canStep()) return;
   if (e.target.closest && e.target.closest('input, textarea, select')) return;
   e.preventDefault();
   e.stopPropagation();
@@ -635,10 +642,17 @@ function renderFilm() {
     }
     f.appendChild(slot);
   }
+  // sur mobile : un seul bouton « pellicule » qui ouvre le sélecteur de captures
+  const n = state.shots.length;
+  const count = el('button', 'film-count', `<span class="film-ico" aria-hidden="true">🎞</span><b>${n}</b><small>/${MAX_SHOTS}</small>`);
+  count.type = 'button';
+  count.title = n ? 'Revoir mes captures' : 'Pellicule vide';
+  count.addEventListener('click', () => { if (state.shots.length) showPreview(state.shots[state.shots.length - 1]); else toast('Pellicule vide : prends ta première photo !'); });
+  f.appendChild(count);
   f.title = `${MAX_SHOTS - state.shots.length} photo(s) restante(s)`;
   $('#btn-shutter').disabled = state.shots.length >= MAX_SHOTS;
   $('#btn-develop').disabled = state.shots.length === 0;
-  $('#btn-develop').textContent = `Développer (${state.shots.length})`;
+  $('#btn-develop').innerHTML = `<span class="dev-txt">Développer</span> <span class="dev-n">(${state.shots.length})</span>`;
 }
 
 function renderStrip() { /* les miniatures sont maintenant dans la pellicule (renderFilm) */ }
@@ -1097,6 +1111,8 @@ function showPreview(shot) {
     frame.appendChild(img.cloneNode());
     frame.appendChild(carTag(shot, true));
   });
+  renderPreviewNav();
+  document.body.classList.add('pv-open');
   box.hidden = false;
   box.classList.remove('show');
   void box.offsetWidth;
@@ -1110,6 +1126,26 @@ function armPreviewTimer(shot, ms) {
   if (state.previewId !== shot.id || $('#shot-preview').matches(':hover') || previewBig()) return;
   if (shot.car && shot.car.status === 'pending') return;
   showPreview._t = setTimeout(hidePreview, ms);
+}
+
+// Sélecteur de captures dans l'aperçu : flèches ‹ ›, points, glisser du doigt
+function renderPreviewNav() {
+  const k = state.shots.findIndex((s) => s.id === state.previewId);
+  const n = state.shots.length;
+  $('#pv-prev').hidden = $('#pv-next').hidden = n < 2;
+  $('#pv-prev').disabled = k <= 0;
+  $('#pv-next').disabled = k >= n - 1;
+  const dots = $('#pv-dots');
+  dots.hidden = n < 2;
+  dots.innerHTML = n < 2 ? '' : state.shots.map((s, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('');
+}
+function previewStep(d) {
+  const k = state.shots.findIndex((s) => s.id === state.previewId);
+  const next = state.shots[k + d];
+  if (k < 0 || !next) return;
+  showPreview(next);
+  clearTimeout(showPreview._t);
+  armPreviewTimer(next, 8000);
 }
 
 // Aperçu agrandi (quasi plein écran), avec la même barre et la même étiquette
@@ -1129,6 +1165,7 @@ function hidePreview() {
   if (!$('#modal-pause').classList.contains('open')) resumeTimed();
   clearTimeout(showPreview._t);
   state.previewId = null;
+  document.body.classList.remove('pv-open');
   $('#shot-preview').classList.remove('show');
   $('#shot-preview').hidden = true;
 }
@@ -2993,7 +3030,25 @@ function bind() {
   $('#pv-close').addEventListener('click', hidePreview);
   $('#pv-zoom').addEventListener('click', () => setPreviewBig(!previewBig()));
   $('#pv-backdrop').addEventListener('click', () => setPreviewBig(false));
-  $('#pv-img').addEventListener('click', (e) => { if (!e.target.closest('a, button, .car-tag')) setPreviewBig(!previewBig()); });
+  $('#pv-img').addEventListener('click', (e) => {
+    if (previewStep.swiped) { previewStep.swiped = false; return; }
+    if (!e.target.closest('a, button, .car-tag')) setPreviewBig(!previewBig());
+  });
+  $('#pv-prev').addEventListener('click', () => previewStep(-1));
+  $('#pv-next').addEventListener('click', () => previewStep(1));
+  {
+    let x0 = null, y0 = 0;
+    const stage = $('.pv-stage');
+    stage.addEventListener('dragstart', (e) => e.preventDefault());
+    stage.addEventListener('pointercancel', () => { x0 = null; });
+    stage.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; previewStep.swiped = false; });
+    stage.addEventListener('pointerup', (e) => {
+      if (x0 == null) return;
+      const dx = e.clientX - x0, dy = e.clientY - y0;
+      x0 = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { previewStep.swiped = true; previewStep(dx < 0 ? 1 : -1); }
+    });
+  }
   $('#shot-preview').addEventListener('mouseenter', () => clearTimeout(showPreview._t));
   $('#shot-preview').addEventListener('mouseleave', () => { const s = state.shots.find((x) => x.id === state.previewId); if (s) setTimeout(() => armPreviewTimer(s, 2500)); });
   $('#btn-travel-close').addEventListener('click', () => closeModal('#modal-travel'));
