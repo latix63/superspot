@@ -95,7 +95,7 @@ function initHome() {
   $('#btn-start-world').addEventListener('click', openWorldModal);
   $('#btn-world-go').addEventListener('click', runWorldSearch);
   $('#btn-world-close').addEventListener('click', () => closeModal('#modal-world'));
-  $('#world-search').addEventListener('input', onWorldInput);
+  homeWorld = worldSearchBox($('#world-search'), $('#world-list'), startWorldAt);
   $('#world-search').addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown') { const r = $('#world-list .travel-row'); if (r) { e.preventDefault(); r.focus(); } }
     if (e.key === 'Enter') runWorldSearch();
@@ -605,7 +605,9 @@ async function travelTo(spot) {
   let data = null;
   for (const [lat, lng] of points) {
     // petit décalage aléatoire pour ne jamais apparaître exactement au même endroit
-    data = spot.world ? await findPanorama(lat, lng, true) : await findPanorama(lat + rand(-0.0006, 0.0006), lng + rand(-0.0006, 0.0006));
+    // Open World : point exact au départ ; en duel, manches suivantes dans une autre rue à quelques centaines de mètres
+    const spread = spot.world && state.live && state.live.round > 1 ? 0.004 : 0;
+    data = spot.world ? await findPanorama(lat + rand(-spread, spread), lng + rand(-spread, spread), true) : await findPanorama(lat + rand(-0.0006, 0.0006), lng + rand(-0.0006, 0.0006));
     if (data) break;
   }
   setLoading(false);
@@ -1484,7 +1486,7 @@ document.addEventListener('keydown', (e) => {
   const rows = [...list.querySelectorAll('.travel-row')];
   const i = rows.indexOf(row) + (e.key === 'ArrowDown' ? 1 : -1);
   e.preventDefault(); e.stopPropagation();
-  if (i < 0) { const inp = list.id === 'world-list' ? $('#world-search') : $('#travel-search'); inp.focus(); return; }
+  if (i < 0) { const inp = $({ 'world-list': '#world-search', 'lobby-world-list': '#lobby-world-search' }[list.id] || '#travel-search'); inp.focus(); return; }
   if (rows[i]) rows[i].focus();
 }, true);
 
@@ -1493,8 +1495,7 @@ function openWorldModal() {
   $('#home-error').textContent = '';
   if (!checkIdentity()) return;
   if (state.demo) { homeError('L\'Open World a besoin de Google Street View (pas en mode démo).'); return; }
-  $('#world-search').value = '';
-  $('#world-list').innerHTML = '';
+  homeWorld.reset();
   openModal('#modal-world');
   setTimeout(() => $('#world-search').focus(), 30);
   loadMaps(state.key).catch(() => {});
@@ -1504,28 +1505,66 @@ async function startWorldAt(spot) {
   state.noMove = false;
   try { await beginSession({ spot }); } catch (e) { console.error(e); homeError(e.message || 'Impossible de démarrer.'); }
 }
-let worldSuggest = { q: '', items: [] };
-function onWorldInput() {
-  const input = $('#world-search');
-  scheduleSuggest(input, (found) => {
-    const list = $('#world-list');
+// Recherche Open World réutilisable (accueil et salon du duel) : suggestions pendant la frappe, Entrée = premier résultat
+function worldSearchBox(input, list, onPick) {
+  let sug = { q: '', items: [] };
+  const onInput = () => scheduleSuggest(input, (found) => {
     list.innerHTML = '';
-    worldSuggest = { q: input.value.trim(), items: found || [] };
-    for (const f of found || []) list.appendChild(suggestRow(f, startWorldAt));
+    sug = { q: input.value.trim(), items: found || [] };
+    for (const f of found || []) list.appendChild(suggestRow(f, onPick));
     if (gPlacesOff && found && found.length) {
       list.appendChild(el('p', 'muted small travel-empty', 'Suggestions OpenStreetMap. Pour avoir les mêmes que Google Maps, active « Places API (New) » sur ta clé Google.'));
     }
   });
+  const run = () => {
+    const q = input.value.trim();
+    if (!q) return;
+    // Entrée : la première suggestion si elle correspond au texte tapé, sinon recherche Google
+    if (sug.q === q && sug.items.length) {
+      suggestToSpot(sug.items[0]).then(onPick).catch(() => renderWorldResults(list, q, onPick));
+      return;
+    }
+    renderWorldResults(list, q, onPick);
+  };
+  input.addEventListener('input', onInput);
+  return { run, reset: () => { sug = { q: '', items: [] }; input.value = ''; list.innerHTML = ''; } };
 }
-function runWorldSearch() {
-  const q = $('#world-search').value.trim();
-  if (!q) return;
-  // Entrée : la première suggestion si elle correspond au texte tapé, sinon recherche Google
-  if (worldSuggest.q === q && worldSuggest.items.length) {
-    suggestToSpot(worldSuggest.items[0]).then(startWorldAt).catch(() => renderWorldResults($('#world-list'), q, startWorldAt));
-    return;
+let homeWorld = null;
+const runWorldSearch = () => homeWorld && homeWorld.run();
+
+// ---------- Open World dans le salon du duel (choix de l'hôte) ----------
+let lobbyWorld = null;
+function onLobbyDest() {
+  const box = $('#lobby-world');
+  const want = $('#lobby-dest').value === 'world';
+  box.hidden = !want;
+  updateDuelGo();
+  if (!want) return;
+  if (state.demo) { box.hidden = true; $('#lobby-dest').value = 'random'; toast('L\'Open World a besoin de Google Street View (pas en mode démo).', 3500); return; }
+  lobbyWorld.reset();
+  setTimeout(() => $('#lobby-world-search').focus(), 30);
+  loadMaps(state.key).catch(() => {});
+}
+function pickLobbyWorld(spot) {
+  const sel = $('#lobby-dest');
+  let grp = sel.querySelector('optgroup.og-world');
+  if (!grp) {
+    grp = document.createElement('optgroup');
+    grp.className = 'og-world';
+    grp.label = '🌍 Open World';
+    sel.insertBefore(grp, sel.querySelector('optgroup.og-cities'));
   }
-  renderWorldResults($('#world-list'), q, startWorldAt);
+  grp.innerHTML = '';
+  grp.appendChild(new Option(`🌍 ${spot.name} — ${spot.place}`, spot.id));
+  grp.appendChild(new Option('🔍 Chercher un autre lieu…', 'world'));
+  sel.value = spot.id;
+  $('#lobby-world').hidden = true;
+  updateDuelGo();
+  toast(`Destination : ${spot.name}`, 2500);
+}
+function updateDuelGo() {
+  const live = state.live;
+  $('#btn-duel-go').disabled = !live || !live.opp.name || $('#lobby-dest').value === 'world';
 }
 
 function closeTravelMenu() {
@@ -2343,7 +2382,7 @@ function showLobby() {
   $('#lobby-dest-field').hidden = !host;
   $('#lobby-rule-field').hidden = !host;
   $('#btn-duel-go').hidden = !host;
-  $('#btn-duel-go').disabled = !live.opp.name;
+  updateDuelGo();
   if (live.back) {
     $('#lobby-dest-field').hidden = true;
     $('#lobby-rule-field').hidden = true;
@@ -2754,23 +2793,26 @@ function leaveDuel() {
 async function hostStart() {
   const live = state.live;
   if (!live || !live.opp.name) return;
+  const choice = $('#lobby-dest').value;
+  if (choice === 'world') { toast('Choisis d\'abord un lieu Open World.', 3000); return; }
   closeModal('#modal-duel');
   live.noMove = false;
   state.noMove = live.noMove;
   live.rule = $('#lobby-rule').value === 'price' ? 'price' : 'notes';
-  const choice = $('#lobby-dest').value;
-  const tries = choice === 'random' ? [...SPOTS].sort(() => Math.random() - 0.5) : [spotById(choice), ...SPOTS];
+  const picked = choice === 'random' ? null : spotById(choice);
+  // Open World : pas de repli sur une autre ville (la recherche Street View couvre déjà 20 km autour)
+  const tries = !picked ? [...SPOTS].sort(() => Math.random() - 0.5) : picked.world ? [picked] : [picked, ...SPOTS];
   try {
     await beginSession({ spot: tries[0] });
     // Si aucune rue n'a été trouvée, on essaie d'autres villes
-    for (let i = 1; !state.start && i < 4; i++) await travelTo(tries[i]);
+    for (let i = 1; !state.start && i < Math.min(4, tries.length); i++) await travelTo(tries[i]);
   } catch (e) {
     console.error(e);
     homeError(e.message || 'Impossible de démarrer.');
     leaveDuel();
     return;
   }
-  if (!state.start) { homeError('Impossible de trouver une rue de départ. Réessaie.'); leaveDuel(); return; }
+  if (!state.start) { homeError(picked && picked.world ? `Pas de Street View autour de ${picked.name} : choisis un autre lieu.` : 'Impossible de trouver une rue de départ. Réessaie.'); leaveDuel(); return; }
   live.spotId = state.start.s;
   live.start = state.start;
   send({ t: 'start', r: live.round, spot: live.spotId, scores: live.scores, start: live.start, nm: live.noMove ? 1 : 0, rule: live.rule });
@@ -3433,8 +3475,22 @@ function bind() {
   $('#btn-copy-room').addEventListener('click', (e) => copyText(inviteLink(state.live.code), e.currentTarget));
   $('#btn-duel-cancel').addEventListener('click', () => { leaveDuel(); closeModal('#modal-duel'); });
   const dest = $('#lobby-dest');
-  dest.appendChild(new Option('Aléatoire', 'random'));
-  SPOTS.forEach((s) => dest.appendChild(new Option(`${s.name} — ${s.place}`, s.id)));
+  dest.appendChild(new Option('🎲 Aléatoire', 'random'));
+  if (!state.demo) dest.appendChild(new Option('🌍 Open World : choisir un lieu…', 'world'));
+  const cities = document.createElement('optgroup');
+  cities.className = 'og-cities';
+  cities.label = 'Villes du jeu';
+  SPOTS.forEach((s) => cities.appendChild(new Option(`${s.name} — ${s.place}`, s.id)));
+  dest.appendChild(cities);
+  dest.addEventListener('change', onLobbyDest);
+  lobbyWorld = worldSearchBox($('#lobby-world-search'), $('#lobby-world-list'), pickLobbyWorld);
+  $('#btn-lobby-world-go').addEventListener('click', () => lobbyWorld.run());
+  $('#lobby-world-search').addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { const r = $('#lobby-world-list .travel-row'); if (r) { e.preventDefault(); r.focus(); } }
+    if (e.key === 'Enter') { e.preventDefault(); lobbyWorld.run(); }
+    if (e.key === 'Escape') { e.preventDefault(); $('#lobby-dest').value = 'random'; onLobbyDest(); }
+    e.stopPropagation();
+  });
 
   addEventListener('keydown', onStepKeyDown, true);
   addEventListener('keyup', onStepKeyUp, true);
