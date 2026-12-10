@@ -62,6 +62,7 @@
     <div class="home-actions">
       <button id="btn-start" class="btn primary big">Jouer en solo</button>
       <button id="btn-start-duel" class="btn big duel-btn">⚔️ Duel en direct</button>
+      <button id="btn-start-timed" class="btn big timed-btn">⏱ Contre la montre</button>
     </div>
     <p class="hint">Affronte un ami en direct : 3 manches de 5 minutes, puis chacun note les photos de l'autre.</p>
     <p class="error" id="home-error"></p>
@@ -247,6 +248,20 @@
     <h2>Où veux-tu aller ?</h2>
     <div class="travel-list" id="travel-list"></div>
     <button class="btn ghost" id="btn-travel-close">Rester ici</button>
+  </div>
+</div>
+
+<div class="modal" id="modal-timed">
+  <div class="modal-box timed-box">
+    <h2>⏱ Contre la montre</h2>
+    <p class="muted small">Mode solo pour t'entraîner : prends tes 10 clichés avant la fin du chrono. Le choix des 3 meilleurs et la retouche ne sont pas chronométrés.</p>
+    <div class="timed-grid">
+      <button class="btn timed-opt" data-ms="60000">1:00</button>
+      <button class="btn timed-opt" data-ms="90000">1:30</button>
+      <button class="btn timed-opt" data-ms="120000">2:00</button>
+      <button class="btn timed-opt" data-ms="180000">3:00</button>
+    </div>
+    <button class="btn ghost" id="btn-timed-cancel">Annuler</button>
   </div>
 </div>
 
