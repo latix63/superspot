@@ -623,3 +623,13 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .film-slot { width: 44px; height: 32px; }
 @media (max-width: 1100px) { .film-slot { width: 36px; height: 26px; } }
 @media (max-width: 760px) { .film { display: grid; } }
+
+/* Fluidité : pas de flou d'arrière-plan au-dessus de Street View (recalculé à chaque image pendant qu'on tourne la vue) */
+#screen-game .glass, #screen-game .loc, #screen-game .compass, #screen-game .film, #screen-game .hud-mode,
+#screen-game .btn.ghost, #screen-game .btn.round, #screen-game .shutter-hint, #screen-game .strip, #screen-game .minimap,
+#screen-game .shot-preview, #screen-game .travel-menu, #screen-game .car-tag, #toast, #duel-bar {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+#screen-game { --glass: rgba(12, 13, 17, .86); --glass-strong: rgba(12, 13, 17, .94); }
+.compass, .film, .minimap, .shot-preview { contain: layout paint; }
+.compass-tape, #compass-tape { will-change: transform; }
