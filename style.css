@@ -822,3 +822,8 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 }
 @media (max-width: 760px) { #screen-game .film { display: flex !important; grid-template-columns: none; } }
 @media (max-width: 760px) { .hud-top .loc { gap: 6px; padding-right: 8px; } .hud-top .loc-city { font-size: 1.1rem; } .hud-top .loc-place { font-size: .78rem; } }
+
+/* Cote des voitures */
+.car-tag-value { flex: none; font-weight: 700; color: #ffd36b; white-space: nowrap; }
+.results-value { margin-top: 10px !important; font-size: 1.05rem; color: #fff !important; }
+.results-value b { color: #ffd36b; }

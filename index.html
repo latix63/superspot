@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=32">
+  <link rel="stylesheet" href="style.css?v=33">
 </head>
 <body>
 
@@ -203,6 +203,7 @@
     <div>
       <h1>Ta sélection</h1>
       <p>Tes 3 meilleures photos. Lance un duel en direct pour savoir qui est le meilleur photographe !</p>
+      <p class="results-value" id="results-value" hidden></p>
     </div>
     <div class="head-actions">
       <button class="btn primary" id="btn-replay">Nouvelle session</button>
@@ -314,6 +315,13 @@
         <span>Destination</span>
         <select id="lobby-dest"></select>
       </label>
+      <label class="field" id="lobby-rule-field">
+        <span>Règle</span>
+        <select id="lobby-rule">
+          <option value="notes">⭐ Notes : chacun note les photos de l'autre</option>
+          <option value="price">💰 Voitures les plus chères (cote estimée)</option>
+        </select>
+      </label>
       <button class="btn primary big" id="btn-duel-go" disabled>Lancer la partie</button>
       <p class="muted small center" id="lobby-status"></p>
     </div>
@@ -323,7 +331,7 @@
   </div>
 </div>
 
-<script src="data.js?v=32" defer></script>
-<script src="game.js?v=32" defer></script>
+<script src="data.js?v=33" defer></script>
+<script src="game.js?v=33" defer></script>
 </body>
 </html>
