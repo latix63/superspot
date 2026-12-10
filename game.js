@@ -90,7 +90,7 @@ function initHome() {
     document.querySelector('details.help').hidden = true;
     $('.tagline').insertAdjacentHTML('beforeend', '<br><b style="color:var(--gold)">Mode démo : rues simulées, sans Street View.</b>');
   }
-  $('#btn-start').addEventListener('click', startGame);
+  $('#btn-start').addEventListener('click', () => startGame());
   $('#btn-start-duel').addEventListener('click', () => openDuelModal());
 }
 
@@ -139,7 +139,7 @@ async function startGame(timedMs) {
   state.noMove = $('#opt-nomove').checked;
   try {
     await beginSession({ spot });
-    if (timedMs) startTimed(timedMs);
+    if (Number.isFinite(timedMs) && timedMs > 0) startTimed(timedMs);
   } catch (e) {
     console.error(e);
     homeError(e.message || 'Impossible de démarrer.');
