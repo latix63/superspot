@@ -1232,3 +1232,8 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .jury-comment { font-style: italic; font-size: .85rem; margin-top: 6px !important; }
 .jury-tip { font-size: .8rem; color: var(--muted); margin-top: 4px !important; }
 .jury-reject { font-size: .8rem; color: var(--accent-2); margin-top: 4px !important; }
+
+/* Listes déroulantes : sous Windows, le menu natif est blanc et héritait du texte clair (illisible) */
+select { color-scheme: dark; }
+select option, select optgroup { background-color: #15171c; color: #f2f3f5; }
+select optgroup { color: #9aa0ab; font-style: normal; }
