@@ -2817,7 +2817,7 @@ async function renderRanking(ch) {
     }
     all.sort((x, y) => y.note - x.note || x.r - y.r);
     const col = el('div', 'ranking-col');
-    col.appendChild(el('div', 'verdict-head', `<span class="verdict-name">${esc(name)}</span><span class="muted small">${isMe ? 'tes photos' : 'ses photos'} · ${all.length} au total</span>`));
+    col.appendChild(el('div', 'verdict-head', `<span class="verdict-name">${plateHtml(name)}</span><span class="muted small">${isMe ? 'tes photos' : 'ses photos'} · ${all.length} au total</span>`));
     if (!all.length) col.appendChild(el('p', 'muted', 'Aucune photo.'));
     for (const [k, it] of all.slice(0, 5).entries()) {
       const shot = unpackShot(it.p, `R${side}${it.r}-${it.i}`, name);
@@ -2836,6 +2836,11 @@ async function renderRanking(ch) {
     }
     cols.appendChild(col);
   }
+}
+
+// pseudo affiché sur une plaque d'immatriculation, comme sur l'accueil
+function plateHtml(name) {
+  return `<span class="plate plate-name"><i class="plate-eu">F</i><b>${esc(name)}</b></span>`;
 }
 
 async function showVerdict() {
@@ -2883,8 +2888,9 @@ async function showVerdict() {
   ];
   for (const { p, notes, total, win } of players) {
     const col = el('div', 'verdict-col' + (win ? ' winner' : ''));
+    if (win) col.appendChild(el('span', 'win-sticker', last ? 'Champion' : 'Vainqueur'));
     col.appendChild(el('div', 'verdict-head',
-      `<span class="verdict-name">${win ? '🏆 ' : ''}${esc(p.name)}</span><span class="score-big">${isPrice ? fmtEuro(total) : `${total}<small>/${max}</small>`}</span>`));
+      `<span class="verdict-name">${win ? '<i class="win-cup">🏆</i>' : ''}${plateHtml(p.name)}</span><span class="score-big">${isPrice ? fmtEuro(total) : `${total}<small>/${max}</small>`}</span>`));
     const isMe = !!live && ((live.role === 'host') === (p === ch.a));
     col.appendChild(el('div', 'muted small', isPrice
       ? `${isMe ? 'Tes voitures' : `Voitures de ${esc(p.name)}`} · cote estimée · manche ${round}/${ROUNDS}`

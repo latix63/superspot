@@ -827,3 +827,175 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .car-tag-value { flex: none; font-weight: 700; color: #ffd36b; white-space: nowrap; }
 .results-value { margin-top: 10px !important; font-size: 1.05rem; color: #fff !important; }
 .results-value b { color: #ffd36b; }
+
+/* =====================================================================
+   DA tuning (12/2026) : néons, stickers, plaques, garage
+   ===================================================================== */
+:root { --neon-pink: #ff2bd6; --neon-cyan: #25e6ff; --neon-lime: #9dff3c; --neon-violet: #8b5cff; }
+
+/* ---------- accueil ---------- */
+#screen-home {
+  background:
+    radial-gradient(700px 380px at 50% 105%, rgba(255, 43, 214, .26), transparent 70%),
+    radial-gradient(800px 480px at 100% -5%, rgba(37, 230, 255, .13), transparent 60%),
+    radial-gradient(800px 480px at 0% -5%, rgba(139, 92, 255, .2), transparent 60%),
+    repeating-linear-gradient(115deg, #0b0c0f 0 22px, #0e0f13 22px 44px);
+}
+.home-card { position: relative; isolation: isolate;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 36px rgba(255, 43, 214, .22), 0 0 90px rgba(37, 230, 255, .1); }
+/* contour en tube néon rose → violet → cyan */
+.home-card::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 2px; pointer-events: none; z-index: 5;
+  background: linear-gradient(135deg, var(--neon-pink), var(--neon-violet) 45%, var(--neon-cyan));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* badge façon autocollant de compétition */
+.hero-badge {
+  transform: skew(-12deg); border: 0; border-radius: 3px; padding: 5px 14px; font-weight: 800;
+  background: #ffd400; color: #111; box-shadow: 3px 3px 0 #e10600, 0 6px 14px rgba(0, 0, 0, .4);
+}
+/* stickers collés de travers */
+.decal {
+  position: absolute; z-index: 4; font-family: var(--display); font-weight: 800; font-style: italic; text-transform: uppercase;
+  line-height: 1; letter-spacing: .04em; pointer-events: none; user-select: none;
+}
+.decal-nos {
+  left: 18px; top: 74px; transform: rotate(-14deg); font-size: 1.15rem; padding: 4px 9px 3px; border-radius: 6px;
+  color: #fff; background: linear-gradient(180deg, #1e6bff, #0b3bb8); border: 2px solid #fff; box-shadow: 0 4px 10px rgba(0, 0, 0, .5);
+}
+.decal-turbo {
+  right: 16px; top: 82px; transform: rotate(9deg); font-size: .95rem; padding: 4px 8px 3px; border-radius: 3px;
+  color: #111; background: var(--neon-lime); box-shadow: 2px 2px 0 #111, 0 0 16px rgba(157, 255, 60, .5);
+}
+@media (max-width: 460px) {
+  .decal-nos { left: 10px; top: 66px; font-size: .9rem; }
+  .decal-turbo { right: 8px; top: 72px; font-size: .78rem; }
+}
+/* kit néon sous la voiture (couleur qui tourne) */
+.hero-fan::before {
+  content: ''; position: absolute; left: 14%; right: 14%; bottom: 0; height: 26%; z-index: 0; pointer-events: none;
+  border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 43, 214, .95), rgba(255, 43, 214, .35) 55%, transparent);
+  filter: blur(10px); animation: underglow 8s linear infinite;
+}
+@keyframes underglow { to { filter: blur(10px) hue-rotate(360deg); } }
+.home-hero .logo.logo-img img { filter: drop-shadow(0 0 14px rgba(255, 43, 214, .35)); }
+/* étiquettes des champs façon autocollant */
+.home-card .field > span:first-child {
+  display: inline-block; padding: 3px 9px 2px; border-radius: 3px; transform: skew(-10deg); font-weight: 700;
+  color: #fff; background: #1c1e25; border-left: 3px solid var(--neon-cyan); letter-spacing: .1em;
+}
+.home-card .field > span:first-child small { text-transform: none; letter-spacing: 0; }
+/* champs en carbone */
+.home-card .field > input, .home-card .field > select {
+  background: repeating-linear-gradient(45deg, #13151a 0 3px, #0c0e11 3px 6px); border-color: #2f333d;
+}
+.home-card .field > input:focus, .home-card .field > select:focus {
+  border-color: var(--neon-cyan); box-shadow: 0 0 0 1px var(--neon-cyan), 0 0 16px rgba(37, 230, 255, .35);
+}
+/* boutons de lancement penchés, façon stickers de course */
+.home-actions .btn.big { transform: skew(-8deg); border-radius: 6px; font-style: italic; }
+.home-actions .btn.big:active:not(:disabled) { transform: skew(-8deg) scale(.97); }
+.home-actions .btn.primary {
+  background: linear-gradient(180deg, #ff3b2f, #c40500 60%, #9c0400); border: 1px solid #ff6a5e;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 6px 18px rgba(225, 6, 0, .45), 0 0 22px rgba(255, 59, 47, .3);
+}
+.home-actions .duel-btn {
+  background: repeating-linear-gradient(-45deg, rgba(255, 196, 61, .14) 0 10px, rgba(0, 0, 0, .25) 10px 20px), #17140b;
+  box-shadow: 0 0 18px rgba(255, 196, 61, .18);
+}
+.home-actions .timed-btn {
+  background:
+    repeating-conic-gradient(#eee 0 25%, #111 0 50%) left top / 12px 12px repeat-y,
+    repeating-conic-gradient(#eee 0 25%, #111 0 50%) right top / 12px 12px repeat-y,
+    linear-gradient(180deg, #23262e, #16181d);
+  padding-left: 30px !important; padding-right: 30px !important;
+}
+@media (prefers-reduced-motion: reduce) { .hero-fan::before { animation: none; } }
+
+/* ---------- fin de partie : le garage ---------- */
+#screen-results, #screen-verdict {
+  background:
+    radial-gradient(1100px 260px at 50% -90px, rgba(37, 230, 255, .28), transparent 70%),
+    radial-gradient(900px 420px at 15% 115%, rgba(255, 43, 214, .22), transparent 70%),
+    radial-gradient(900px 420px at 85% 115%, rgba(139, 92, 255, .22), transparent 70%),
+    linear-gradient(45deg, transparent 44%, rgba(255, 255, 255, .045) 44% 56%, transparent 56%) 0 0 / 26px 26px,
+    linear-gradient(-45deg, transparent 44%, rgba(255, 255, 255, .045) 44% 56%, transparent 56%) 13px 13px / 26px 26px,
+    linear-gradient(180deg, #101217, #0a0b0e);
+}
+/* tube néon au plafond */
+#screen-results::before, #screen-verdict::before {
+  content: ''; position: fixed; left: 8%; right: 8%; top: 0; height: 4px; border-radius: 0 0 4px 4px; z-index: 0; pointer-events: none;
+  background: #d9fbff; box-shadow: 0 0 10px var(--neon-cyan), 0 0 30px var(--neon-cyan), 0 0 70px rgba(37, 230, 255, .6);
+}
+#screen-results .page-head h1, #screen-verdict .page-head h1, .ranking-title {
+  color: #fff; letter-spacing: .02em;
+  text-shadow: 0 0 4px #fff, 0 0 10px var(--neon-pink), 0 0 24px var(--neon-pink), 0 0 48px rgba(255, 43, 214, .6);
+  animation: neon-on 1.4s steps(1) 1;
+}
+.ranking-title { text-shadow: 0 0 4px #fff, 0 0 10px var(--neon-cyan), 0 0 24px var(--neon-cyan), 0 0 48px rgba(37, 230, 255, .6); }
+@keyframes neon-on { 0%, 12%, 24% { opacity: 1; } 6%, 18%, 30% { opacity: .25; } }
+/* chaque photo posée sur son kit néon */
+#screen-results .result-card, #screen-verdict .result-card {
+  --glow: var(--neon-pink);
+  background: linear-gradient(180deg, #1b1d24, #111217); border: 1px solid rgba(255, 255, 255, .12);
+  border-bottom: 2px solid var(--glow);
+  box-shadow: 0 0 0 1px #000, 0 22px 36px -16px var(--glow), 0 34px 70px -26px var(--glow);
+  margin-bottom: 14px;
+}
+#screen-results .result-card:nth-child(3n+2), #screen-verdict .result-card:nth-child(3n) { --glow: var(--neon-cyan); }
+#screen-results .result-card:nth-child(3n), #screen-verdict .result-card:nth-child(3n+1) { --glow: var(--neon-lime); }
+/* notes et cotes sur un afficheur de tableau de bord */
+#screen-verdict .score-big, #screen-verdict .pts, #screen-results .pts {
+  padding: 3px 12px 1px; border-radius: 6px; line-height: 1.1; white-space: nowrap;
+  background: #050608; border: 1px solid #2a2e37; box-shadow: inset 0 0 12px rgba(0, 0, 0, .9), 0 0 0 1px #000;
+  color: #ffe27a; text-shadow: 0 0 6px rgba(255, 196, 61, .9), 0 0 16px rgba(255, 140, 0, .5);
+}
+#screen-verdict .score-big { font-size: 2rem; }
+/* prix total en étiquette autocollante */
+.results-value {
+  display: inline-block; margin-top: 14px !important; padding: 6px 14px; border-radius: 4px; transform: skew(-8deg);
+  background: #ffd400; color: #111 !important; font-weight: 700; box-shadow: 3px 3px 0 #e10600;
+}
+.results-value b { color: #111; font-family: var(--display); font-size: 1.3rem; }
+.results-value .muted { color: rgba(0, 0, 0, .55); }
+/* nom des joueurs sur une plaque d'immatriculation */
+.verdict-name { display: inline-flex; align-items: center; gap: 10px; }
+.plate.plate-name { display: inline-flex !important; vertical-align: middle; }
+.plate-name b {
+  padding: 3px 14px 1px; color: #111; font-family: var(--display); font-weight: 800; font-style: normal;
+  font-size: 1.45rem; letter-spacing: .12em; text-transform: uppercase; line-height: 1.2;
+}
+.plate-name .plate-eu { width: 24px; font-size: .62rem; }
+.win-cup { font-style: normal; font-size: 1.6rem; filter: drop-shadow(0 0 8px rgba(255, 196, 61, .7)); }
+.verdict-head { align-items: center; gap: 10px; flex-wrap: wrap; }
+/* colonne gagnante : flammes hot rod et autocollant */
+.verdict-col { position: relative; background: rgba(12, 13, 17, .6); }
+.verdict-col.winner {
+  border-color: #ff9a1f; padding-top: 52px;
+  box-shadow: 0 0 0 1px #000, 0 0 30px rgba(255, 120, 0, .25), inset 0 0 60px rgba(255, 90, 0, .08);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='44' viewBox='0 0 64 44'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffe44d'/%3E%3Cstop offset='.45' stop-color='%23ff8a00'/%3E%3Cstop offset='1' stop-color='%23e10600'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M0 0h64v6c-6 0-9 4-9 10 0 5 3 8 3 14-5-3-6-8-6-12-3 4-4 9-2 16-6-4-8-10-7-17-4 5-5 10-3 17-7-5-9-12-7-20-5 4-7 9-6 15-5-4-7-10-5-17-4 3-6 7-6 12C5 20 3 12 8 6H0z'/%3E%3C/svg%3E") top left / 64px 44px repeat-x,
+    linear-gradient(180deg, rgba(255, 90, 0, .14), transparent 30%), rgba(12, 13, 17, .6);
+}
+.win-sticker {
+  position: absolute; top: 10px; right: 14px; z-index: 2; transform: rotate(6deg) skew(-8deg);
+  padding: 5px 12px 3px; border-radius: 4px; font-family: var(--display); font-weight: 800; font-style: italic;
+  text-transform: uppercase; letter-spacing: .08em; font-size: 1rem; color: #111; background: #ffd400;
+  border: 2px solid #111; box-shadow: 3px 3px 0 #e10600, 0 6px 14px rgba(0, 0, 0, .5);
+}
+#screen-results .results, #screen-verdict .verdict, #screen-verdict .ranking { position: relative; z-index: 1; }
+/* l'en-tête (et ses boutons collés en bas sur mobile) reste au-dessus des photos */
+#screen-results .page-head, #screen-verdict .page-head { position: relative; z-index: 8; }
+@media (max-width: 760px) {
+  #screen-results .page-head h1, #screen-verdict .page-head h1 { font-size: 2rem; }
+  .plate-name b { font-size: 1.2rem; padding: 3px 10px 1px; }
+  .verdict-col.winner { padding-top: 48px; }
+}
+@media (prefers-reduced-motion: reduce) { #screen-results .page-head h1, #screen-verdict .page-head h1, .ranking-title { animation: none; } }
+/* boutons de fin de partie dans le même style que l'accueil */
+#screen-results .head-actions .btn, #screen-verdict .head-actions .btn { transform: skew(-8deg); border-radius: 6px; font-style: italic; }
+#screen-results .head-actions .btn.primary, #screen-verdict .head-actions .btn.primary {
+  background: linear-gradient(180deg, #ff3b2f, #c40500 60%, #9c0400); border: 1px solid #ff6a5e;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 6px 18px rgba(225, 6, 0, .45);
+}
