@@ -338,10 +338,17 @@ let suggestCtl = null;
 async function photonSuggest(q) {
   q = q.trim();
   if (q.length < 2) return [];
-  if (suggestCache.has(q)) return suggestCache.get(q);
+  // priorité aux lieux proches : position actuelle en jeu, sinon dernier lieu Open World, sinon la France
+  const b = suggestBias();
+  const numbered = /^\d/.test(q);
+  const ck = `${q}|${b.lat.toFixed(1)},${b.lng.toFixed(1)}`;
+  if (suggestCache.has(ck)) return suggestCache.get(ck);
   if (suggestCtl) suggestCtl.abort();
   suggestCtl = new AbortController();
-  const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=7&lang=fr`, { signal: suggestCtl.signal });
+  const params = new URLSearchParams({ q, limit: numbered ? '12' : '8', lang: 'fr', lat: b.lat.toFixed(4), lon: b.lng.toFixed(4), zoom: String(b.zoom), location_bias_scale: '0.3' });
+  // une adresse qui commence par un numéro : on cherche des adresses précises et des rues
+  if (numbered) { params.append('layer', 'house'); params.append('layer', 'street'); }
+  const r = await fetch(`https://photon.komoot.io/api/?${params}`, { signal: suggestCtl.signal });
   if (!r.ok) throw new Error('suggestions indisponibles');
   const j = await r.json();
   const seen = new Set();
@@ -350,19 +357,40 @@ async function photonSuggest(q) {
     const p = f.properties || {};
     const [lng, lat] = (f.geometry && f.geometry.coordinates) || [];
     const street = p.street ? `${p.housenumber ? p.housenumber + ' ' : ''}${p.street}` : '';
-    const name = p.name || street || p.city || p.country;
+    const name = (p.housenumber && street) || p.name || street || p.city || p.country;
     const town = p.city && p.city !== name ? (p.postcode ? `${p.postcode} ${p.city}` : p.city) : '';
-    const place = [p.name && street ? street : '', town, p.state !== name ? p.state : '', p.country !== name ? p.country : ''].filter(Boolean).join(', ');
+    const place = [p.name && p.name !== name ? p.name : (street && street !== name ? street : ''), town, p.state !== name ? p.state : '', p.country !== name ? p.country : ''].filter(Boolean).join(', ');
     const key = `${name}|${place}`;
     if (!name || !Number.isFinite(lat) || !Number.isFinite(lng) || seen.has(key)) continue;
     seen.add(key);
-    out.push({ name, place: place || 'Open World', lat, lng });
+    out.push({ name, place: place || 'Open World', lat, lng, cc: (p.countrycode || '').toLowerCase() });
   }
-  suggestCache.set(q, out);
+  // ce qui commence exactement par le texte tapé passe en premier (ex. « 1560 avenue » → 1560 Avenue de l'Europe)
+  const nq = normTxt(q);
+  const score = (f) => (normTxt(f.name).startsWith(nq) ? 0 : normTxt(`${f.name} ${f.place}`).includes(nq) ? 1 : 2);
+  out.sort((x, y) => score(x) - score(y));
+  suggestCache.set(ck, out);
   return out;
 }
+const normTxt = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const LAST_WORLD = 'superspot.lastWorld';
+function suggestBias() {
+  try {
+    if (state.spot && state.pano && document.body.dataset.screen === 'screen-game' && !state.demo) {
+      const ll = state.pano.getPosition();
+      if (ll) return { lat: ll.lat(), lng: ll.lng(), zoom: 10 };
+    }
+    const last = JSON.parse(localStorage.getItem(LAST_WORLD) || 'null');
+    if (last && Number.isFinite(last.lat)) return { lat: last.lat, lng: last.lng, zoom: 8 };
+  } catch (e) { /* rien */ }
+  return { lat: 46.6, lng: 2.4, zoom: 5 }; // France
+}
+// drapeau du pays en image (Windows n'affiche pas les émojis de drapeaux)
+function flagHtml(cc) {
+  return /^[a-z]{2}$/.test(cc || '') ? `<img class="flag" src="https://flagcdn.com/w40/${cc}.png" alt="${cc.toUpperCase()}" width="20" height="15" loading="lazy" onerror="this.outerHTML='<span class=&quot;flag flag-txt&quot;>${cc.toUpperCase()}</span>'">` : '<span class="flag flag-none">📍</span>';
+}
 function suggestRow(f, onPick) {
-  const b = el('button', 'travel-row suggest-row', `<b>📍 ${esc(f.name)}</b><small>${esc(f.place)}</small>`);
+  const b = el('button', 'travel-row suggest-row', `<b>${flagHtml(f.cc)}${esc(f.name)}</b><small>${esc(f.place)}</small>`);
   b.addEventListener('click', () => onPick(worldSpot(f.lat, f.lng, f.name, f.place)));
   return b;
 }
@@ -524,6 +552,7 @@ async function travelTo(spot) {
     return;
   }
   showPano(data.location.pano, heading);
+  if (spot.world) try { localStorage.setItem(LAST_WORLD, JSON.stringify({ lat: spot.points[0][0], lng: spot.points[0][1] })); } catch (e) { /* rien */ }
   state.origin = { spot, pano: data.location.pano, heading };
   if (!state.start) state.start = { s: spot.id, p: data.location.pano, h: r1(heading) };
   toast(`Bienvenue à ${spot.name} !`);

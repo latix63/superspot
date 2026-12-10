@@ -1046,3 +1046,8 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 
 .suggest-title { margin: 6px 10px 2px; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 255, 255, .5); }
 .suggest-row b { font-size: 1.05rem; }
+
+.suggest-row b { display: flex; align-items: center; gap: 8px; }
+.flag { flex: none; width: 20px; height: 15px; border-radius: 2px; object-fit: cover; box-shadow: 0 0 0 1px rgba(255, 255, 255, .25); }
+.flag-none { box-shadow: none; font-style: normal; display: inline-grid; place-items: center; }
+.flag-txt { display: inline-grid; place-items: center; width: auto; padding: 0 3px; font: 700 .6rem/15px var(--ui); font-style: normal; color: #fff; background: rgba(255, 255, 255, .15); }
