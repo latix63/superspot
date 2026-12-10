@@ -643,7 +643,15 @@ function renderFilm() {
 
 function renderStrip() { /* les miniatures sont maintenant dans la pellicule (renderFilm) */ }
 
+// Réglage « bruit de l'obturateur » (activé par défaut), mémorisé dans le navigateur
+const SOUND_STORAGE = 'superspot.shutterSound';
+const shutterOn = () => localStorage.getItem(SOUND_STORAGE) !== 'off';
+function setShutterOn(on) {
+  try { localStorage.setItem(SOUND_STORAGE, on ? 'on' : 'off'); } catch (e) { /* rien */ }
+  document.querySelectorAll('.opt-shutter').forEach((c) => { c.checked = on; });
+}
 function shutterSound() {
+  if (!shutterOn()) return;
   try {
     const ctx = shutterSound.ctx || (shutterSound.ctx = new (window.AudioContext || window.webkitAudioContext)());
     // petit « clic » d'obturateur discret : deux bruits très courts, adoucis
@@ -3008,6 +3016,10 @@ function bind() {
   $('#btn-timed-cancel').addEventListener('click', () => closeModal('#modal-timed'));
   document.querySelectorAll('.timed-opt').forEach((b) => b.addEventListener('click', () => startGame(Number(b.dataset.ms))));
   $('#btn-pause-quit').addEventListener('click', quitGame);
+  document.querySelectorAll('.opt-shutter').forEach((c) => {
+    c.checked = shutterOn();
+    c.addEventListener('change', () => setShutterOn(c.checked));
+  });
   $('#modal-pause').addEventListener('click', (e) => { if (e.target.id === 'modal-pause') { closeModal('#modal-pause'); resumeTimed(); } });
   $('#btn-next-round').addEventListener('click', nextRound);
   $('#btn-room-join').addEventListener('click', joinRoom);
