@@ -317,7 +317,9 @@ function initPano() {
     linksControl: true,
     clickToGo: true,
     visible: true,
+    keyboardShortcuts: false, // les flèches sont gérées par le jeu (avance continue, voir stepKeys)
   });
+  state.pano.addListener('links_changed', onStepLinks);
   state.pano.addListener('zoom_changed', () => {
     const z = state.pano.getZoom();
     if (z < ZOOM_MIN || z > ZOOM_MAX) state.pano.setZoom(clamp(z, ZOOM_MIN, ZOOM_MAX));
@@ -427,6 +429,61 @@ async function travelToStart(st, oppName) {
   }
   state.origin = { spot, pano: st.p, heading: st.h, seed: state.demoView.seed };
   toast(`Même départ que ${oppName || 'ton adversaire'} : c'est parti !`, 3000);
+}
+
+// ---------- Déplacement au clavier (flèches) ----------
+// Flèche maintenue : on avance de vue en vue tant que la touche reste enfoncée.
+// Haut = devant, bas = derrière, gauche/droite = rue sur le côté (seulement si elle existe).
+const STEP_KEYS = { ArrowUp: 0, ArrowDown: 180, ArrowLeft: -90, ArrowRight: 90 };
+const STEP_GAP = 260;     // pause minimale entre deux pas (ms)
+const STEP_MAX_ANGLE = 60; // écart maximal entre la direction voulue et la rue
+const stepKeys = { held: [], waiting: false, last: 0, t: 0 };
+
+function angleGap(a, b) { const d = Math.abs((((a - b) % 360) + 360) % 360); return d > 180 ? 360 - d : d; }
+
+function canStep() {
+  return !state.demo && state.pano && $('#screen-game').classList.contains('active')
+    && !anyModalOpen() && !state.aiming && !(state.timed && state.timed.over);
+}
+
+function stepOnce() {
+  clearTimeout(stepKeys.t);
+  const key = stepKeys.held[stepKeys.held.length - 1];
+  if (key == null || !canStep()) { stepKeys.held = []; return; }
+  const wait = STEP_GAP - (Date.now() - stepKeys.last);
+  if (wait > 0) { stepKeys.t = setTimeout(stepOnce, wait); return; }
+  const target = state.pano.getPov().heading + STEP_KEYS[key];
+  let best = null;
+  for (const l of state.pano.getLinks() || []) {
+    const g = angleGap(l.heading, target);
+    if (l.pano && g <= STEP_MAX_ANGLE && (!best || g < best.g)) best = { g, pano: l.pano };
+  }
+  if (!best) return; // pas de rue dans cette direction : on ne bouge pas
+  stepKeys.last = Date.now();
+  stepKeys.waiting = true;
+  state.pano.setPano(best.pano); // la vue garde son orientation
+  stepKeys.t = setTimeout(onStepLinks, 1500); // filet si la vue suivante tarde
+}
+
+function onStepLinks() {
+  if (!stepKeys.waiting) return;
+  stepKeys.waiting = false;
+  if (stepKeys.held.length) stepOnce();
+}
+
+function onStepKeyDown(e) {
+  if (!(e.key in STEP_KEYS) || !canStep()) return;
+  if (e.target.closest && e.target.closest('input, textarea, select')) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.repeat) return;
+  stepKeys.held = stepKeys.held.filter((k) => k !== e.key).concat(e.key);
+  if (!stepKeys.waiting) stepOnce();
+}
+
+function onStepKeyUp(e) {
+  if (!(e.key in STEP_KEYS)) return;
+  stepKeys.held = stepKeys.held.filter((k) => k !== e.key);
 }
 
 function showPano(panoId, heading) {
@@ -2898,6 +2955,9 @@ function bind() {
   dest.appendChild(new Option('Aléatoire', 'random'));
   SPOTS.forEach((s) => dest.appendChild(new Option(`${s.name} — ${s.place}`, s.id)));
 
+  addEventListener('keydown', onStepKeyDown, true);
+  addEventListener('keyup', onStepKeyUp, true);
+  addEventListener('blur', () => { stepKeys.held = []; });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') onEscape();
     if (e.key === 'ArrowLeft') moveRating(-1);
