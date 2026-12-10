@@ -45,12 +45,17 @@
         <li>Dans « Identifiants », crée une <b>clé API</b> et colle-la ici.</li>
         <li>Restreins-la à ton site (référents HTTP) avant de la mettre en ligne.</li>
       </ol>
-      <p>La clé reste dans ton navigateur (localStorage), elle n'est envoyée qu'à Google.</p>
+      <p>Les clés restent dans ton navigateur (localStorage) : la clé Google n'est envoyée qu'à Google, la clé Claude qu'à Anthropic.</p>
     </details>
 
     <label class="field" id="field-gemini">
       <span>Clé Gemini <small class="muted">(facultatif : modèle exact et années)</small></span>
       <input id="gemini-key" type="password" placeholder="AIza… depuis aistudio.google.com/apikey" autocomplete="off" spellcheck="false">
+    </label>
+
+    <label class="field" id="field-claude">
+      <span>Clé Claude <small class="muted">(facultatif, payant : reconnaissance la plus précise)</small></span>
+      <input id="claude-key" type="password" placeholder="sk-ant-… depuis console.anthropic.com" autocomplete="off" spellcheck="false">
     </label>
 
     <label class="field" id="field-dest">

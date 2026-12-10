@@ -14,6 +14,7 @@ const ZOOM_MIN = 0.6;  // ≈ 120° de champ
 const ZOOM_MAX = 4;    // ≈ 11° de champ
 const KEY_STORAGE = 'superspot.apiKey';
 const GEMINI_KEY_STORAGE = 'superspot.geminiKey';
+const CLAUDE_KEY_STORAGE = 'superspot.claudeKey';
 const NAME_STORAGE = 'superspot.name';
 
 const $ = (s) => document.querySelector(s);
@@ -81,10 +82,12 @@ function initHome() {
 
   $('#api-key').value = localStorage.getItem(KEY_STORAGE) || '';
   $('#gemini-key').value = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
+  $('#claude-key').value = localStorage.getItem(CLAUDE_KEY_STORAGE) || '';
   $('#player-name').value = localStorage.getItem(NAME_STORAGE) || '';
   if (state.demo) {
     $('#field-key').hidden = true;
     $('#field-gemini').hidden = true;
+    $('#field-claude').hidden = true;
     document.querySelector('details.help').hidden = true;
     $('.tagline').insertAdjacentHTML('beforeend', '<br><b style="color:var(--gold)">Mode démo : rues simulées, sans Street View.</b>');
   }
@@ -115,6 +118,8 @@ function readIdentity() {
   if (state.key) localStorage.setItem(KEY_STORAGE, state.key);
   state.geminiKey = $('#gemini-key').value.trim();
   if (state.geminiKey) localStorage.setItem(GEMINI_KEY_STORAGE, state.geminiKey); else localStorage.removeItem(GEMINI_KEY_STORAGE);
+  state.claudeKey = $('#claude-key').value.trim();
+  if (state.claudeKey) localStorage.setItem(CLAUDE_KEY_STORAGE, state.claudeKey); else localStorage.removeItem(CLAUDE_KEY_STORAGE);
   if (state.name) localStorage.setItem(NAME_STORAGE, state.name);
 }
 
@@ -742,6 +747,46 @@ async function identifyWithGemini(content) {
   throw lastErr;
 }
 
+// Claude (API Anthropic) appelé depuis le navigateur avec la clé du joueur, qui ne quitte pas son navigateur
+const CLAUDE_MODEL = 'claude-opus-5-5';
+let claudeState = 'unknown'; // 'ok' | 'off' (clé refusée)
+let claudeWarned = false;
+async function identifyWithClaude(content) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': state.claudeKey,
+      'anthropic-version': '2026-10-21',
+      'anthropic-beta': 'server-side-fallback-2026-07-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+    },
+    body: JSON.stringify({
+      model: CLAUDE_MODEL,
+      max_tokens: 4000,
+      output_config: { effort: 'low' },
+      fallbacks: 'default',
+      messages: [{ role: 'user', content: [
+        { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: content } },
+        { type: 'text', text: GEMINI_PROMPT + '\nRéponds avec le JSON seul, sans texte autour.' },
+      ] }],
+    }),
+    signal: AbortSignal.timeout ? AbortSignal.timeout(25000) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.type === 'error') {
+    const e = new Error((data.error && data.error.message) || res.statusText);
+    e.status = res.status;
+    e.setup = res.status === 401 || res.status === 403;
+    throw e;
+  }
+  if (data.stop_reason === 'refusal') return null;
+  const txt = (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
+  const m = txt.match(/\{[\s\S]*\}/);
+  claudeState = 'ok';
+  return m ? geminiLabel(JSON.parse(m[0])) : null;
+}
+
 async function identifyWithVision(content) {
   const data = await googleJson(`https://vision.googleapis.com/v1/images:annotate?key=${encodeURIComponent(state.key)}`, {
     requests: [{ image: { content }, features: [{ type: 'WEB_DETECTION', maxResults: 15 }, { type: 'LOGO_DETECTION', maxResults: 5 }, { type: 'TEXT_DETECTION' }] }],
@@ -767,8 +812,23 @@ async function identifyCar(shot) {
   }, 45000);
   try {
     const content = await shotJpeg(shot, 800);
-    let found = null;
-    if (geminiState !== 'off') {
+    let found = null, src = null;
+    if (state.claudeKey && claudeState !== 'off') {
+      try {
+        found = await identifyWithClaude(content);
+        if (found) src = 'claude';
+      } catch (e) {
+        console.warn('Claude indisponible, repli sur Gemini / Cloud Vision', e);
+        if (e.setup) claudeState = 'off';
+        if (!claudeWarned) {
+          claudeWarned = true;
+          const why = e.name === 'TimeoutError' ? 'pas de réponse en 25 s' : String(e.message || e).slice(0, 140);
+          toast(e.setup ? `Ta clé Claude est refusée (${why}). Vérifie-la sur console.anthropic.com.` : `Claude n'a pas répondu (${why}). Repli sur Gemini.`, 9000);
+        }
+      }
+    }
+    if (found) { /* trouvé par Claude */ }
+    else if (geminiState !== 'off') {
       try {
         found = await identifyWithGemini(content);
         if (!found) found = await identifyWithVision(content).catch(() => null);
@@ -790,7 +850,7 @@ async function identifyCar(shot) {
     } else {
       found = await identifyWithVision(content);
     }
-    shot.car = found ? { status: 'ok', ...found, src: geminiState === 'ok' && found.confidence != null ? 'gemini' : 'vision' } : { status: 'none' };
+    shot.car = found ? { status: 'ok', ...found, src: src || (geminiState === 'ok' && found.confidence != null ? 'gemini' : 'vision') } : { status: 'none' };
   } catch (e) {
     console.warn('Reconnaissance de la voiture impossible', e);
     shot.car = { status: e.setup ? 'setup' : 'error' };
@@ -820,7 +880,7 @@ function fillCarTag(t, shot, withLens) {
   if (!c) return;
   if (c.status === 'ok') {
     const n = el('span', 'car-tag-name', `🚘 ${esc(c.label)}`);
-    n.title = (c.generation ? `${c.label} · génération ${c.generation}` : c.label) + (c.src === 'vision' ? ' · reconnaissance simplifiée (Cloud Vision)' : c.src === 'gemini' ? ' · Gemini' : '');
+    n.title = (c.generation ? `${c.label} · génération ${c.generation}` : c.label) + (c.src === 'vision' ? ' · reconnaissance simplifiée (Cloud Vision)' : c.src === 'gemini' ? ' · Gemini' : c.src === 'claude' ? ' · Claude' : '');
     t.appendChild(n);
   }
   else if (c.status === 'pending') t.appendChild(el('span', 'car-tag-name', 'Identification…'));
