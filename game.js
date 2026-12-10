@@ -95,7 +95,9 @@ function initHome() {
   $('#btn-start-world').addEventListener('click', openWorldModal);
   $('#btn-world-go').addEventListener('click', runWorldSearch);
   $('#btn-world-close').addEventListener('click', () => closeModal('#modal-world'));
+  $('#world-search').addEventListener('input', onWorldInput);
   $('#world-search').addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { const r = $('#world-list .travel-row'); if (r) { e.preventDefault(); r.focus(); } }
     if (e.key === 'Enter') runWorldSearch();
     if (e.key === 'Escape') closeModal('#modal-world');
     e.stopPropagation();
@@ -330,6 +332,54 @@ async function searchWorld(q) {
   });
 }
 
+// Suggestions pendant la frappe : Photon (données OpenStreetMap), gratuit et sans clé
+const suggestCache = new Map();
+let suggestCtl = null;
+async function photonSuggest(q) {
+  q = q.trim();
+  if (q.length < 2) return [];
+  if (suggestCache.has(q)) return suggestCache.get(q);
+  if (suggestCtl) suggestCtl.abort();
+  suggestCtl = new AbortController();
+  const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=7&lang=fr`, { signal: suggestCtl.signal });
+  if (!r.ok) throw new Error('suggestions indisponibles');
+  const j = await r.json();
+  const seen = new Set();
+  const out = [];
+  for (const f of j.features || []) {
+    const p = f.properties || {};
+    const [lng, lat] = (f.geometry && f.geometry.coordinates) || [];
+    const street = p.street ? `${p.housenumber ? p.housenumber + ' ' : ''}${p.street}` : '';
+    const name = p.name || street || p.city || p.country;
+    const town = p.city && p.city !== name ? (p.postcode ? `${p.postcode} ${p.city}` : p.city) : '';
+    const place = [p.name && street ? street : '', town, p.state !== name ? p.state : '', p.country !== name ? p.country : ''].filter(Boolean).join(', ');
+    const key = `${name}|${place}`;
+    if (!name || !Number.isFinite(lat) || !Number.isFinite(lng) || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ name, place: place || 'Open World', lat, lng });
+  }
+  suggestCache.set(q, out);
+  return out;
+}
+function suggestRow(f, onPick) {
+  const b = el('button', 'travel-row suggest-row', `<b>📍 ${esc(f.name)}</b><small>${esc(f.place)}</small>`);
+  b.addEventListener('click', () => onPick(worldSpot(f.lat, f.lng, f.name, f.place)));
+  return b;
+}
+// Lance les suggestions après une courte pause dans la frappe ; render(items) seulement si le texte n'a pas changé
+let suggestTimer = 0;
+function scheduleSuggest(input, render) {
+  clearTimeout(suggestTimer);
+  const q = input.value.trim();
+  if (q.length < 2 || state.demo) { render(null); return; }
+  suggestTimer = setTimeout(async () => {
+    try {
+      const items = await photonSuggest(q);
+      if (input.value.trim() === q) render(items);
+    } catch (e) { if (e.name !== 'AbortError') render(null); }
+  }, 220);
+}
+
 // Affiche les résultats dans une liste ; chaque résultat appelle onPick(spot)
 async function renderWorldResults(list, q, onPick) {
   list.innerHTML = '';
@@ -550,7 +600,7 @@ function onStepKeyDown(e) {
     return;
   }
   if (!canStep()) return;
-  if (e.target.closest && e.target.closest('input, textarea, select')) return;
+  if (e.target.closest && e.target.closest('input, textarea, select, .travel-menu, .modal')) return;
   e.preventDefault();
   e.stopPropagation();
   if (e.repeat) return;
@@ -1319,8 +1369,32 @@ function renderTravelMenu() {
     b.addEventListener('click', () => { closeTravelMenu(); if (!cur) travelTo(s); });
     list.appendChild(b);
   }
-  if (items.length && canWorld) list.appendChild(worldRow());
+  const box = el('div', 'suggest-box');
+  if (canWorld) {
+    if (items.length) list.appendChild(box); else list.insertBefore(box, list.firstChild);
+    if (items.length) list.appendChild(worldRow());
+  }
+  const pick = (sp) => { closeTravelMenu(); travelTo(sp); };
+  scheduleSuggest($('#travel-search'), (found) => {
+    box.innerHTML = '';
+    if (!found || !found.length) return;
+    box.appendChild(el('p', 'suggest-title', 'Suggestions'));
+    for (const f of found) box.appendChild(suggestRow(f, pick));
+  });
 }
+
+// Flèches haut/bas pour passer d'une suggestion à l'autre
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  const row = document.activeElement && document.activeElement.closest && document.activeElement.closest('.travel-row');
+  if (!row) return;
+  const list = row.closest('.travel-menu-list');
+  const rows = [...list.querySelectorAll('.travel-row')];
+  const i = rows.indexOf(row) + (e.key === 'ArrowDown' ? 1 : -1);
+  e.preventDefault(); e.stopPropagation();
+  if (i < 0) { const inp = list.id === 'world-list' ? $('#world-search') : $('#travel-search'); inp.focus(); return; }
+  if (rows[i]) rows[i].focus();
+}, true);
 
 // ---------- Bouton « Open World » de l'accueil ----------
 function openWorldModal() {
@@ -1333,14 +1407,31 @@ function openWorldModal() {
   setTimeout(() => $('#world-search').focus(), 30);
   loadMaps(state.key).catch(() => {});
 }
+async function startWorldAt(spot) {
+  closeModal('#modal-world');
+  state.noMove = false;
+  try { await beginSession({ spot }); } catch (e) { console.error(e); homeError(e.message || 'Impossible de démarrer.'); }
+}
+let worldSuggest = { q: '', items: [] };
+function onWorldInput() {
+  const input = $('#world-search');
+  scheduleSuggest(input, (found) => {
+    const list = $('#world-list');
+    list.innerHTML = '';
+    worldSuggest = { q: input.value.trim(), items: found || [] };
+    for (const f of found || []) list.appendChild(suggestRow(f, startWorldAt));
+  });
+}
 function runWorldSearch() {
   const q = $('#world-search').value.trim();
   if (!q) return;
-  renderWorldResults($('#world-list'), q, async (spot) => {
-    closeModal('#modal-world');
-    state.noMove = false;
-    try { await beginSession({ spot }); } catch (e) { console.error(e); homeError(e.message || 'Impossible de démarrer.'); }
-  });
+  // Entrée : la première suggestion si elle correspond au texte tapé, sinon recherche Google
+  if (worldSuggest.q === q && worldSuggest.items.length) {
+    const f = worldSuggest.items[0];
+    startWorldAt(worldSpot(f.lat, f.lng, f.name, f.place));
+    return;
+  }
+  renderWorldResults($('#world-list'), q, startWorldAt);
 }
 
 function closeTravelMenu() {
@@ -3183,6 +3274,7 @@ function bind() {
   $('#travel-search').addEventListener('input', renderTravelMenu);
   $('#travel-search').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { const first = $('#travel-menu-list .travel-row'); if (first) first.click(); }
+    if (e.key === 'ArrowDown') { const r = $('#travel-menu-list .travel-row'); if (r) { e.preventDefault(); r.focus(); } }
     if (e.key === 'Escape') closeTravelMenu();
     e.stopPropagation(); // la touche Espace ne doit pas déclencher l'appareil pendant la recherche
   });
