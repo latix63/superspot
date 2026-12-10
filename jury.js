@@ -73,9 +73,11 @@ if (typeof document !== 'undefined') {
         c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
         content = c.toDataURL('image/jpeg', 0.9).split(',')[1];
       } catch (e) { throw Object.assign(new Error('Image Google non analysable (CORS).'), { soft: true }); }
-      const models = [...GEMINI_MODELS, ...GEMINI_FAST_MODELS];
-      let last;
-      for (const m of models) {
+      // modèles légers d'abord : quota gratuit plus large, et la reconnaissance vient déjà d'utiliser le modèle complet
+      const models = [...GEMINI_FAST_MODELS, ...GEMINI_MODELS];
+      let last, waited = false;
+      for (let i = 0; i < models.length; i++) {
+        const m = models[i];
         try {
           const data = await googleJson(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(state.geminiKey || state.key)}`, {
             contents: [{ parts: [{ text: JURY.PROMPT }, { inline_data: { mime_type: 'image/jpeg', data: content } }] }],
@@ -90,7 +92,14 @@ if (typeof document !== 'undefined') {
         } catch (e) {
           last = e;
           if (e.setup) { juryOff = true; break; }
-          if (e.status === 429) break; // quota : inutile d'essayer les autres modèles tout de suite
+          // quota par minute dépassé partout : on attend le délai indiqué par Google (40 s max), puis un seul nouvel essai
+          if (e.status === 429 && i === models.length - 1 && !waited) {
+            waited = true;
+            const wait = Math.min(40, Math.max(5, e.retryAfter || 20));
+            if (typeof onJuryWait === 'function') onJuryWait(wait);
+            await new Promise((r) => setTimeout(r, wait * 1000));
+            i = -1;
+          }
         }
       }
       throw last || new Error('Jury indisponible');
@@ -107,6 +116,10 @@ if (typeof document !== 'undefined') {
     const m = PROGRESS.matchCar(c);
     return m && m.car ? m.car.rarity : null;
   }
+  // Affiche le compte à rebours pendant l'attente imposée par le quota
+  function onJuryWait(sec) {
+    document.querySelectorAll('.jury-wait').forEach((p) => { p.textContent = `🤖 Quota Gemini atteint : nouvel essai dans ${sec} s…`; });
+  }
   const juryAvailable = () => !state.demo && !juryOff && geminiState !== 'off' && !!(state.geminiKey || state.key);
 
   // Bloc « Jury IA » sous une photo des résultats
@@ -116,16 +129,26 @@ if (typeof document !== 'undefined') {
       box.innerHTML = `<p class="muted small">🤖 Jury IA indisponible${state.demo ? ' en mode démo' : ' : ajoute une clé Gemini sur l\'accueil'}.</p>`;
       return box;
     }
-    box.innerHTML = '<p class="muted small jury-wait">🤖 Le jury IA examine ta photo…</p>';
     const waitCar = async () => { // la rareté CarDex arrive avec l'identification
       for (let i = 0; i < 50 && shot.car && shot.car.status === 'pending'; i++) await new Promise((r) => setTimeout(r, 500));
     };
-    waitCar().then(() => juryScore(shot, canvas)).then((r) => {
-      const rec = typeof progressOnJury === 'function' ? progressOnJury(shot, r) : null;
-      box.innerHTML = juryHtml(r, rec);
-    }, (e) => {
-      box.innerHTML = `<p class="muted small">🤖 Jury IA indisponible (${esc(e.status === 429 ? 'quota Gemini atteint, réessaie plus tard' : String(e.message || e).slice(0, 90))}).</p>`;
-    });
+    const run = () => {
+      box.innerHTML = '<p class="muted small jury-wait">🤖 Le jury IA examine ta photo…</p>';
+      waitCar().then(() => juryScore(shot, canvas)).then((r) => {
+        const rec = typeof progressOnJury === 'function' ? progressOnJury(shot, r) : null;
+        box.innerHTML = juryHtml(r, rec);
+      }, (e) => {
+        const quota = e.status === 429;
+        box.innerHTML = `<p class="muted small">🤖 Jury IA indisponible (${esc(quota ? 'quota Gemini gratuit atteint pour le moment' : String(e.message || e).slice(0, 90))}).</p>`;
+        if (juryOff) return;
+        const b = el('button', 'btn small jury-retry', 'Réessayer');
+        b.type = 'button';
+        b.addEventListener('click', run);
+        box.appendChild(b);
+        if (quota) box.appendChild(el('p', 'muted small', 'La clé gratuite limite le nombre de requêtes par minute (et par jour). Attends une minute avant de réessayer.'));
+      });
+    };
+    run();
     return box;
   }
   function juryHtml(r, rec) {

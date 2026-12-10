@@ -1131,6 +1131,9 @@ async function googleJson(url, body, timeoutMs = 18000) {
     const msg = (data.error && data.error.message) || res.statusText;
     const e = new Error(msg);
     e.status = res.status;
+    // quota (429) : Google indique souvent le délai avant de pouvoir réessayer
+    const retry = ((data.error && data.error.details) || []).map((d) => d.retryDelay).find(Boolean) || (msg.match(/retry in ([\d.]+)\s*s/i) || [])[1];
+    if (retry) e.retryAfter = Math.ceil(parseFloat(retry));
     e.setup = res.status === 403 || /not been used|disabled|not authorized|blocked|API key|SERVICE_DISABLED/i.test(msg);
     throw e;
   }
