@@ -110,7 +110,9 @@
       others: {},        // voitures reconnues hors catalogue
       favorites: [],
       cities: {},        // destinations où une partie a été terminée
-      stats: { games: 0, kept: 0, duels: 0, duelWins: 0 },
+      stats: { games: 0, kept: 0, duels: 0, duelWins: 0, shots: 0, worldGames: 0, nightGames: 0, duelStreak: 0, bestStreak: 0 },
+      opponents: {},     // pseudo de l'adversaire → nombre de duels
+      trophies: {},      // id du trophée → date de déblocage
       rewarded: [],      // clés déjà récompensées (photos, parties, duels) : pas de double XP après F5
     };
   }
@@ -119,7 +121,7 @@
     if (!p || typeof p !== 'object') return newProfile();
     const base = newProfile(p.created || Date.now());
     const out = { ...base, ...p };
-    for (const k of ['discoveries', 'others', 'cities']) if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
+    for (const k of ['discoveries', 'others', 'cities', 'opponents', 'trophies']) if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
     for (const k of ['favorites', 'rewarded']) if (!Array.isArray(out[k])) out[k] = [];
     out.stats = { ...base.stats, ...(p.stats || {}) };
     out.xp = Math.max(0, Math.round(+out.xp || 0));
@@ -194,11 +196,13 @@
   }
 
   // Fin de partie : XP de participation (une fois par partie) + nouvelle destination
-  function rewardGame(p, gameKey, { cityKey, cityName, cityPlace, t = Date.now() } = {}) {
+  function rewardGame(p, gameKey, { cityKey, cityName, cityPlace, world = false, t = Date.now() } = {}) {
     const key = `game:${gameKey}`;
     if (wasRewarded(p, key)) return null;
     markRewarded(p, key);
     p.stats.games++;
+    if (world) p.stats.worldGames++;
+    if (new Date(t).getHours() < 5) p.stats.nightGames++;
     let xp = CONFIG.xp.gameDone, newCity = false;
     if (cityKey) {
       const c = p.cities[cityKey];
@@ -207,12 +211,16 @@
     }
     return { xp, newCity, ...addXp(p, xp) };
   }
-  function rewardDuel(p, duelKey, won) {
+  function rewardDuel(p, duelKey, won, opponent) {
     const key = `duel:${duelKey}`;
     if (wasRewarded(p, key)) return null;
     markRewarded(p, key);
     p.stats.duels++;
     if (won) p.stats.duelWins++;
+    p.stats.duelStreak = won ? p.stats.duelStreak + 1 : 0;
+    p.stats.bestStreak = Math.max(p.stats.bestStreak, p.stats.duelStreak);
+    const opp = String(opponent || '').trim().toLowerCase().slice(0, 16);
+    if (opp) p.opponents[opp] = (p.opponents[opp] || 0) + 1;
     const xp = CONFIG.xp.duelPlayed + (won ? CONFIG.xp.duelWin : 0);
     return { xp, ...addXp(p, xp) };
   }
@@ -222,6 +230,61 @@
     const cars = CARDEX.CARS.filter(filter);
     const found = cars.filter((c) => p.discoveries[c.id]).length;
     return { found, total: cars.length, pct: cars.length ? found / cars.length : 0 };
+  }
+
+  // ---------- Trophées ----------
+  // value(p) donne la progression actuelle, goal l'objectif. Seulement des données réellement suivies par le jeu.
+  const TIER = { bronze: { name: 'Bronze', color: '#cd7f32', xp: 25 }, argent: { name: 'Argent', color: '#c9d1d9', xp: 50 }, or: { name: 'Or', color: '#ffc21a', xp: 100 }, platine: { name: 'Platine', color: '#9fe8ff', xp: 250 } };
+  const found = (p, f = () => true) => (CARDEX ? CARDEX.CARS.filter((c) => p.discoveries[c.id] && f(c)).length : 0);
+  const inCity = (p, name) => Object.values(p.discoveries).filter((d) => (d.sightings || []).some((x) => x.city === name)).length;
+  const maxValue = (p) => Math.max(0, ...Object.values(p.discoveries).map((d) => d.bestValue || 0), ...Object.values(p.others).map((o) => o.value || 0));
+  const TROPHIES = [
+    // Photographie
+    { id: 'first-flash', cat: 'Photographie', name: 'Premier flash', desc: 'Prendre ton premier cliché.', tier: 'bronze', goal: 1, value: (p) => p.stats.shots },
+    { id: 'shots-100', cat: 'Photographie', name: 'Mitrailleur', desc: 'Prendre 100 clichés.', tier: 'argent', goal: 100, value: (p) => p.stats.shots },
+    { id: 'paparazzi', cat: 'Photographie', name: 'Paparazzi', desc: 'Prendre 1 000 clichés.', tier: 'or', goal: 1000, value: (p) => p.stats.shots },
+    // Collection
+    { id: 'first-find', cat: 'Collection', name: 'Première découverte', desc: 'Débloquer ton premier modèle du CarDex.', tier: 'bronze', goal: 1, value: (p) => found(p) },
+    { id: 'finds-10', cat: 'Collection', name: 'Jeune collectionneur', desc: 'Découvrir 10 modèles.', tier: 'bronze', goal: 10, value: (p) => found(p) },
+    { id: 'finds-50', cat: 'Collection', name: 'Collectionneur', desc: 'Découvrir 50 modèles.', tier: 'argent', goal: 50, value: (p) => found(p) },
+    { id: 'finds-150', cat: 'Collection', name: 'Musée automobile', desc: 'Découvrir 150 modèles.', tier: 'platine', goal: 150, value: (p) => found(p) },
+    { id: 'legend', cat: 'Collection', name: 'Pièce de légende', desc: 'Découvrir une voiture légendaire.', tier: 'argent', goal: 1, value: (p) => found(p, (c) => c.rarity === 'L') },
+    { id: 'graal', cat: 'Collection', name: 'Le Saint Graal', desc: 'Découvrir une voiture mythique.', tier: 'or', goal: 1, value: (p) => found(p, (c) => c.rarity === 'M') },
+    { id: 'hyper-10', cat: 'Collection', name: 'Hypercar Hunter', desc: 'Découvrir 10 hypercars différentes.', tier: 'or', goal: 10, value: (p) => found(p, (c) => c.cat === 'hyper') },
+    { id: 'ferrari-10', cat: 'Collection', name: 'Ferrari Addict', desc: 'Découvrir 10 Ferrari différentes.', tier: 'argent', goal: 10, value: (p) => found(p, (c) => c.brand === 'ferrari') },
+    { id: 'jdm-5', cat: 'Collection', name: 'JDM Spirit', desc: 'Découvrir 5 japonaises différentes.', tier: 'bronze', goal: 5, value: (p) => found(p, (c) => c.country === 'jp') },
+    { id: 'muscle-5', cat: 'Collection', name: 'American Muscle', desc: 'Découvrir 5 américaines différentes.', tier: 'bronze', goal: 5, value: (p) => found(p, (c) => c.country === 'us') },
+    // Exploration
+    { id: 'cities-5', cat: 'Exploration', name: 'Touriste', desc: 'Terminer une partie dans 5 destinations.', tier: 'bronze', goal: 5, value: (p) => Object.keys(p.cities).length },
+    { id: 'cities-20', cat: 'Exploration', name: 'Explorateur', desc: 'Terminer une partie dans 20 destinations.', tier: 'argent', goal: 20, value: (p) => Object.keys(p.cities).length },
+    { id: 'cities-50', cat: 'Exploration', name: 'Globe-trotter', desc: 'Terminer une partie dans 50 destinations.', tier: 'or', goal: 50, value: (p) => Object.keys(p.cities).length },
+    { id: 'world-1', cat: 'Exploration', name: 'Aventurier', desc: 'Terminer une partie Open World.', tier: 'bronze', goal: 1, value: (p) => p.stats.worldGames },
+    { id: 'monaco-10', cat: 'Exploration', name: 'Monaco Lover', desc: 'Découvrir 10 modèles différents à Monaco.', tier: 'or', goal: 10, value: (p) => inCity(p, 'Monaco') },
+    // Multijoueur
+    { id: 'duel-1', cat: 'Multijoueur', name: 'Premier duel', desc: 'Terminer un duel.', tier: 'bronze', goal: 1, value: (p) => p.stats.duels },
+    { id: 'duel-win', cat: 'Multijoueur', name: 'Champion', desc: 'Remporter ton premier duel.', tier: 'bronze', goal: 1, value: (p) => p.stats.duelWins },
+    { id: 'duel-wins-10', cat: 'Multijoueur', name: 'Duelliste', desc: 'Remporter 10 duels.', tier: 'argent', goal: 10, value: (p) => p.stats.duelWins },
+    { id: 'invincible', cat: 'Multijoueur', name: 'Invincible', desc: 'Gagner 10 duels d\'affilée.', tier: 'platine', goal: 10, value: (p) => p.stats.bestStreak },
+    { id: 'rival', cat: 'Multijoueur', name: 'Rivalité', desc: 'Jouer 10 duels contre le même adversaire.', tier: 'argent', goal: 10, value: (p) => Math.max(0, ...Object.values(p.opponents)) },
+    // Secrets (objectif caché tant qu'ils ne sont pas débloqués)
+    { id: 'night', cat: 'Secret', name: 'Oiseau de nuit', desc: 'Terminer une partie entre minuit et 5 h.', tier: 'bronze', secret: true, goal: 1, value: (p) => p.stats.nightGames },
+    { id: 'millionaire', cat: 'Secret', name: 'Le club des millionnaires', desc: 'Garder une voiture estimée à plus d\'un million d\'euros.', tier: 'argent', secret: true, goal: 1, value: (p) => (maxValue(p) >= 1e6 ? 1 : 0) },
+  ];
+  // Débloque les trophées atteints ; renvoie la liste des nouveaux (avec leur XP)
+  function checkTrophies(p, t = Date.now()) {
+    const out = [];
+    for (const tr of TROPHIES) {
+      if (p.trophies[tr.id]) continue;
+      if (tr.value(p) >= tr.goal) {
+        p.trophies[tr.id] = t;
+        const xp = TIER[tr.tier].xp;
+        out.push({ type: 'trophy', trophy: tr, xp, ...addXp(p, xp) });
+      }
+    }
+    return out;
+  }
+  function trophyState(p) {
+    return TROPHIES.map((tr) => ({ ...tr, unlocked: p.trophies[tr.id] || 0, current: Math.min(tr.goal, tr.value(p)) }));
   }
 
   // ---------- Export / import ----------
@@ -237,7 +300,7 @@
     return migrate(p);
   }
 
-  const api = { CONFIG, levelFor, titleFor, levelInfo, matchCar, parseYears, newProfile, migrate, registerShot, rewardGame, rewardDuel, progress, exportProfile, importProfile, meters };
+  const api = { CONFIG, levelFor, titleFor, levelInfo, matchCar, parseYears, newProfile, migrate, registerShot, rewardGame, rewardDuel, progress, TIER, TROPHIES, checkTrophies, trophyState, exportProfile, importProfile, meters };
   root.PROGRESS = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

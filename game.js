@@ -957,6 +957,7 @@ function shoot() {
   shot.place = state.spot.place;
   shot.by = state.name;
   state.shots.push(shot);
+  progressOnShot();
   renderFilm();
   renderStrip();
   sendStatus();
@@ -3192,7 +3193,7 @@ async function showVerdict() {
   const winner = (x, y) => (x === y ? null : x > y ? ch.a.name : ch.b.name);
   if (last) {
     const w = winner(cumA, cumB);
-    if (live) progressAfterDuel(live.code, w === state.name);
+    if (live) progressAfterDuel(live.code, w === state.name, ch.a.name === state.name ? ch.b.name : ch.a.name);
     $('#verdict-title').textContent = w ? `${w} remporte le duel !` : 'Égalité parfaite !';
   } else {
     const w = winner(totalA, totalB);
