@@ -1237,3 +1237,4 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 select { color-scheme: dark; }
 select option, select optgroup { background-color: #15171c; color: #f2f3f5; }
 select optgroup { color: #9aa0ab; font-style: normal; }
+.jury-retry { margin-top: 8px; }
