@@ -692,7 +692,7 @@ async function googleJson(url, body) {
     referrerPolicy: 'no-referrer-when-downgrade',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout ? AbortSignal.timeout(25000) : undefined,
+    signal: AbortSignal.timeout ? AbortSignal.timeout(18000) : undefined,
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || data.error) {
@@ -733,7 +733,8 @@ async function identifyWithGemini(content) {
       return geminiLabel(JSON.parse(txt.replace(/^```(json)?|```$/g, '').trim()));
     } catch (e) {
       lastErr = e;
-      if (e.setup) break; // API non activée : inutile d'essayer l'autre modèle
+      if (e.name === 'TimeoutError') e.message = 'pas de réponse en 18 s';
+      if (e.setup || e.name === 'TimeoutError') break; // API non activée : inutile d'essayer l'autre modèle
     }
   }
   throw lastErr;
@@ -753,8 +754,17 @@ async function identifyCar(shot) {
   if (state.demo || !state.key || shot.car) return;
   shot.car = { status: 'pending' };
   refreshCarTags(shot);
+  const t0 = performance.now();
+  // Filet de sécurité : jamais plus de 45 s sur « Identification… »
+  const guard = setTimeout(() => {
+    if (shot.car && shot.car.status === 'pending') {
+      shot.car = { status: 'error' };
+      refreshCarTags(shot);
+      if (state.previewId === shot.id) armPreviewTimer(shot, 6000);
+    }
+  }, 45000);
   try {
-    const content = await shotJpeg(shot);
+    const content = await shotJpeg(shot, 800);
     let found = null;
     if (geminiState !== 'off') {
       try {
@@ -787,6 +797,8 @@ async function identifyCar(shot) {
       toast('Pour reconnaître les voitures, active « Cloud Vision API » dans ton projet Google et autorise-la sur ta clé.', 6000);
     }
   }
+  clearTimeout(guard);
+  console.info(`Reconnaissance ${shot.id} : ${shot.car.status}${shot.car.src ? ' via ' + shot.car.src : ''} en ${Math.round(performance.now() - t0)} ms`, shot.car);
   refreshCarTags(shot);
   if (state.previewId === shot.id) armPreviewTimer(shot, 6000);
 }
