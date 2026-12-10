@@ -664,3 +664,7 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .shot-preview.big .pv-img img { object-fit: contain; }
 .shot-preview.big .car-tag { font-size: 1.1rem; }
 .shot-preview.big .pv-bar { padding: 12px 16px; }
+
+/* Réglage du bruit de l'obturateur */
+.sound-toggle { margin: 4px 0 14px; color: var(--muted); }
+.pause-sound { justify-content: center; margin: 14px 0 0; }
