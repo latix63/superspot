@@ -641,3 +641,6 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .timed-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .timed-opt { font-family: var(--display); font-weight: 800; font-size: 1.6rem; padding: 14px 0; border: 1px solid rgba(225, 6, 0, .6); background: rgba(225, 6, 0, .08); }
 .timed-opt:hover { background: #e10600; color: #fff; }
+/* Pause : « Quitter la partie » = même bouton que « Reprendre », en version fond foncé et texte rouge */
+.pause-box .btn.primary.quit-btn { background: rgba(225, 6, 0, .06); border: 1px solid rgba(225, 6, 0, .75); color: #ff3b33; box-shadow: none; }
+.pause-box .btn.primary.quit-btn:hover { background: rgba(225, 6, 0, .16); color: #fff; }
