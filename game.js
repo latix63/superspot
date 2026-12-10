@@ -1165,6 +1165,8 @@ function geminiLabel(j) {
     confidence: Number(j.confidence) || 0,
     alts: (Array.isArray(j.candidats) ? j.candidats : []).map(String).filter((x) => !norm(x).includes(norm(model))).slice(0, 2),
     value: parseEuro(j.cote_eur),
+    // champs bruts pour le CarDex (normalisés par progress.js)
+    brand, model, years,
   };
 }
 
@@ -1276,6 +1278,7 @@ async function identifyCar(shot) {
   console.info(`Reconnaissance ${shot.id} : ${shot.car.status}${shot.car.src ? ' via ' + shot.car.src : ''} en ${Math.round(performance.now() - t0)} ms`, shot.car);
   refreshCarTags(shot);
   if (state.previewId === shot.id) armPreviewTimer(shot, 6000);
+  if (shot.kept) registerKept(shot); // photo déjà gardée : le CarDex attendait la fin de l'identification
 }
 
 // Étiquette grise, texte blanc, posée sur la photo
@@ -2033,6 +2036,7 @@ async function goToResults(shots) {
   clearSolo();
   state.mine = shots;
   show('screen-results');
+  progressAfterGame(shots);
   const box = $('#results');
   box.innerHTML = '';
   const total = shots.reduce((t, s) => t + shotValue(s), 0);
@@ -2944,6 +2948,7 @@ function forceFinish() {
 
 async function submitMine(shots) {
   const live = state.live;
+  progressAfterGame(shots, `${live.code}:${live.round}`);
   if (live.rule === 'price' && shots.some((s) => s.car && s.car.status === 'pending')) {
     // règle « voitures les plus chères » : on attend la cote de chaque voiture (25 s au plus)
     showWait('Estimation de la cote…');
@@ -3187,6 +3192,7 @@ async function showVerdict() {
   const winner = (x, y) => (x === y ? null : x > y ? ch.a.name : ch.b.name);
   if (last) {
     const w = winner(cumA, cumB);
+    if (live) progressAfterDuel(live.code, w === state.name);
     $('#verdict-title').textContent = w ? `${w} remporte le duel !` : 'Égalité parfaite !';
   } else {
     const w = winner(totalA, totalB);
@@ -3381,7 +3387,7 @@ function onEscape() {
   const travelOpen = !$('#travel-menu').hidden;
   if (previewBig()) { setPreviewBig(false); return; }
   const busy = anyModalOpen() || travelOpen || state.aiming || state.previewId;
-  closeModal('#modal-travel'); closeModal('#modal-timed'); closeTravelMenu(); setAiming(false); hidePreview();
+  closeModal('#modal-travel'); closeModal('#modal-timed'); closeModal('#modal-car'); closeTravelMenu(); setAiming(false); hidePreview();
   if (busy || !PAUSE_SCREENS.includes(document.body.dataset.screen)) return;
   openPause();
 }
@@ -3513,6 +3519,7 @@ function bind() {
 
 initHome();
 bind();
+
 
 // F5 en pleine partie : on reprend la partie solo, ou on revient dans le duel en cours
 (function autoResume() {

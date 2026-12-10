@@ -1,0 +1,97 @@
+// Tests de la progression : node tests/progress.test.js
+const assert = require('assert');
+require('../cars.js');
+const P = require('../progress.js');
+let n = 0;
+const t = (name, fn) => { fn(); n++; console.log('ok -', name); };
+const m = (brand, model, generation, years) => { const r = P.matchCar({ brand, model, generation, years }); return r && r.car ? r.car.id : r && r.brand ? 'brand:' + r.brand : null; };
+
+t('alias et normalisation', () => {
+  assert.strictEqual(m('Porsche', '911 GT3 RS'), 'porsche-911-gt3-rs');
+  assert.strictEqual(m('Porsche', 'GT3RS'), 'porsche-911-gt3-rs');
+  assert.strictEqual(m('Porsche', 'GT3 RS', '992'), 'porsche-911-gt3-rs');
+  assert.strictEqual(m('Porsche', '911 Carrera 4S', '992'), 'porsche-911');
+  assert.strictEqual(m('Porsche', '911 Carrera', '964'), 'porsche-911-classic');
+  assert.strictEqual(m('Mercedes-AMG', 'GT R'), 'mercedes-amg-gt');
+  assert.strictEqual(m('Mercedes-Benz', 'CLS 63 AMG'), 'brand:mercedes');
+  assert.strictEqual(m('Lamborghini', 'Huracán EVO'), 'lamborghini-huracan');
+  assert.strictEqual(m('Nissan', 'Skyline GT-R', 'R34'), 'nissan-skyline-gtr');
+  assert.strictEqual(m('Nissan', 'GT-R', 'R35'), 'nissan-gtr-r35');
+  assert.strictEqual(m('Toyota', 'Supra', 'A80'), 'toyota-supra-mk4');
+  assert.strictEqual(m('Toyota', 'GR Supra', 'A90'), 'toyota-gr-supra');
+  assert.strictEqual(m('Mazda', 'MX-5', 'ND'), 'mazda-mx5');
+  assert.strictEqual(m('Volkswagen', 'T-Roc'), 'brand:volkswagen');
+  assert.strictEqual(m('Inconnue', 'Truc'), null);
+});
+t('pas de version rare par défaut', () => {
+  assert.strictEqual(m('Ferrari', '458'), 'ferrari-458-italia');
+  assert.strictEqual(m('Ferrari', '458 Spider'), 'ferrari-458-spider');
+  assert.strictEqual(m('Ferrari', '458 Speciale'), 'ferrari-458-speciale');
+  assert.strictEqual(m('Ferrari', '458 Speciale Aperta'), 'ferrari-458-speciale-aperta');
+  assert.strictEqual(m('Ferrari', 'LaFerrari'), 'ferrari-laferrari');
+});
+t('les années départagent', () => {
+  assert.strictEqual(m('Honda', 'NSX', '', '2016-2022'), 'honda-nsx-nc1');
+  assert.strictEqual(m('Honda', 'NSX', '', '1990-2005'), 'honda-nsx-na1');
+  assert.strictEqual(m('Honda', 'NSX'), 'brand:honda'); // ambigu sans années : pas de découverte rare inventée
+  assert.strictEqual(m('Ford', 'GT', '', '2017-2022'), 'ford-gt-2017');
+});
+t('niveaux et titres', () => {
+  assert.strictEqual(P.levelFor(0), 1);
+  assert.strictEqual(P.levelFor(P.CONFIG.levelXp(5)), 5);
+  assert.strictEqual(P.levelFor(P.CONFIG.levelXp(5) - 1), 4);
+  assert.strictEqual(P.titleFor(1), 'Spotter débutant');
+  assert.strictEqual(P.titleFor(12), 'Photographe amateur');
+  assert.strictEqual(P.levelFor(1e9), 100);
+  for (let L = 2; L <= 100; L++) assert.ok(P.CONFIG.levelXp(L) > P.CONFIG.levelXp(L - 1));
+});
+const shot = (id, model, extra = {}) => ({ id, car: { brand: 'Ferrari', model, confidence: 0.9, value: 150000, label: 'Ferrari ' + model }, pano: 'P' + id, ll: [43.7 + Math.random() * 0.01, 7.4], city: 'Monaco', ...extra });
+t('découverte, doublons et anti-F5', () => {
+  const p = P.newProfile();
+  const a = P.registerShot(p, shot(1, '458'));
+  assert.strictEqual(a.type, 'new'); assert.strictEqual(a.xp, 75); assert.strictEqual(p.xp, 75);
+  assert.strictEqual(P.registerShot(p, shot(1, '458')).type, 'skip'); // même photo (F5)
+  assert.strictEqual(p.xp, 75);
+  const same = shot(2, '458', { pano: 'P1', ll: p.discoveries['ferrari-458-italia'].first.ll });
+  assert.strictEqual(P.registerShot(p, same).type, 'dup'); // même voiture, autre angle
+  const other = P.registerShot(p, shot(3, '458', { ll: [48.85, 2.35] }));
+  assert.strictEqual(other.type, 'repeat'); assert.strictEqual(other.xp, 2);
+  assert.strictEqual(p.discoveries['ferrari-458-italia'].count, 2);
+  assert.strictEqual(P.registerShot(p, shot(4, 'F40', { car: { brand: 'Ferrari', model: 'F40', confidence: 0.3 } })).type, 'uncertain');
+  assert.ok(!p.discoveries['ferrari-f40']);
+  const o = P.registerShot(p, { id: 5, car: { brand: 'Volkswagen', model: 'T-Roc', confidence: 0.8, label: 'Volkswagen T-Roc' }, pano: 'X' });
+  assert.strictEqual(o.type, 'other'); assert.strictEqual(o.xp, 5);
+});
+t('récompenses de partie et duel une seule fois', () => {
+  const p = P.newProfile();
+  const g = P.rewardGame(p, 'abc', { cityKey: 'monaco', cityName: 'Monaco' });
+  assert.strictEqual(g.xp, 35); assert.ok(g.newCity);
+  assert.strictEqual(P.rewardGame(p, 'abc', { cityKey: 'monaco' }), null);
+  assert.strictEqual(P.rewardGame(p, 'def', { cityKey: 'monaco' }).xp, 20);
+  assert.strictEqual(P.rewardDuel(p, 'X1', true).xp, 65);
+  assert.strictEqual(P.rewardDuel(p, 'X1', true), null);
+  assert.strictEqual(p.stats.duelWins, 1);
+});
+t('migration, export et import', () => {
+  const old = { xp: 120, discoveries: { 'ferrari-f40': { count: 1 } } };
+  const p = P.migrate(old);
+  assert.strictEqual(p.v, 1); assert.deepStrictEqual(p.favorites, []); assert.strictEqual(p.xp, 120);
+  assert.ok(p.discoveries['ferrari-f40']);
+  const back = P.importProfile(P.exportProfile(p));
+  assert.strictEqual(back.xp, 120);
+  assert.throws(() => P.importProfile('{"a":1}'));
+  assert.throws(() => P.importProfile('pas du json'));
+  assert.strictEqual(P.migrate(null).xp, 0);
+});
+t('catalogue cohérent', () => {
+  const C = require('../cars.js');
+  const ids = new Set();
+  for (const c of C.CARS) {
+    assert.ok(!ids.has(c.id), 'id en double ' + c.id); ids.add(c.id);
+    assert.ok(C.BRANDS[c.brand], 'marque ' + c.brand);
+    assert.ok(C.CATEGORIES[c.cat], 'catégorie ' + c.cat);
+    assert.ok(P.CONFIG.rarity[c.rarity], 'rareté ' + c.rarity);
+  }
+  console.log('   ', C.CARS.length, 'modèles,', Object.keys(C.BRANDS).length, 'marques');
+});
+console.log(`${n} groupes de tests OK`);

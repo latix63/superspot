@@ -1,0 +1,85 @@
+# Suivi du développement de Superspot
+
+Fichier de reprise pour une nouvelle session. Il est mis à jour à chaque étape.
+Statuts : **À faire** · **En cours** · **Implémentée** · **Testée** · **Bloquée** · **Backend** (nécessite un serveur) · **CGU** (conditions Google à vérifier).
+
+## 1. Audit (2026-12-10)
+
+**Architecture** : site statique sans build ni dépendance npm, servi par GitHub Pages.
+
+| Fichier | Rôle |
+|---|---|
+| `index.html` | Tous les écrans (accueil, jeu, sélection, retouche, résultats, duel, CarDex) et les fenêtres. Charge les scripts avec `?v=N` (cache Pages 10 min). |
+| `data.js` | 56 destinations (`SPOTS`), données de démo. |
+| `game.js` | Moteur du jeu (~3 500 lignes) : Street View, viseur, pellicule, retouche, reconnaissance IA, Open World, duel PeerJS. |
+| `cars.js` | **Nouveau** : catalogue du CarDex (données seules). |
+| `progress.js` | **Nouveau** : règles de progression sans DOM (raretés, XP, niveaux, doublons, sauvegarde). Testé avec Node. |
+| `cardex-ui.js` | **Nouveau** : écran CarDex, bandeau profil, animations de découverte. |
+| `style.css` | Styles, DA tuning néon. |
+| `tests/progress.test.js` | **Nouveau** : tests unitaires (`node tests/progress.test.js`). |
+
+**Services externes** (appelés depuis le navigateur avec les clés du joueur, jamais stockées dans le dépôt) :
+Maps JavaScript API (Street View, Geocoder, Places Autocomplete New), Street View Static API (photos HD),
+Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cloud Vision en secours, Photon/OSM pour les suggestions de secours, flagcdn pour les drapeaux.
+
+**Multijoueur** : PeerJS (WebRTC) avec repli sur le relais ntfy.sh ; l'hôte fait autorité (départ, manches). Reprise après F5 via `localStorage superspot.duel`.
+
+**Sauvegardes locales** (`localStorage`) : `superspot.solo` (partie en cours), `superspot.duel`, `superspot.lastWorld`, `superspot.shutterSound`, clés API, et désormais `superspot.profile` (profil versionné, `v: 1`).
+
+**Points de vigilance relevés**
+- `game.js` est très long : les nouvelles fonctions vont dans des fichiers séparés.
+- Aucune vérification « serveur » : toute statistique locale est modifiable par son propriétaire. Elles ne doivent pas servir à des classements publics (Phase 4, **Backend**).
+- Pas encore vérifié sur vrai téléphone : correctif « voiture délavée » (PR 39), focale réelle (PR 31), duel Open World (PR 44).
+- Quotas : la clé Gemini gratuite a des limites par minute et par jour ; Places, Geocoding et Static sont facturés au-delà du crédit mensuel Google.
+
+## 2. Contraintes réglementaires (à vérifier avant les fonctions concernées)
+
+- Les conditions Google Maps Platform (version EEE pour la France : <https://cloud.google.com/terms/maps-platform/eea/maps-service-terms>) encadrent la mise en cache et la conservation du contenu Street View. **Le CarDex ne conserve aucune image** : seulement des métadonnées (modèle, date, ville, identifiant de panorama, coordonnées) et un lien vers Google Maps. Statut : **CGU**, à confirmer pour la conservation des identifiants de panorama et des coordonnées.
+- L'envoi des photos Street View à Gemini et Cloud Vision pour analyse existait déjà avant la V2. Statut : **CGU**, à vérifier.
+- Les fiches techniques (puissance, couple, etc.) restent vides tant qu'une source vérifiée n'est pas choisie. Aucune donnée inventée.
+- Silhouettes : dessin vectoriel maison, pas d'images sous droits.
+
+## 3. État des fonctionnalités
+
+### Existantes (à préserver)
+| Fonction | Statut |
+|---|---|
+| Solo, contre la montre, Open World, duel en direct (notes / plus chères), reprise F5 | Testée (régression `full.js`) |
+| Open World dans le duel | Testée en simulation, pas en vrai duel |
+| Reconnaissance Gemini + Vision, cote | Testée par l'utilisateur |
+
+### Phase 1 : V2.0 Collection
+| Fonction | Statut | Notes |
+|---|---|---|
+| Catalogue (187 modèles, 39 marques, 13 catégories) | Implémentée, testée | `cars.js`. À enrichir vers plusieurs centaines. |
+| Normalisation et alias | Implémentée, testée | Le plus long alias gagne ; un code de génération exact (964, R34…) est prioritaire ; années incompatibles écartées ; égalité = pas de découverte (jamais une version rare par défaut). |
+| Raretés (6 niveaux) | Implémentée, testée | Réglages dans `PROGRESS.CONFIG.rarity`. Ajustement communautaire : **Backend**. |
+| XP, niveaux 1 à 100, titres | Implémentée, testée | Courbe `40 × (L−1)^1.6`. |
+| Profil sauvegardé, versionné, migration | Implémentée, testée | `superspot.profile`. Copie de secours en cas de fichier illisible. |
+| Export / import de la sauvegarde | Implémentée, testée (unitaire) | Boutons en bas du CarDex. |
+| Doublons | Implémentée, testée | Même panorama ou moins de 30 m = même voiture. Photo déjà récompensée = ignorée (anti-F5). |
+| Anti-abus | Implémentée, testée | Rien en mode démo ; identification incertaine (< 0,5) ou Cloud Vision seul = pas de découverte ; récompenses de partie et de duel une seule fois. |
+| Écran CarDex (grille, filtres, tri, recherche, favoris, fiche, progression par rareté / marque / pays / catégorie) | Implémentée, testée (390 px et 1400 px) | |
+| Animation de découverte par rareté | Implémentée | Rayons et particules pour Légendaire et Mythique ; touche pour passer ; `prefers-reduced-motion` respecté. Son : **À faire**. |
+| Voitures hors catalogue | Implémentée | Liste « Autres voitures repérées », 5 XP la première fois. |
+| Trophées | À faire | Prochaine étape. |
+| Statistiques détaillées | En cours | Parties, destinations, duels ; à étendre. |
+| Correction manuelle d'une identification | À faire | Sans récompense compétitive. |
+
+### Phases suivantes
+| Phase | Fonctions | Statut |
+|---|---|---|
+| 2 · Gameplay | Jury IA (note /100), Car Bingo, Wanted, Rarity Battle, Marathon, Expert automobile, combos, viseur (grille, niveau) | À faire |
+| 3 · Fidélisation | Missions quotidiennes et hebdo, défi du jour (local), collections thématiques, contrats, garage permanent, carte personnelle, Photo Mystère, Hot or Cold, exploration réaliste | À faire |
+| 4 · Communauté | Comptes, cloud, amis, classements, duels asynchrones, rang, radar communautaire | Backend (Supabase ou Firebase à comparer) |
+| 5 · Compétition | Battle Royale, tournois, spectateur, événements, saisons | Backend (PeerJS insuffisant pour 4 à 8 joueurs fiables) |
+| 6 · Exploration | Mode historique | Bloquée : l'API officielle n'expose pas les anciennes images ; pas de contournement. |
+
+## 4. Comment tester
+
+- Unitaires : `node tests/progress.test.js`.
+- Bout en bout : serveur local (`python3 -m http.server`) + scripts Playwright (non versionnés, voir l'historique des PR).
+- Mode démo : `index.html?demo` (aucune progression enregistrée).
+
+## 5. Journal
+- 2026-12-10 · V2.0 étape 1 : CarDex, raretés, XP, niveaux, profil, export/import, animations. Cache `?v=45`.

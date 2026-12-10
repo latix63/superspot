@@ -1,0 +1,243 @@
+// =====================================================================
+//  SUPERSPOT — Progression permanente : CarDex, raretés, XP, niveaux
+//  Logique pure (sans DOM) : testable avec Node (tests/progress.test.js).
+//  Tous les réglages d'équilibrage sont dans CONFIG.
+// =====================================================================
+(function (root) {
+  const CARDEX = root.CARDEX || (typeof require !== 'undefined' ? require('./cars.js') : null);
+
+  const CONFIG = {
+    version: 1,
+    rarity: {
+      C: { name: 'Commune', color: '#9aa0a6', xp: 10, order: 0 },
+      U: { name: 'Peu commune', color: '#3ecf6e', xp: 25, order: 1 },
+      R: { name: 'Rare', color: '#2f8cff', xp: 75, order: 2 },
+      E: { name: 'Épique', color: '#a64dff', xp: 150, order: 3 },
+      L: { name: 'Légendaire', color: '#ffc21a', xp: 500, order: 4 },
+      M: { name: 'Mythique', color: '#ff2a3d', xp: 1500, order: 5 },
+    },
+    xp: {
+      gameDone: 20,        // partie terminée (résultats atteints), une fois par partie
+      newCity: 15,         // première partie terminée dans une destination
+      duelPlayed: 15,      // duel terminé (3 manches)
+      duelWin: 50,         // duel gagné
+      repeatSighting: 2,   // modèle déjà découvert, mais nouvel exemplaire (autre rue)
+      offCatalog: 5,       // voiture reconnue hors catalogue, première fois
+    },
+    minConfidence: 0.5,    // en dessous, l'identification est jugée incertaine : pas de découverte
+    dupMeters: 30,         // même modèle à moins de 30 m d'une découverte précédente = même voiture
+    maxLevel: 100,
+    // XP totale pour atteindre le niveau L : 40 × (L−1)^1.6 (rapide au début, plus long ensuite)
+    levelXp: (L) => Math.round(40 * Math.pow(Math.max(0, L - 1), 1.6)),
+    titles: [
+      [1, 'Spotter débutant'], [5, 'Chasseur de supercars'], [10, 'Photographe amateur'],
+      [15, 'Photographe professionnel'], [25, 'Spotter expert'], [40, 'Chasseur d\'hypercars'],
+      [50, 'Légende du carspotting'], [75, 'Maître du carspotting'], [100, 'SuperSpot Legend'],
+    ],
+    caps: { rewarded: 800, history: 20, sightings: 40, others: 300 },
+  };
+
+  // ---------- Niveaux ----------
+  function levelFor(xp) {
+    let L = 1;
+    while (L < CONFIG.maxLevel && xp >= CONFIG.levelXp(L + 1)) L++;
+    return L;
+  }
+  function titleFor(level) {
+    let t = CONFIG.titles[0][1];
+    for (const [l, name] of CONFIG.titles) if (level >= l) t = name;
+    return t;
+  }
+  function levelInfo(xp) {
+    const level = levelFor(xp);
+    const from = CONFIG.levelXp(level);
+    const to = level >= CONFIG.maxLevel ? from : CONFIG.levelXp(level + 1);
+    return { level, title: titleFor(level), xp, from, to, pct: to > from ? (xp - from) / (to - from) : 1 };
+  }
+
+  // ---------- Normalisation : texte Gemini → modèle du catalogue ----------
+  const words = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+  // toutes les suites de mots consécutifs, collées : « 911 GT3 RS » → 911, gt3, rs, 911gt3, gt3rs, 911gt3rs
+  function grams(t) {
+    const w = words(t), out = new Set();
+    for (let i = 0; i < w.length; i++) for (let j = i + 1; j <= Math.min(w.length, i + 4); j++) out.add(w.slice(i, j).join(''));
+    return out;
+  }
+  function parseYears(y) {
+    const m = String(y || '').match(/(\d{4})\s*(?:[-–à]\s*(\d{4})?)?/);
+    if (!m) return null;
+    const a = +m[1];
+    const open = /[-–]\s*$/.test(String(y).trim()) || /[-–]\s*(aujourd|present|now)/i.test(String(y));
+    return [a, m[2] ? +m[2] : open ? 9999 : a];
+  }
+  function brandKey(brand) {
+    if (!CARDEX) return null;
+    const k = CARDEX.key(brand);
+    if (CARDEX.brandIndex[k]) return CARDEX.brandIndex[k];
+    // « Mercedes-AMG GmbH », « Ferrari S.p.A. » : on cherche une marque connue au début
+    const hit = Object.keys(CARDEX.brandIndex).filter((a) => a.length >= 3 && k.startsWith(a)).sort((a, b) => b.length - a.length)[0];
+    return hit ? CARDEX.brandIndex[hit] : null;
+  }
+  // Renvoie { car } (modèle du catalogue), { brand } (marque connue, modèle hors catalogue) ou null
+  function matchCar({ brand, model, generation, years }) {
+    if (!CARDEX || !model) return null;
+    const b = brandKey(brand) || brandKey(model);
+    const g = grams(`${model} ${generation || ''}`);
+    const gen = grams(generation); // un code de génération exact (964, R34, A80…) est plus précis que le nom du modèle
+    const yr = parseYears(years);
+    let best = null, bestLen = 0, tie = false;
+    for (const c of CARDEX.CARS) {
+      if (b && c.brand !== b) continue;
+      if (!b) continue; // sans marque reconnue, trop risqué
+      const cy = parseYears(c.years);
+      if (yr && cy && (yr[1] < cy[0] - 1 || yr[0] > cy[1] + 1)) continue; // années incompatibles
+      for (const k of c.keys) {
+        if (!g.has(k)) continue;
+        const score = k.length + (gen.has(k) ? 100 : 0);
+        if (score > bestLen) { best = c; bestLen = score; tie = false; }
+        else if (score === bestLen && best !== c) tie = true;
+      }
+    }
+    if (best && !tie) return { car: best };
+    return b ? { brand: b } : null;
+  }
+
+  // ---------- Profil ----------
+  function newProfile(now = Date.now()) {
+    return {
+      v: CONFIG.version, created: now, xp: 0,
+      discoveries: {},   // id du catalogue → fiche de découverte
+      others: {},        // voitures reconnues hors catalogue
+      favorites: [],
+      cities: {},        // destinations où une partie a été terminée
+      stats: { games: 0, kept: 0, duels: 0, duelWins: 0 },
+      rewarded: [],      // clés déjà récompensées (photos, parties, duels) : pas de double XP après F5
+    };
+  }
+  // Migration des anciennes sauvegardes : chaque version ajoute ce qui manque, sans rien perdre
+  function migrate(p) {
+    if (!p || typeof p !== 'object') return newProfile();
+    const base = newProfile(p.created || Date.now());
+    const out = { ...base, ...p };
+    for (const k of ['discoveries', 'others', 'cities']) if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
+    for (const k of ['favorites', 'rewarded']) if (!Array.isArray(out[k])) out[k] = [];
+    out.stats = { ...base.stats, ...(p.stats || {}) };
+    out.xp = Math.max(0, Math.round(+out.xp || 0));
+    out.v = CONFIG.version;
+    return out;
+  }
+  const wasRewarded = (p, key) => p.rewarded.includes(key);
+  function markRewarded(p, key) {
+    p.rewarded.push(key);
+    if (p.rewarded.length > CONFIG.caps.rewarded) p.rewarded.splice(0, p.rewarded.length - CONFIG.caps.rewarded);
+  }
+  function addXp(p, n) {
+    const before = levelFor(p.xp);
+    p.xp += Math.max(0, Math.round(n));
+    return { gained: n, levelUp: levelFor(p.xp) > before ? levelFor(p.xp) : 0 };
+  }
+  function meters(a, b) {
+    if (!a || !b) return Infinity;
+    const R = 6371000, r = Math.PI / 180;
+    const dLat = (b[0] - a[0]) * r, dLng = (b[1] - a[1]) * r;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  function sameCar(entry, sh) {
+    return (entry.sightings || []).some((x) => (sh.pano && x.pano === sh.pano) || meters(x.ll, sh.ll) < CONFIG.dupMeters);
+  }
+
+  // Enregistre une photo gardée. info = { id, car: {brand, model, generation, years, confidence, value, label}, pano, ll, city, place, t }
+  // Renvoie un événement : new | repeat | dup | other | other-repeat | uncertain | skip
+  function registerShot(p, info) {
+    const key = `shot:${info.id}`;
+    if (wasRewarded(p, key)) return { type: 'skip' };
+    const c = info.car || {};
+    if ((+c.confidence || 0) < CONFIG.minConfidence) { markRewarded(p, key); return { type: 'uncertain', label: c.label }; }
+    markRewarded(p, key);
+    p.stats.kept++;
+    const t = info.t || Date.now();
+    const sight = { t, pano: info.pano || '', ll: info.ll || null, city: info.city || '', place: info.place || '' };
+    const m = matchCar(c);
+    if (m && m.car) {
+      const id = m.car.id;
+      let d = p.discoveries[id];
+      if (!d) {
+        d = p.discoveries[id] = { first: { ...sight, label: c.label || m.car.name }, count: 1, bestValue: +c.value || 0, last: t, sightings: [sight], history: [sight] };
+        const xp = CONFIG.rarity[m.car.rarity].xp;
+        return { type: 'new', car: m.car, xp, ...addXp(p, xp) };
+      }
+      if (sameCar(d, sight)) return { type: 'dup', car: m.car, xp: 0 };
+      d.count++;
+      d.last = t;
+      d.bestValue = Math.max(d.bestValue || 0, +c.value || 0);
+      d.sightings.push(sight);
+      d.history.push(sight);
+      if (d.sightings.length > CONFIG.caps.sightings) d.sightings.shift();
+      if (d.history.length > CONFIG.caps.history) d.history.shift();
+      const xp = CONFIG.xp.repeatSighting;
+      return { type: 'repeat', car: m.car, xp, ...addXp(p, xp) };
+    }
+    // hors catalogue : gardé dans « Autres voitures repérées »
+    const ok = CARDEX ? CARDEX.key(`${c.brand} ${c.model}`) : '';
+    if (!ok) return { type: 'uncertain', label: c.label };
+    const o = p.others[ok];
+    if (o) {
+      if (!(o.panos || []).includes(sight.pano)) { o.count++; (o.panos = o.panos || []).push(sight.pano); if (o.panos.length > 20) o.panos.shift(); }
+      return { type: 'other-repeat', label: o.label, xp: 0 };
+    }
+    p.others[ok] = { label: c.label || `${c.brand} ${c.model}`, brand: m && m.brand ? m.brand : '', first: sight, count: 1, panos: [sight.pano], value: +c.value || 0 };
+    const keys = Object.keys(p.others);
+    if (keys.length > CONFIG.caps.others) delete p.others[keys[0]];
+    const xp = CONFIG.xp.offCatalog;
+    return { type: 'other', label: p.others[ok].label, xp, ...addXp(p, xp) };
+  }
+
+  // Fin de partie : XP de participation (une fois par partie) + nouvelle destination
+  function rewardGame(p, gameKey, { cityKey, cityName, cityPlace, t = Date.now() } = {}) {
+    const key = `game:${gameKey}`;
+    if (wasRewarded(p, key)) return null;
+    markRewarded(p, key);
+    p.stats.games++;
+    let xp = CONFIG.xp.gameDone, newCity = false;
+    if (cityKey) {
+      const c = p.cities[cityKey];
+      if (!c) { p.cities[cityKey] = { name: cityName || '', place: cityPlace || '', first: t, games: 1 }; xp += CONFIG.xp.newCity; newCity = true; }
+      else c.games++;
+    }
+    return { xp, newCity, ...addXp(p, xp) };
+  }
+  function rewardDuel(p, duelKey, won) {
+    const key = `duel:${duelKey}`;
+    if (wasRewarded(p, key)) return null;
+    markRewarded(p, key);
+    p.stats.duels++;
+    if (won) p.stats.duelWins++;
+    const xp = CONFIG.xp.duelPlayed + (won ? CONFIG.xp.duelWin : 0);
+    return { xp, ...addXp(p, xp) };
+  }
+
+  // ---------- Progression du CarDex ----------
+  function progress(p, filter = () => true) {
+    const cars = CARDEX.CARS.filter(filter);
+    const found = cars.filter((c) => p.discoveries[c.id]).length;
+    return { found, total: cars.length, pct: cars.length ? found / cars.length : 0 };
+  }
+
+  // ---------- Export / import ----------
+  function exportProfile(p) {
+    return JSON.stringify({ app: 'superspot', kind: 'profile', exported: new Date().toISOString(), profile: p }, null, 1);
+  }
+  function importProfile(text) {
+    let data;
+    try { data = JSON.parse(text); } catch (e) { throw new Error('Fichier illisible (JSON invalide).'); }
+    const p = data && data.app === 'superspot' && data.profile ? data.profile : null;
+    if (!p || typeof p.xp !== 'number' || typeof p.discoveries !== 'object') throw new Error('Ce fichier n\'est pas une sauvegarde Superspot.');
+    if (p.v > CONFIG.version) throw new Error('Sauvegarde créée par une version plus récente du jeu.');
+    return migrate(p);
+  }
+
+  const api = { CONFIG, levelFor, titleFor, levelInfo, matchCar, parseYears, newProfile, migrate, registerShot, rewardGame, rewardDuel, progress, exportProfile, importProfile, meters };
+  root.PROGRESS = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
