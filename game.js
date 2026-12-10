@@ -672,6 +672,7 @@ let visionWarned = false;
 
 // Gemini (IA d'image de Google) : marque, modèle, génération et années, comme l'aperçu IA de la recherche par image
 const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.6-flash'];
+const GEMINI_FAST_MODELS = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest'];
 const GEMINI_PROMPT = `Tu es un expert en carspotting capable de reconnaître n'importe quelle voiture, même partiellement visible. Identifie la voiture principale de cette photo Street View : celle au centre de l'image, sinon la plus grande.
 Les logos et les plaques sont souvent floutés par Google : ne t'arrête pas à leur absence. Procède comme un expert :
 1. Décris les indices visibles : type de carrosserie (SUV, break, coupé…), angle de vue, forme des feux avant ou arrière, calandre, vitres et montant arrière (custode), ligne de toit, rétroviseurs, jantes, inscriptions ou badges lisibles.
@@ -730,9 +731,9 @@ function geminiLabel(j) {
   };
 }
 
-async function identifyWithGemini(content) {
+async function identifyWithGemini(content, models = GEMINI_MODELS, timeoutMs = 35000) {
   let lastErr;
-  for (const m of GEMINI_MODELS) {
+  for (const m of models) {
     // réflexion « low » : bien plus rapide, et le raisonnement est déjà demandé dans le JSON (indices, candidats)
     for (const thinking of [true, false]) {
       const t0 = performance.now();
@@ -742,7 +743,7 @@ async function identifyWithGemini(content) {
         const data = await googleJson(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(state.geminiKey || state.key)}`, {
           contents: [{ parts: [{ text: GEMINI_PROMPT }, { inline_data: { mime_type: 'image/jpeg', data: content } }] }],
           generationConfig,
-        }, 35000);
+        }, timeoutMs);
         const txt = (((data.candidates || [])[0] || {}).content || {}).parts?.filter((p) => !p.thought).map((p) => p.text || '').join('') || '';
         const json = txt.match(/\{[\s\S]*\}/);
         if (!json) throw new Error(`réponse vide de ${m}`);
@@ -753,7 +754,7 @@ async function identifyWithGemini(content) {
       } catch (e) {
         console.warn(`Gemini ${m} (réflexion ${thinking ? 'low' : 'par défaut'}) a échoué après ${Math.round(performance.now() - t0)} ms`, e);
         // une erreur de délai (DOMException) a un message en lecture seule : on en crée une nouvelle
-        lastErr = e.name === 'TimeoutError' ? Object.assign(new Error('pas de réponse en 35 s'), { timeout: true }) : e;
+        lastErr = e.name === 'TimeoutError' ? Object.assign(new Error(`pas de réponse en ${Math.round(timeoutMs / 1000)} s`), { timeout: true }) : e;
         if (e.setup || e.name === 'TimeoutError') throw lastErr;
         // réglage de réflexion refusé par ce modèle : on réessaie sans
         if (thinking && e.status === 400 && /think/i.test(e.message)) continue;
@@ -789,11 +790,24 @@ async function identifyCar(shot) {
   }, 60000);
   try {
     const content = await shotJpeg(shot, 1280);
-    let found = null;
+    let found = null, src = 'vision';
     if (geminiState !== 'off') {
       try {
-        found = await identifyWithGemini(content);
-        if (!found) found = await identifyWithVision(content).catch(() => null);
+        // deux Gemini en parallèle : le léger répond vite (affiché tout de suite), le complet le remplace s'il arrive
+        const fast = identifyWithGemini(content, GEMINI_FAST_MODELS, 20000);
+        const precise = identifyWithGemini(content, GEMINI_MODELS, 45000);
+        fast.then((r) => {
+          if (!r || !shot.car || shot.car.status !== 'pending') return;
+          shot.car = { status: 'ok', ...r, src: 'gemini', quick: true };
+          refreshCarTags(shot);
+          if (state.previewId === shot.id) armPreviewTimer(shot, 8000);
+        }, () => {});
+        const [f, pr] = await Promise.allSettled([fast, precise]);
+        if (pr.status === 'fulfilled' && pr.value) found = pr.value;
+        else if (f.status === 'fulfilled' && f.value) found = f.value;
+        else if (pr.status === 'rejected' && f.status === 'rejected') throw (pr.reason.setup ? pr.reason : f.reason.setup ? f.reason : pr.reason);
+        if (found) src = 'gemini';
+        else found = await identifyWithVision(content).catch(() => null);
       } catch (e) {
         console.warn('Gemini indisponible, repli sur Cloud Vision', e);
         if (!e.setup && !geminiWarned) {
@@ -812,7 +826,7 @@ async function identifyCar(shot) {
     } else {
       found = await identifyWithVision(content);
     }
-    shot.car = found ? { status: 'ok', ...found, src: geminiState === 'ok' && found.confidence != null ? 'gemini' : 'vision' } : { status: 'none' };
+    shot.car = found ? { status: 'ok', ...found, src } : { status: 'none' };
   } catch (e) {
     console.warn('Reconnaissance de la voiture impossible', e);
     shot.car = { status: e.setup ? 'setup' : 'error' };
