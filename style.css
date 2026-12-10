@@ -783,3 +783,12 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
   .page-head > .btn.primary:disabled { opacity: 1; background: #3d0f0d; border-color: #5a1512; color: rgba(255, 255, 255, .5); box-shadow: none; }
 }
 .pv-img img { -webkit-user-drag: none; user-select: none; }
+@media (max-width: 760px) {
+  /* laisser la place aux mentions Google en bas de l'image */
+  .hud-bottom { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+  .minimap, .minimap:hover { bottom: calc(104px + env(safe-area-inset-bottom)); }
+  .shot-preview:not(.big) { bottom: calc(120px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 760px) {
+  #screen-game .film { background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
