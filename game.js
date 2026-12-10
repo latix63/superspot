@@ -886,7 +886,8 @@ Les logos et les plaques sont souvent floutés par Google : ne t'arrête pas à 
 2. Propose 2 ou 3 modèles candidats compatibles avec ces indices.
 3. Retiens le plus probable et donne sa génération.
 Donne toujours la marque commerciale du véhicule, jamais le groupe propriétaire ni la plateforme partagée (ex. Land Rover et non Ford ou Tata, Audi et non Volkswagen, Lamborghini et non Audi, Cupra et non Seat si le badge Cupra est visible).
-Réponds uniquement en JSON, dans cet ordre : {"indices": "phrase courte", "candidats": ["…", "…"], "found": true|false, "brand": "marque", "model": "modèle précis (ex. Freelander 2, Range Rover Sport, 911 Carrera 4S, Vito)", "generation": "code ou nom de génération si connu (ex. L359, L494, 992), sinon vide", "years": "années de production de cette génération (ex. 2006-2014), sinon vide", "confidence": nombre entre 0 et 1}.
+Réponds uniquement en JSON, dans cet ordre : {"indices": "phrase courte", "candidats": ["…", "…"], "found": true|false, "brand": "marque", "model": "modèle précis (ex. Freelander 2, Range Rover Sport, 911 Carrera 4S, Vito)", "generation": "code ou nom de génération si connu (ex. L359, L494, 992), sinon vide", "years": "années de production de cette génération (ex. 2006-2014), sinon vide", "cote_eur": cote actuelle estimée en euros (entier), "confidence": nombre entre 0 et 1}.
+Pour "cote_eur" : prix moyen actuel sur le marché de l'occasion en Europe pour ce modèle et cette génération, version la plus probable d'après la photo, en bon état. Modèle encore vendu neuf et récent : prix catalogue. Voiture de collection ou série limitée : cote collectionneur. Donne un entier en euros, sans texte.
 S'il n'y a aucune voiture nette, réponds {"found": false}.`;
 let geminiState = 'unknown'; // 'ok' | 'off' (API non activée) | 'unknown'
 let geminiWarned = false;
@@ -921,6 +922,20 @@ async function googleJson(url, body, timeoutMs = 18000) {
   return data;
 }
 
+// Cote d'une voiture : nombre d'euros (Gemini peut renvoyer « 85 000 € » ou 85000)
+function parseEuro(v) {
+  const n = typeof v === 'number' ? v : Number(String(v || '').replace(/[^0-9.,]/g, '').replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.'));
+  return Number.isFinite(n) && n >= 500 && n < 100e6 ? Math.round(n) : 0;
+}
+// 85 000 → « 85 k€ », 1 250 000 → « 1,25 M€ »
+function fmtEuro(n) {
+  if (!n) return '—';
+  if (n >= 1e6) return `${(n / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} M€`;
+  if (n >= 1e4) return `${Math.round(n / 1e3).toLocaleString('fr-FR')} k€`;
+  return `${(Math.round(n / 100) * 100).toLocaleString('fr-FR')} €`;
+}
+const shotValue = (s) => (s && s.car && s.car.status === 'ok' && s.car.value) || 0;
+
 function geminiLabel(j) {
   if (!j || !j.found || !j.brand || !j.model) return null;
   const brand = String(j.brand).trim();
@@ -935,6 +950,7 @@ function geminiLabel(j) {
     generation: String(j.generation || '').trim(),
     confidence: Number(j.confidence) || 0,
     alts: (Array.isArray(j.candidats) ? j.candidats : []).map(String).filter((x) => !norm(x).includes(norm(model))).slice(0, 2),
+    value: parseEuro(j.cote_eur),
   };
 }
 
@@ -1065,6 +1081,7 @@ function fillCarTag(t, shot, withLens) {
     const n = el('span', 'car-tag-name', `🚘 ${c.src === 'vision' ? '≈ ' : ''}${esc(c.label)}`);
     n.title = (c.generation ? `${c.label} · génération ${c.generation}` : c.label) + (c.src === 'vision' ? ' · reconnaissance simplifiée (Cloud Vision)' : c.src === 'gemini' ? ' · Gemini' : '') + (c.alts && c.alts.length ? ` · autres pistes : ${c.alts.join(', ')}` : '');
     t.appendChild(n);
+    if (c.value) { const v = el('span', 'car-tag-value', `💰 ${fmtEuro(c.value)}`); v.title = 'Cote estimée par Gemini (marché actuel)'; t.appendChild(v); }
   }
   else if (c.status === 'pending') t.appendChild(el('span', 'car-tag-name', 'Identification…'));
   else if (withLens) t.appendChild(el('span', 'car-tag-name muted-tag', 'Modèle inconnu'));
@@ -1695,6 +1712,9 @@ async function goToResults(shots) {
   show('screen-results');
   const box = $('#results');
   box.innerHTML = '';
+  const total = shots.reduce((t, s) => t + shotValue(s), 0);
+  $('#results-value').hidden = !total;
+  $('#results-value').innerHTML = `💰 Valeur de ta sélection : <b>${fmtEuro(total)}</b> <span class="muted small">(cotes estimées par Gemini)</span>`;
   for (const [i, shot] of shots.entries()) {
     const card = el('div', 'result-card');
     const canvas = await photoCanvas(shot);
@@ -1800,6 +1820,7 @@ function packShot(s) {
   if (s.pano) o.p = s.pano;
   if (s.seed != null) o.d = s.seed;
   if (s.car && s.car.label) o.c = s.car.label;
+  if (shotValue(s)) o.v = Math.round(shotValue(s) / 1000); // cote en k€
   if (s.addr) o.a = s.addr;
   if (s.ll) o.l = s.ll;
   return o;
@@ -1811,7 +1832,7 @@ function unpackShot(o, id, by) {
     pano: o.p, seed: o.d, heading: o.h, pitch: o.t, fov: o.f,
     edit: { ...DEFAULT_EDIT, ...(o.e || {}) },
   };
-  if (o.c) shot.car = { status: 'ok', label: String(o.c).slice(0, 70) };
+  if (o.c) shot.car = { status: 'ok', label: String(o.c).slice(0, 70), value: clamp((Number(o.v) || 0) * 1000, 0, 100e6) };
   if (o.a) shot.addr = String(o.a).slice(0, 120);
   if (Array.isArray(o.l) && o.l.length === 2 && o.l.every(Number.isFinite)) shot.ll = o.l;
   shot.src = o.d != null
@@ -1977,6 +1998,7 @@ function newLive(role, code, id) {
     heard: false,             // l'adversaire a répondu (au moins un « hello »)
     back: false,              // je reviens dans une partie déjà commencée
     noMove: false, history: [], // history : photos et notes de chaque manche (pour le classement final)
+    rule: 'notes',            // 'notes' : l'adversaire note les photos ; 'price' : les voitures les plus chères gagnent
     round: 1, scores: [],     // scores[i] = { a, b } : points reçus par l'hôte (a) et l'invité (b) à la manche i+1
     spotId: null, start: null,
     endsAt: 0, tick: null,
@@ -2011,7 +2033,7 @@ function saveDuel() {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       code: live.code, role: live.role, id: live.id, oppId: live.oppId, oppName: live.opp.name,
       round: live.round, scores: live.scores, spotId: live.spotId, start: live.start, endsAt: live.endsAt + (live.pausedAt ? Date.now() - live.pausedAt : 0), graceUsed: live.graceUsed,
-      noMove: live.noMove, history: live.history,
+      noMove: live.noMove, history: live.history, rule: live.rule,
       myPacked: live.myPacked, myNotes: live.myNotes, oppPhotos: live.oppPhotos, oppNotes: live.oppNotes,
       t: Date.now(),
     }));
@@ -2035,12 +2057,12 @@ function showLobby() {
   $('#lobby-code').textContent = live.code;
   const host = live.role === 'host';
   $('#lobby-dest-field').hidden = !host;
-
+  $('#lobby-rule-field').hidden = !host;
   $('#btn-duel-go').hidden = !host;
   $('#btn-duel-go').disabled = !live.opp.name;
   if (live.back) {
     $('#lobby-dest-field').hidden = true;
-
+    $('#lobby-rule-field').hidden = true;
     $('#btn-duel-go').hidden = true;
     $('#lobby-players').innerHTML = `<div class="player waiting"><span>Reconnexion à ${esc(live.opp.name || 'ton adversaire')}…</span></div>`;
     $('#lobby-status').textContent = `Retour dans la partie (manche ${live.round}/${ROUNDS})…`;
@@ -2162,7 +2184,7 @@ async function rejoinDuel() {
   const live = newLive(sv.role, sv.code, sv.id);
   Object.assign(live, {
     oppId: sv.oppId, round: sv.round || 1, scores: sv.scores || [], spotId: sv.spotId, start: sv.start,
-    endsAt: sv.endsAt || 0, graceUsed: !!sv.graceUsed, noMove: !!sv.noMove, history: sv.history || [], myPacked: sv.myPacked, myNotes: sv.myNotes, oppPhotos: sv.oppPhotos, oppNotes: sv.oppNotes,
+    endsAt: sv.endsAt || 0, graceUsed: !!sv.graceUsed, noMove: !!sv.noMove, history: sv.history || [], rule: sv.rule === 'price' ? 'price' : 'notes', myPacked: sv.myPacked, myNotes: sv.myNotes, oppPhotos: sv.oppPhotos, oppNotes: sv.oppNotes,
     back: true,
   });
   live.opp.name = sv.oppName || '';
@@ -2325,7 +2347,9 @@ function onDuelMessage(m) {
       if (Array.isArray(m.scores)) live.scores = m.scores;
       live.noMove = !!m.nm;
       state.noMove = live.noMove;
+      live.rule = m.rule === 'price' ? 'price' : 'notes';
       guestStart(m.start);
+      if (live.rule === 'price' && r === 1) toast('Règle : les 3 voitures les plus chères gagnent ! 💰', 4000);
       break;
     }
     case 'status':
@@ -2341,7 +2365,7 @@ function onDuelMessage(m) {
       maybeStartRating();
       break;
     case 'notes':
-      if ((m.r && m.r !== live.round) || live.phase === 'result') break;
+      if ((m.r && m.r !== live.round) || live.phase === 'result' || live.rule === 'price') break;
       live.oppNotes = Array.isArray(m.notes) ? m.notes.map((n) => clamp(n | 0, 1, 10)) : [];
       live.opp.phase = 'rated';
       renderDuelBar();
@@ -2356,7 +2380,7 @@ function onDuelMessage(m) {
 function sendSync() {
   const live = state.live;
   send({
-    t: 'sync', r: live.round, scores: live.scores, spot: live.spotId, start: live.start,
+    t: 'sync', r: live.round, scores: live.scores, spot: live.spotId, start: live.start, rule: live.rule,
     left: live.start ? live.endsAt - duelNow(live) : null,
     photos: live.myPacked, notes: live.myNotes,
     gotPhotos: !!live.oppPhotos, gotNotes: !!live.oppNotes,
@@ -2372,6 +2396,7 @@ async function onSync(m) {
   live.heard = true;
   if (m.r !== live.round) resetRound(live, m.r);
   if (Array.isArray(m.scores)) live.scores = m.scores;
+  if (m.rule) live.rule = m.rule === 'price' ? 'price' : 'notes';
   if (m.spot) live.spotId = m.spot;
   if (m.start) live.start = m.start;
   Object.assign(live.opp, { phase: m.phase || 'game', shots: m.shots | 0, city: m.city || '', left: false });
@@ -2379,10 +2404,10 @@ async function onSync(m) {
   state.noMove = live.noMove;
   if (Array.isArray(m.hist) && m.hist.length > live.history.length) live.history = m.hist;
   if (m.photos) live.oppPhotos = m.photos.slice(0, KEEP);
-  if (m.notes) live.oppNotes = m.notes.map((n) => clamp(n | 0, 1, 10));
+  if (m.notes && live.rule !== 'price') live.oppNotes = m.notes.map((n) => clamp(n | 0, 1, 10));
   // ce que l'adversaire n'a pas reçu de moi, je le renvoie
   if (live.myPacked && !m.gotPhotos) send({ t: 'done', r: live.round, photos: live.myPacked });
-  if (live.myNotes && !m.gotNotes) send({ t: 'notes', r: live.round, notes: live.myNotes });
+  if (live.myNotes && !m.gotNotes && live.rule !== 'price') send({ t: 'notes', r: live.round, notes: live.myNotes });
   closeModal('#modal-duel');
   toast(`De retour dans la partie contre ${live.opp.name} !`, 3000);
 
@@ -2448,6 +2473,7 @@ async function hostStart() {
   closeModal('#modal-duel');
   live.noMove = false;
   state.noMove = live.noMove;
+  live.rule = $('#lobby-rule').value === 'price' ? 'price' : 'notes';
   const choice = $('#lobby-dest').value;
   const tries = choice === 'random' ? [...SPOTS].sort(() => Math.random() - 0.5) : [spotById(choice), ...SPOTS];
   try {
@@ -2463,7 +2489,7 @@ async function hostStart() {
   if (!state.start) { homeError('Impossible de trouver une rue de départ. Réessaie.'); leaveDuel(); return; }
   live.spotId = state.start.s;
   live.start = state.start;
-  send({ t: 'start', r: live.round, spot: live.spotId, scores: live.scores, start: live.start, nm: live.noMove ? 1 : 0 });
+  send({ t: 'start', r: live.round, spot: live.spotId, scores: live.scores, start: live.start, nm: live.noMove ? 1 : 0, rule: live.rule });
   startDuelClock();
 }
 
@@ -2482,7 +2508,7 @@ async function nextRound() {
   if (state.live !== live) return;
   if (!state.start) { toast(`Pas de rue trouvée à ${spot.name}, réessaie.`, 3500); live.phase = 'result'; showVerdict(); return; }
   live.start = state.start;
-  send({ t: 'start', r: live.round, spot: live.spotId, scores: live.scores, start: live.start, nm: live.noMove ? 1 : 0 });
+  send({ t: 'start', r: live.round, spot: live.spotId, scores: live.scores, start: live.start, nm: live.noMove ? 1 : 0, rule: live.rule });
   startDuelClock();
 }
 
@@ -2553,7 +2579,7 @@ function renderDuelBar() {
   const o = live.opp;
   const status = o.left ? 'déconnecté' : (PHASES[o.phase] || '');
   bar.innerHTML = `<span class="clock${low ? ' low' : ''}">${clock}</span>
-    <span class="opp">Manche ${live.round}/${ROUNDS} · <b>${esc(o.name)}</b> · 📷 ${o.shots}/${MAX_SHOTS}${o.city ? ` · ${esc(o.city)}` : ''} · ${status}</span>`;
+    <span class="opp">${live.rule === 'price' ? '💰 ' : ''}Manche ${live.round}/${ROUNDS} · <b>${esc(o.name)}</b> · 📷 ${o.shots}/${MAX_SHOTS}${o.city ? ` · ${esc(o.city)}` : ''} · ${status}</span>`;
 }
 
 // ---------- Fin du chrono / envoi des photos ----------
@@ -2590,8 +2616,16 @@ function forceFinish() {
   finishEditing();
 }
 
-function submitMine(shots) {
+async function submitMine(shots) {
   const live = state.live;
+  if (live.rule === 'price' && shots.some((s) => s.car && s.car.status === 'pending')) {
+    // règle « voitures les plus chères » : on attend la cote de chaque voiture (25 s au plus)
+    showWait('Estimation de la cote…');
+    $('#wait-sub').textContent = 'Gemini termine l\'identification de tes voitures.';
+    const t0 = Date.now();
+    while (shots.some((s) => s.car && s.car.status === 'pending') && Date.now() - t0 < 25000) await new Promise((r) => setTimeout(r, 400));
+    if (state.live !== live) return;
+  }
   live.mineDone = true;
   live.myShots = shots;
   live.myPacked = shots.map(packShot);
@@ -2623,6 +2657,15 @@ function renderWait(title) {
 function maybeStartRating() {
   const live = state.live;
   if (!live || !live.mineDone || !live.oppPhotos || state.challenge) return;
+  if (live.rule === 'price') {
+    // pas de notation : chacun calcule la cote des 3 photos de l'autre, le verdict est immédiat
+    const vals = (arr) => (arr || []).map((p) => clamp((Number(p.v) || 0) * 1000, 0, 100e6));
+    live.oppNotes = vals(live.myPacked);  // « points reçus » par moi = cote de mes voitures
+    live.myNotes = vals(live.oppPhotos);  // « points donnés » à l'adversaire = cote des siennes
+    buildChallenge(live);
+    maybeVerdict();
+    return;
+  }
   buildChallenge(live);
   setPhase('rating');
   startRating(live.role === 'host' ? 'A' : 'B');
@@ -2759,7 +2802,8 @@ async function renderRanking(ch) {
   box.innerHTML = '';
   if (!live || !live.history.length) { box.hidden = true; return; }
   box.hidden = false;
-  box.appendChild(el('h2', 'ranking-title', '🏆 Classement des meilleures photos'));
+  const isPrice = live.rule === 'price';
+  box.appendChild(el('h2', 'ranking-title', isPrice ? '💰 Les voitures les plus chères' : '🏆 Classement des meilleures photos'));
   const cols = el('div', 'ranking-cols');
   box.appendChild(cols);
   const medals = ['🥇', '🥈', '🥉'];
@@ -2780,7 +2824,7 @@ async function renderRanking(ch) {
       const card = el('div', 'result-card ranking-card');
       const canvas = await photoCanvas(shot);
       card.appendChild(canvas);
-      const body = el('div', 'body', `<div class="title-row"><b>${medals[k] || `#${k + 1}`} ${esc(shot.city)} · manche ${it.r}</b><span class="pts">${it.note || '–'}<small>/10</small></span></div>${locHtml(shot)}`);
+      const body = el('div', 'body', `<div class="title-row"><b>${medals[k] || `#${k + 1}`} ${esc(shot.city)} · manche ${it.r}</b><span class="pts">${isPrice ? `💰 ${fmtEuro(it.note)}` : `${it.note || '–'}<small>/10</small>`}</span></div>${isPrice && shot.car && shot.car.label ? `<div class="muted small">🚘 ${esc(shot.car.label)}</div>` : ''}${locHtml(shot)}`);
       const dl = el('button', 'btn small', 'Télécharger');
       const fname = `superspot-top-${name}-${k + 1}.png`;
       dl.addEventListener('click', () => downloadCanvas(canvas, fname));
@@ -2801,6 +2845,8 @@ async function showVerdict() {
   const totalB = sum(ch.rA); // notes reçues par B
   const max = KEEP * 10;
   const live = state.live;
+  const isPrice = !!live && live.rule === 'price';
+  const pts = (n) => (isPrice ? fmtEuro(n) : String(n));
   const round = live ? live.round : 1;
   const scores = live ? live.scores.filter(Boolean) : [];
   const cumA = scores.reduce((t, x) => t + x.a, 0);
@@ -2815,14 +2861,16 @@ async function showVerdict() {
     const w = winner(totalA, totalB);
     $('#verdict-title').textContent = `Manche ${round}/${ROUNDS} : ${w ? `${w} gagne la manche` : 'égalité'}`;
   }
-  const detail = scores.map((x, i) => `M${i + 1} ${x.a}-${x.b}`).join(' · ');
+  const detail = scores.map((x, i) => `M${i + 1} ${pts(x.a)}-${pts(x.b)}`).join(' · ');
   let next = '';
   if (!last && live) {
     next = live.role === 'host'
       ? ' Lance la manche suivante quand vous êtes prêts.'
       : ` En attente que ${live.opp.name} lance la manche ${round + 1}…`;
   }
-  $('#verdict-sub').textContent = `Total après ${round} manche${round > 1 ? 's' : ''} : ${ch.a.name} ${cumA}/${max * round}  —  ${ch.b.name} ${cumB}/${max * round}  (${detail}).${next}`;
+  $('#verdict-sub').textContent = isPrice
+    ? `Valeur des garages après ${round} manche${round > 1 ? 's' : ''} : ${ch.a.name} ${fmtEuro(cumA)}  —  ${ch.b.name} ${fmtEuro(cumB)}  (${detail}). Cotes estimées par Gemini.${next}`
+    : `Total après ${round} manche${round > 1 ? 's' : ''} : ${ch.a.name} ${cumA}/${max * round}  —  ${ch.b.name} ${cumB}/${max * round}  (${detail}).${next}`;
   $('#btn-next-round').hidden = last || !live || live.role !== 'host';
   $('#btn-verdict-new').textContent = last || !live ? 'Retour à l\'accueil' : 'Quitter le duel';
   $('#verdict-ranking').hidden = true;
@@ -2836,16 +2884,20 @@ async function showVerdict() {
   for (const { p, notes, total, win } of players) {
     const col = el('div', 'verdict-col' + (win ? ' winner' : ''));
     col.appendChild(el('div', 'verdict-head',
-      `<span class="verdict-name">${win ? '🏆 ' : ''}${esc(p.name)}</span><span class="score-big">${total}<small>/${max}</small></span>`));
+      `<span class="verdict-name">${win ? '🏆 ' : ''}${esc(p.name)}</span><span class="score-big">${isPrice ? fmtEuro(total) : `${total}<small>/${max}</small>`}</span>`));
     const isMe = !!live && ((live.role === 'host') === (p === ch.a));
-    col.appendChild(el('div', 'muted small', `${isMe ? 'Tes photos' : `Photos de ${esc(p.name)}`}, notées par ${isMe ? esc(live.opp.name) : 'toi'} · manche ${round}/${ROUNDS}`));
+    col.appendChild(el('div', 'muted small', isPrice
+      ? `${isMe ? 'Tes voitures' : `Voitures de ${esc(p.name)}`} · cote estimée · manche ${round}/${ROUNDS}`
+      : `${isMe ? 'Tes photos' : `Photos de ${esc(p.name)}`}, notées par ${isMe ? esc(live.opp.name) : 'toi'} · manche ${round}/${ROUNDS}`));
     if (!p.shots.length) col.appendChild(el('p', 'muted', 'Aucune photo.'));
     for (const [i, shot] of p.shots.entries()) {
       const card = el('div', 'result-card');
       const canvas = await photoCanvas(shot);
       card.appendChild(canvas);
       const note = notes && notes[i] ? notes[i] : '–';
-      const body = el('div', 'body', `<div class="title-row"><b>${esc(shot.city)}</b><span class="pts">${note}<small>/10</small></span></div>${locHtml(shot)}`);
+      const ptsHtml = isPrice ? `💰 ${fmtEuro(notes && notes[i])}` : `${note}<small>/10</small>`;
+      const label = isPrice && shot.car && shot.car.label ? `<div class="muted small">🚘 ${esc(shot.car.label)}</div>` : '';
+      const body = el('div', 'body', `<div class="title-row"><b>${esc(shot.city)}</b><span class="pts">${ptsHtml}</span></div>${label}${locHtml(shot)}`);
       const dl = el('button', 'btn small', 'Télécharger');
       dl.addEventListener('click', () => downloadCanvas(canvas, `superspot-duel-${p.name}-${i + 1}.png`));
       body.appendChild(dl);
