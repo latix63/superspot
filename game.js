@@ -2050,6 +2050,7 @@ async function goToResults(shots) {
     const body = el('div', 'body', `
       <div class="title-row"><b>${esc(shot.city)}</b><span class="muted">${focalMm(shot.fov)} mm</span></div>
       <div class="muted small">${esc(shot.place)}</div>${locHtml(shot)}`);
+    body.appendChild(juryBox(shot, canvas));
     const dl = el('button', 'btn small', 'Télécharger');
     dl.style.marginTop = '10px';
     dl.addEventListener('click', () => downloadCanvas(canvas, `superspot-${i + 1}-${shot.city}.png`));
