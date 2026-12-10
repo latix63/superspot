@@ -18,6 +18,13 @@ puis tu défies un adversaire en **1 vs 1**.
 
 **Sans clé ?** Ajoute `?demo` à l'adresse (`index.html?demo`) pour tester le jeu avec des rues simulées.
 
+## CarDex et progression
+
+Chaque voiture reconnue par Gemini dans une photo que tu **gardes** rejoint ton **CarDex** (bouton sur l'accueil) :
+187 modèles classés par rareté (commune → mythique). Une première découverte rapporte de l'XP selon sa rareté,
+les parties terminées, les nouvelles destinations et les duels aussi. Ta progression reste dans ton navigateur ;
+exporte-la depuis le CarDex pour la garder. Le suivi du développement est dans [docs/SUIVI.md](docs/SUIVI.md).
+
 ## Duel en direct (1 vs 1)
 
 Vous jouez **en même temps**, chacun sur son PC.

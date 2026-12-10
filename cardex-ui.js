@@ -1,0 +1,330 @@
+// =====================================================================
+//  SUPERSPOT — Interface du CarDex, du profil et des découvertes
+//  S'appuie sur cars.js (catalogue), progress.js (règles) et les outils de game.js ($, el, esc, show…).
+// =====================================================================
+const PROFILE_STORAGE = 'superspot.profile';
+const P = window.PROGRESS;
+const CX = window.CARDEX;
+let profile = loadProfile();
+
+function loadProfile() {
+  try { return P.migrate(JSON.parse(localStorage.getItem(PROFILE_STORAGE) || 'null')); } catch (e) {
+    console.warn('Profil illisible, on repart d\'un profil neuf (l\'ancien est gardé de côté)', e);
+    try { localStorage.setItem(PROFILE_STORAGE + '.corrupt', localStorage.getItem(PROFILE_STORAGE) || ''); } catch (e2) { /* rien */ }
+    return P.newProfile();
+  }
+}
+function saveProfile() {
+  try { localStorage.setItem(PROFILE_STORAGE, JSON.stringify(profile)); } catch (e) { console.warn('Sauvegarde du profil impossible', e); }
+  renderProfileStrip();
+}
+const rarityOf = (r) => P.CONFIG.rarity[r];
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const countryName = (cc) => { try { return new Intl.DisplayNames(['fr'], { type: 'region' }).of(cc.toUpperCase()); } catch (e) { return cc.toUpperCase(); } };
+const fmtDate = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+const panoLink = (s) => (s.pano ? `https://www.google.com/maps/@?api=1&map_action=pano&pano=${encodeURIComponent(s.pano)}` : s.ll ? `https://www.google.com/maps/search/?api=1&query=${s.ll[0]},${s.ll[1]}` : '');
+
+// Silhouette maison (pas d'image sous droits) : coupé vu de profil
+const CAR_SVG = '<svg viewBox="0 0 120 44" aria-hidden="true"><path d="M6 32c0-5 3-8 9-9l16-3 14-9c3-2 7-3 11-3h18c5 0 9 2 13 5l9 7 12 2c5 1 7 4 7 8v4c0 2-1 3-3 3h-7a11 11 0 0 0-21 0H39a11 11 0 0 0-21 0H9c-2 0-3-1-3-3z"/><circle cx="28.5" cy="35" r="8"/><circle cx="91.5" cy="35" r="8"/></svg>';
+
+// ---------------------------------------------------------------------
+//  Récompenses de fin de partie
+// ---------------------------------------------------------------------
+function cityKeyOf(shot) {
+  const spot = spotById(shot.spotId);
+  return spot.world ? `w:${normTxt(spot.place + ' ' + spot.name)}` : spot.id;
+}
+function progressAfterGame(shots, gameKey) {
+  if (state.demo || !shots || !shots.length) return;
+  const g = P.rewardGame(profile, gameKey || shots.map((s) => s.id).join('+'), { cityKey: cityKeyOf(shots[0]), cityName: shots[0].city, cityPlace: shots[0].place });
+  if (g) queueReveal({ type: 'game', xp: g.xp, newCity: g.newCity, city: shots[0].city, levelUp: g.levelUp });
+  for (const s of shots) { s.kept = true; registerKept(s); }
+  saveProfile();
+}
+// Une photo gardée entre dans le CarDex dès que Gemini a fini (identification rapide ignorée : on attend la précise)
+function registerKept(shot) {
+  if (state.demo || !shot.kept || !shot.car || shot.car.status === 'pending') return;
+  const c = shot.car;
+  if (c.status !== 'ok' || c.src !== 'gemini' || c.quick) return;
+  const ev = P.registerShot(profile, { id: shot.id, car: c, pano: shot.pano, ll: shot.ll, city: shot.city, place: shot.place, t: Date.now() });
+  saveProfile();
+  if (ev.type === 'new' || ev.type === 'repeat' || ev.type === 'other') queueReveal(ev);
+  else if (ev.type === 'dup') toast(`${ev.car.name} : déjà photographiée ici, pas de nouvelle découverte.`, 3000);
+}
+function progressAfterDuel(code, won) {
+  if (state.demo) return;
+  const r = P.rewardDuel(profile, code, won);
+  if (!r) return;
+  saveProfile();
+  queueReveal({ type: 'duel', xp: r.xp, won, levelUp: r.levelUp });
+}
+
+// ---------------------------------------------------------------------
+//  Animation de découverte (file d'attente, touche ou clic pour passer)
+// ---------------------------------------------------------------------
+const revealQueue = [];
+let revealOn = false;
+function queueReveal(ev) {
+  revealQueue.push(ev);
+  if (revealOn) return;
+  revealOn = true; // une seule animation à la fois, les suivantes attendent
+  clearTimeout(nextReveal.t);
+  nextReveal.t = setTimeout(nextReveal, 400);
+}
+function nextReveal() {
+  const box = $('#reveal');
+  const ev = revealQueue.shift();
+  if (!ev) { revealOn = false; box.hidden = true; box.className = 'reveal'; return; }
+  revealOn = true;
+  let html, cls = 'reveal', ms = 1600;
+  if (ev.type === 'new') {
+    const r = rarityOf(ev.car.rarity);
+    cls += ` rar-${ev.car.rarity}`;
+    ms = { C: 1800, U: 1900, R: 2200, E: 2600, L: 3400, M: 4000 }[ev.car.rarity];
+    html = `<div class="reveal-card" style="--rar:${r.color}">
+      <div class="reveal-flash"></div>${ev.car.rarity === 'L' || ev.car.rarity === 'M' ? '<div class="reveal-rays"></div><div class="reveal-sparks">' + '<i></i>'.repeat(14) + '</div>' : ''}
+      <p class="reveal-kicker">Nouvelle découverte</p>
+      <div class="reveal-car">${CAR_SVG}</div>
+      <h2>${esc(ev.car.name)}</h2>
+      <p class="reveal-rar">${esc(r.name)}</p>
+      <p class="reveal-xp">+${ev.xp} XP</p>
+      <p class="reveal-dex">CarDex ${P.progress(profile).found}/${CX.CARS.length}</p>
+    </div>`;
+  } else if (ev.type === 'repeat') {
+    html = `<div class="reveal-card small" style="--rar:${rarityOf(ev.car.rarity).color}"><p class="reveal-kicker">Nouvel exemplaire</p><h2>${esc(ev.car.name)}</h2><p class="reveal-xp">+${ev.xp} XP</p></div>`;
+  } else if (ev.type === 'other') {
+    html = `<div class="reveal-card small"><p class="reveal-kicker">Hors catalogue</p><h2>${esc(ev.label)}</h2><p class="muted small">Ajoutée à « Autres voitures repérées »</p><p class="reveal-xp">+${ev.xp} XP</p></div>`;
+  } else if (ev.type === 'game') {
+    html = `<div class="reveal-card small"><p class="reveal-kicker">Partie terminée</p>${ev.newCity ? `<h2>Nouvelle destination : ${esc(ev.city)}</h2>` : ''}<p class="reveal-xp">+${ev.xp} XP</p></div>`;
+  } else if (ev.type === 'duel') {
+    html = `<div class="reveal-card small"><p class="reveal-kicker">${ev.won ? 'Duel gagné' : 'Duel terminé'}</p><p class="reveal-xp">+${ev.xp} XP</p></div>`;
+  }
+  if (ev.levelUp) html += `<div class="reveal-level">Niveau ${ev.levelUp} · ${esc(P.titleFor(ev.levelUp))}</div>`;
+  if (reducedMotion()) { cls += ' still'; ms = Math.min(ms, 1800); }
+  box.className = cls;
+  box.innerHTML = html + '<p class="reveal-skip">Touche pour continuer</p>';
+  box.hidden = false;
+  clearTimeout(nextReveal.t);
+  nextReveal.t = setTimeout(nextReveal, ms + (ev.levelUp ? 900 : 0));
+}
+
+// ---------------------------------------------------------------------
+//  Bandeau profil de l'accueil
+// ---------------------------------------------------------------------
+function renderProfileStrip() {
+  const box = $('#profile-strip');
+  if (!box) return;
+  const li = P.levelInfo(profile.xp);
+  const pr = P.progress(profile);
+  box.innerHTML = `
+    <div class="ps-level"><small>NIV</small><b>${li.level}</b></div>
+    <div class="ps-main">
+      <div class="ps-title">${esc(li.title)}</div>
+      <div class="xpbar"><i style="width:${Math.round(li.pct * 100)}%"></i></div>
+      <div class="ps-xp">${li.xp.toLocaleString('fr-FR')} XP${li.level < P.CONFIG.maxLevel ? ` · niveau ${li.level + 1} à ${li.to.toLocaleString('fr-FR')}` : ''}</div>
+    </div>
+    <button class="btn ps-dex" id="btn-cardex" type="button"><span>CarDex</span><b>${pr.found}/${pr.total}</b></button>`;
+  $('#btn-cardex').addEventListener('click', openCardex);
+}
+
+// ---------------------------------------------------------------------
+//  Écran CarDex
+// ---------------------------------------------------------------------
+const dexUi = { q: '', filter: 'all', rarity: '', cat: '', country: '', brand: '', sort: 'rarity' };
+function openCardex() {
+  show('screen-cardex');
+  renderCardex();
+}
+function dexCars() {
+  const q = normTxt(dexUi.q);
+  let list = CX.CARS.filter((c) => {
+    const d = profile.discoveries[c.id];
+    if (dexUi.filter === 'found' && !d) return false;
+    if (dexUi.filter === 'missing' && d) return false;
+    if (dexUi.filter === 'fav' && !profile.favorites.includes(c.id)) return false;
+    if (dexUi.rarity && c.rarity !== dexUi.rarity) return false;
+    if (dexUi.cat && c.cat !== dexUi.cat) return false;
+    if (dexUi.country && c.country !== dexUi.country) return false;
+    if (dexUi.brand && c.brand !== dexUi.brand) return false;
+    if (q && !normTxt(`${c.name} ${c.alias.join(' ')} ${CX.CATEGORIES[c.cat]}`).includes(q)) return false;
+    return true;
+  });
+  const ord = (c) => rarityOf(c.rarity).order;
+  const last = (c) => (profile.discoveries[c.id] ? profile.discoveries[c.id].last || 0 : 0);
+  const sorters = {
+    rarity: (a, b) => (!!profile.discoveries[b.id] - !!profile.discoveries[a.id]) || ord(b) - ord(a) || a.name.localeCompare(b.name), // découverts d'abord
+    brand: (a, b) => a.name.localeCompare(b.name),
+    recent: (a, b) => last(b) - last(a) || ord(b) - ord(a),
+    year: (a, b) => (parseInt(a.years, 10) || 3000) - (parseInt(b.years, 10) || 3000),
+  };
+  return list.sort(sorters[dexUi.sort] || sorters.rarity);
+}
+function renderCardex() {
+  const li = P.levelInfo(profile.xp);
+  const pr = P.progress(profile);
+  $('#dex-profile').innerHTML = `
+    <div class="ps-level"><small>NIV</small><b>${li.level}</b></div>
+    <div class="ps-main"><div class="ps-title">${esc(li.title)}</div>
+      <div class="xpbar"><i style="width:${Math.round(li.pct * 100)}%"></i></div>
+      <div class="ps-xp">${li.xp.toLocaleString('fr-FR')} XP · ${profile.stats.games} partie${profile.stats.games > 1 ? 's' : ''} · ${Object.keys(profile.cities).length} destination${Object.keys(profile.cities).length > 1 ? 's' : ''} · ${profile.stats.duelWins}/${profile.stats.duels} duels gagnés</div></div>
+    <div class="dex-total"><b>${pr.found}</b><small>/${pr.total}</small><span>${Math.round(pr.pct * 100)} %</span></div>`;
+  $('#dex-demo').hidden = !state.demo;
+  // progression par rareté
+  $('#dex-rarities').innerHTML = Object.entries(P.CONFIG.rarity).map(([k, r]) => {
+    const x = P.progress(profile, (c) => c.rarity === k);
+    return `<button class="rar-chip${dexUi.rarity === k ? ' on' : ''}" data-rar="${k}" style="--rar:${r.color}" type="button">${esc(r.name)} <b>${x.found}/${x.total}</b></button>`;
+  }).join('');
+  $('#dex-rarities').querySelectorAll('.rar-chip').forEach((b) => b.addEventListener('click', () => { dexUi.rarity = dexUi.rarity === b.dataset.rar ? '' : b.dataset.rar; $('#dex-rarity').value = dexUi.rarity; renderCardex(); }));
+  // progression par marque et par pays
+  const group = (keyOf, labelOf) => {
+    const m = new Map();
+    for (const c of CX.CARS) { const k = keyOf(c); const g = m.get(k) || { k, label: labelOf(c), found: 0, total: 0 }; g.total++; if (profile.discoveries[c.id]) g.found++; m.set(k, g); }
+    return [...m.values()].sort((a, b) => b.found / b.total - a.found / a.total || a.label.localeCompare(b.label));
+  };
+  const rows = (arr, attr) => arr.map((g) => `<button class="prog-row${dexUi[attr] === g.k ? ' on' : ''}" data-${attr}="${g.k}" type="button"><span>${esc(g.label)}</span><i><u style="width:${Math.round(g.found / g.total * 100)}%"></u></i><b>${g.found}/${g.total}</b></button>`).join('');
+  $('#dex-brands').innerHTML = rows(group((c) => c.brand, (c) => c.brandName), 'brand');
+  $('#dex-countries').innerHTML = rows(group((c) => c.country, (c) => countryName(c.country)), 'country');
+  $('#dex-cats').innerHTML = rows(group((c) => c.cat, (c) => CX.CATEGORIES[c.cat]), 'cat');
+  for (const [sel, attr] of [['#dex-brands', 'brand'], ['#dex-countries', 'country'], ['#dex-cats', 'cat']]) {
+    $(sel).querySelectorAll('.prog-row').forEach((b) => b.addEventListener('click', () => {
+      dexUi[attr] = dexUi[attr] === b.dataset[attr] ? '' : b.dataset[attr];
+      syncDexControls();
+      renderCardex();
+      $('#dex-grid').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    }));
+  }
+  renderDexGrid();
+  renderOthers();
+}
+function renderDexGrid() {
+  const grid = $('#dex-grid');
+  const list = dexCars();
+  grid.innerHTML = '';
+  $('#dex-count').textContent = `${list.length} modèle${list.length > 1 ? 's' : ''}`;
+  if (!list.length) { grid.appendChild(el('p', 'muted small dex-empty', 'Aucun modèle ne correspond à ces filtres.')); return; }
+  const frag = document.createDocumentFragment();
+  for (const c of list) {
+    const d = profile.discoveries[c.id];
+    const r = rarityOf(c.rarity);
+    const fav = profile.favorites.includes(c.id);
+    const b = el('button', `dex-card${d ? ' found' : ' missing'} rar-${c.rarity}`, `
+      <span class="dex-rar">${esc(r.name)}</span>${fav ? '<span class="dex-fav">★</span>' : ''}
+      <span class="dex-sil">${CAR_SVG}</span>
+      <span class="dex-brand">${flagHtml(c.country)}${esc(c.brandName)}</span>
+      <b class="dex-model">${esc(c.model)}</b>
+      <small>${d ? `×${d.count} · ${esc(d.first.city || '')}` : esc(CX.CATEGORIES[c.cat])}</small>`);
+    b.style.setProperty('--rar', r.color);
+    b.type = 'button';
+    b.addEventListener('click', () => openCarSheet(c.id));
+    frag.appendChild(b);
+  }
+  grid.appendChild(frag);
+}
+function renderOthers() {
+  const o = Object.values(profile.others).sort((a, b) => (b.first.t || 0) - (a.first.t || 0));
+  $('#dex-others-wrap').hidden = !o.length;
+  $('#dex-others-n').textContent = o.length;
+  $('#dex-others').innerHTML = o.map((x) => `<li><b>${esc(x.label)}</b><small>${x.count > 1 ? `×${x.count} · ` : ''}${esc(x.first.city || '')} · ${fmtDate(x.first.t)}${x.value ? ` · ≈ ${fmtEuro(x.value)}` : ''}</small></li>`).join('');
+}
+function syncDexControls() {
+  $('#dex-filter').value = dexUi.filter;
+  $('#dex-rarity').value = dexUi.rarity;
+  $('#dex-cat').value = dexUi.cat;
+  $('#dex-country').value = dexUi.country;
+  $('#dex-brand').value = dexUi.brand;
+  $('#dex-sort').value = dexUi.sort;
+}
+
+// Fiche détaillée d'un modèle
+function openCarSheet(id) {
+  const c = CX.CARS.find((x) => x.id === id);
+  if (!c) return;
+  const d = profile.discoveries[id];
+  const r = rarityOf(c.rarity);
+  const fav = profile.favorites.includes(id);
+  const row = (k, v) => `<tr><th>${k}</th><td>${v}</td></tr>`;
+  $('#car-sheet').style.setProperty('--rar', r.color);
+  $('#car-sheet').innerHTML = `
+    <div class="sheet-head rar-${c.rarity}">
+      <span class="dex-sil big${d ? '' : ' missing'}">${CAR_SVG}</span>
+      <div><p class="dex-brand">${flagHtml(c.country)}${esc(c.brandName)}</p><h2>${esc(c.model)}</h2><p class="sheet-rar">${esc(r.name)} · ${r.xp} XP à la découverte</p></div>
+    </div>
+    <table class="sheet-table">
+      ${row('Constructeur', esc(c.brandName))}
+      ${row('Pays', esc(countryName(c.country)))}
+      ${row('Catégorie', esc(CX.CATEGORIES[c.cat]))}
+      ${row('Production', c.years ? esc(c.years.replace('-', ' – ').replace(/ – $/, ' – aujourd\'hui')) : '<span class="muted">non renseignée</span>')}
+      ${row('Fiche technique', '<span class="muted">pas encore renseignée (seules des données vérifiées seront ajoutées)</span>')}
+    </table>
+    ${d ? `<h3>Tes découvertes</h3><table class="sheet-table">
+      ${row('Première découverte', `${fmtDate(d.first.t)} · ${esc(d.first.city || '')}${d.first.place ? `, ${esc(d.first.place)}` : ''}`)}
+      ${row('Exemplaires distincts', d.count)}
+      ${row('Meilleure cote estimée', d.bestValue ? `${fmtEuro(d.bestValue)} <small class="muted">(Gemini)</small>` : '—')}
+      ${row('Identifiée comme', esc(d.first.label || ''))}
+    </table>
+    <ol class="sheet-history">${d.history.slice().reverse().map((h) => `<li>${fmtDate(h.t)} · ${esc(h.city || '')}${panoLink(h) ? ` · <a href="${panoLink(h)}" target="_blank" rel="noopener">voir le lieu</a>` : ''}</li>`).join('')}</ol>`
+      : '<p class="muted">Pas encore découverte. Photographie-la et garde la photo dans ta sélection pour la débloquer.</p>'}
+    <div class="sheet-actions">
+      <button class="btn" id="btn-sheet-fav" type="button">${fav ? '★ Retirer des favoris' : '☆ Ajouter aux favoris'}</button>
+      <button class="btn primary" id="btn-sheet-close" type="button">Fermer</button>
+    </div>`;
+  $('#btn-sheet-fav').addEventListener('click', () => {
+    const i = profile.favorites.indexOf(id);
+    if (i >= 0) profile.favorites.splice(i, 1); else profile.favorites.push(id);
+    saveProfile();
+    openCarSheet(id);
+    renderDexGrid();
+  });
+  $('#btn-sheet-close').addEventListener('click', () => closeModal('#modal-car'));
+  openModal('#modal-car');
+}
+
+// Export / import de la sauvegarde
+function exportSave() {
+  const blob = new Blob([P.exportProfile(profile)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `superspot-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+async function importSave(file) {
+  if (!file) return;
+  try {
+    const p = P.importProfile(await file.text());
+    const n = Object.keys(p.discoveries).length;
+    if (!confirm(`Remplacer ta progression actuelle (${profile.xp} XP) par cette sauvegarde (${p.xp} XP, ${n} modèle${n > 1 ? 's' : ''}) ?`)) return;
+    try { localStorage.setItem(PROFILE_STORAGE + '.backup', JSON.stringify(profile)); } catch (e) { /* rien */ }
+    profile = p;
+    saveProfile();
+    renderCardex();
+    toast('Sauvegarde importée.', 2500);
+  } catch (e) {
+    toast(e.message || 'Import impossible.', 4000);
+  }
+}
+
+function initProgress() {
+  const opt = (v, t) => new Option(t, v);
+  const sel = (id, first, entries) => { const s = $(id); s.appendChild(opt('', first)); for (const [v, t] of entries) s.appendChild(opt(v, t)); };
+  sel('#dex-rarity', 'Toutes les raretés', Object.entries(P.CONFIG.rarity).map(([k, r]) => [k, r.name]));
+  sel('#dex-cat', 'Toutes les catégories', Object.entries(CX.CATEGORIES));
+  sel('#dex-country', 'Tous les pays', [...new Set(CX.CARS.map((c) => c.country))].map((cc) => [cc, countryName(cc)]).sort((a, b) => a[1].localeCompare(b[1])));
+  sel('#dex-brand', 'Toutes les marques', Object.entries(CX.BRANDS).filter(([k]) => CX.CARS.some((c) => c.brand === k)).map(([k, b]) => [k, b[0]]).sort((a, b) => a[1].localeCompare(b[1])));
+  for (const [id, key] of [['#dex-filter', 'filter'], ['#dex-rarity', 'rarity'], ['#dex-cat', 'cat'], ['#dex-country', 'country'], ['#dex-brand', 'brand'], ['#dex-sort', 'sort']]) {
+    $(id).addEventListener('change', () => { dexUi[key] = $(id).value; renderCardex(); });
+  }
+  let t = 0;
+  $('#dex-search').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { dexUi.q = $('#dex-search').value; renderDexGrid(); }, 120); });
+  $('#btn-dex-back').addEventListener('click', goHome);
+  $('#btn-dex-export').addEventListener('click', exportSave);
+  $('#btn-dex-import').addEventListener('click', () => $('#dex-import-file').click());
+  $('#dex-import-file').addEventListener('change', (e) => { importSave(e.target.files[0]); e.target.value = ''; });
+  $('#modal-car').addEventListener('click', (e) => { if (e.target.id === 'modal-car') closeModal('#modal-car'); });
+  $('#reveal').addEventListener('click', () => { clearTimeout(nextReveal.t); nextReveal(); });
+  // le profil peut changer dans un autre onglet
+  addEventListener('storage', (e) => { if (e.key === PROFILE_STORAGE) { profile = loadProfile(); renderProfileStrip(); } });
+  renderProfileStrip();
+}
+initProgress();
