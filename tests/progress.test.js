@@ -101,6 +101,29 @@ t('trophées', () => {
   assert.ok(P.trophyState(p).every((t) => t.current <= t.goal));
   const ids2 = new Set(); for (const t of P.TROPHIES) { assert.ok(!ids2.has(t.id)); ids2.add(t.id); assert.ok(P.TIER[t.tier]); }
 });
+t('jury IA : validation et records', () => {
+  const J = require('../jury.js');
+  const r = J.normalize({ vehicule_eligible: true, cadrage: 30, angle: '18', visibilite: 19.6, composition: -3, interet: 7, commentaire: '  Beau   trois-quarts ', ameliorations: 'x' }, 'L');
+  assert.deepStrictEqual(r.parts, { cadrage: 25, angle: 18, visibilite: 20, composition: 0, interet: 18 });
+  assert.strictEqual(r.raritySource, 'cardex'); assert.strictEqual(r.total, 81); assert.strictEqual(r.photo100, 79);
+  assert.strictEqual(r.comment, 'Beau trois-quarts');
+  const ia = J.normalize({ cadrage: 10, angle: 10, visibilite: 10, composition: 10, interet: 9 }, null);
+  assert.strictEqual(ia.raritySource, 'ia'); assert.strictEqual(ia.total, 49);
+  const rej = J.normalize({ vehicule_eligible: false, raison_rejet: 'pas de voiture', cadrage: 3, angle: 2, visibilite: 0, composition: 4, interet: 20 }, 'M');
+  assert.strictEqual(rej.parts.interet, 0); assert.ok(!rej.eligible);
+  assert.throws(() => J.normalize({ angle: 3 }));
+  assert.throws(() => J.normalize(null));
+  const p = P.newProfile();
+  P.registerShot(p, shot(20, 'F40'));
+  const a = P.recordScore(p, 20, { total: 92, parts: { cadrage: 25 } }, 'ferrari-f40');
+  assert.strictEqual(a.xp, 25); assert.strictEqual(a.record, false); assert.strictEqual(a.modelBest, null);
+  assert.strictEqual(P.recordScore(p, 20, { total: 99, parts: {} }, 'ferrari-f40'), null); // une seule note par photo
+  const b = P.recordScore(p, 21, { total: 95, parts: {} }, 'ferrari-f40');
+  assert.ok(b.record); assert.strictEqual(b.modelBest, 92);
+  assert.strictEqual(p.discoveries['ferrari-f40'].bestScore, 95);
+  const ids = P.checkTrophies(p).map((x) => x.trophy.id);
+  assert.ok(ids.includes('jury-1') && ids.includes('good-angle') && !ids.includes('eye'));
+});
 t('catalogue cohérent', () => {
   const C = require('../cars.js');
   const ids = new Set();

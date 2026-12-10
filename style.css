@@ -1213,3 +1213,22 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .tro-bar u { display: block; height: 100%; background: var(--tier); }
 .trophy-cup svg { width: 76px; height: 76px; fill: var(--rar); filter: drop-shadow(0 0 14px var(--rar)); animation: reveal-car .8s ease-out both; }
 @media (max-width: 700px) { .tro-grid { grid-template-columns: 1fr; } }
+
+/* Jury IA */
+.jury { margin-top: 10px; padding: 10px; border-radius: 8px; background: #0f1115; border: 1px solid #262a33; }
+.jury p { margin: 0; }
+.jury-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.jury-total { font-family: var(--display); font-style: italic; font-weight: 800; font-size: 2.1rem; line-height: 1; color: var(--gold); text-shadow: 0 0 10px rgba(255, 196, 61, .4); }
+.jury-total small { font-size: 1rem; color: var(--muted); }
+.jury-sub { font-size: .8rem; color: var(--muted); }
+.jury-sub b { color: var(--text); }
+.jury-sub em { color: #3ecf6e; font-style: normal; font-weight: 700; }
+.jury-detail { margin: 6px 0; font-size: .8rem; }
+.jury-detail summary { cursor: pointer; color: var(--muted); }
+.jury-row { display: grid; grid-template-columns: 1fr 70px 44px; gap: 8px; align-items: center; margin-top: 4px; }
+.jury-row i { height: 5px; background: #22252d; border-radius: 2px; overflow: hidden; }
+.jury-row u { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--gold)); }
+.jury-row b { text-align: right; font-weight: 600; }
+.jury-comment { font-style: italic; font-size: .85rem; margin-top: 6px !important; }
+.jury-tip { font-size: .8rem; color: var(--muted); margin-top: 4px !important; }
+.jury-reject { font-size: .8rem; color: var(--accent-2); margin-top: 4px !important; }

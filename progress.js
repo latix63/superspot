@@ -23,6 +23,8 @@
       duelWin: 50,         // duel gagné
       repeatSighting: 2,   // modèle déjà découvert, mais nouvel exemplaire (autre rue)
       offCatalog: 5,       // voiture reconnue hors catalogue, première fois
+      photo80: 10,         // photo notée 80/100 ou plus par le jury IA
+      photo90: 25,         // photo notée 90/100 ou plus
     },
     minConfidence: 0.5,    // en dessous, l'identification est jugée incertaine : pas de découverte
     dupMeters: 30,         // même modèle à moins de 30 m d'une découverte précédente = même voiture
@@ -110,7 +112,7 @@
       others: {},        // voitures reconnues hors catalogue
       favorites: [],
       cities: {},        // destinations où une partie a été terminée
-      stats: { games: 0, kept: 0, duels: 0, duelWins: 0, shots: 0, worldGames: 0, nightGames: 0, duelStreak: 0, bestStreak: 0 },
+      stats: { games: 0, kept: 0, duels: 0, duelWins: 0, shots: 0, worldGames: 0, nightGames: 0, duelStreak: 0, bestStreak: 0, judged: 0, bestScore: 0, scores90: 0, perfectFrames: 0 },
       opponents: {},     // pseudo de l'adversaire → nombre de duels
       trophies: {},      // id du trophée → date de déblocage
       rewarded: [],      // clés déjà récompensées (photos, parties, duels) : pas de double XP après F5
@@ -232,6 +234,25 @@
     return { found, total: cars.length, pct: cars.length ? found / cars.length : 0 };
   }
 
+  // ---------- Jury IA ----------
+  // Enregistre la note d'une photo gardée (une seule fois par photo). carId : modèle CarDex éventuel.
+  function recordScore(p, shotId, jury, carId) {
+    const key = `jury:${shotId}`;
+    if (wasRewarded(p, key) || !jury) return null;
+    markRewarded(p, key);
+    const s = jury.total;
+    const prevBest = p.stats.bestScore;
+    p.stats.judged++;
+    p.stats.bestScore = Math.max(p.stats.bestScore, s);
+    if (s >= 90) p.stats.scores90++;
+    if (jury.parts && jury.parts.cadrage >= 25) p.stats.perfectFrames++;
+    let modelBest = null;
+    const d = carId && p.discoveries[carId];
+    if (d) { modelBest = d.bestScore || null; d.bestScore = Math.max(d.bestScore || 0, s); }
+    const xp = s >= 90 ? CONFIG.xp.photo90 : s >= 80 ? CONFIG.xp.photo80 : 0;
+    return { record: p.stats.judged > 1 && s > prevBest, modelBest, xp, ...addXp(p, xp) };
+  }
+
   // ---------- Trophées ----------
   // value(p) donne la progression actuelle, goal l'objectif. Seulement des données réellement suivies par le jeu.
   const TIER = { bronze: { name: 'Bronze', color: '#cd7f32', xp: 25 }, argent: { name: 'Argent', color: '#c9d1d9', xp: 50 }, or: { name: 'Or', color: '#ffc21a', xp: 100 }, platine: { name: 'Platine', color: '#9fe8ff', xp: 250 } };
@@ -243,6 +264,10 @@
     { id: 'first-flash', cat: 'Photographie', name: 'Premier flash', desc: 'Prendre ton premier cliché.', tier: 'bronze', goal: 1, value: (p) => p.stats.shots },
     { id: 'shots-100', cat: 'Photographie', name: 'Mitrailleur', desc: 'Prendre 100 clichés.', tier: 'argent', goal: 100, value: (p) => p.stats.shots },
     { id: 'paparazzi', cat: 'Photographie', name: 'Paparazzi', desc: 'Prendre 1 000 clichés.', tier: 'or', goal: 1000, value: (p) => p.stats.shots },
+    { id: 'jury-1', cat: 'Photographie', name: 'Devant le jury', desc: 'Faire noter une photo par le jury IA.', tier: 'bronze', goal: 1, value: (p) => p.stats.judged },
+    { id: 'good-angle', cat: 'Photographie', name: 'Le bon angle', desc: 'Obtenir 25/25 en cadrage.', tier: 'argent', goal: 1, value: (p) => p.stats.perfectFrames },
+    { id: 'perfectionist', cat: 'Photographie', name: 'Perfectionniste', desc: 'Obtenir 10 photos notées 90/100 ou plus.', tier: 'or', goal: 10, value: (p) => p.stats.scores90 },
+    { id: 'eye', cat: 'Photographie', name: 'L\'œil du photographe', desc: 'Obtenir 100/100.', tier: 'platine', goal: 100, value: (p) => p.stats.bestScore },
     // Collection
     { id: 'first-find', cat: 'Collection', name: 'Première découverte', desc: 'Débloquer ton premier modèle du CarDex.', tier: 'bronze', goal: 1, value: (p) => found(p) },
     { id: 'finds-10', cat: 'Collection', name: 'Jeune collectionneur', desc: 'Découvrir 10 modèles.', tier: 'bronze', goal: 10, value: (p) => found(p) },
@@ -300,7 +325,7 @@
     return migrate(p);
   }
 
-  const api = { CONFIG, levelFor, titleFor, levelInfo, matchCar, parseYears, newProfile, migrate, registerShot, rewardGame, rewardDuel, progress, TIER, TROPHIES, checkTrophies, trophyState, exportProfile, importProfile, meters };
+  const api = { CONFIG, levelFor, titleFor, levelInfo, matchCar, parseYears, newProfile, migrate, registerShot, rewardGame, rewardDuel, recordScore, progress, TIER, TROPHIES, checkTrophies, trophyState, exportProfile, importProfile, meters };
   root.PROGRESS = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -58,6 +58,16 @@ function registerKept(shot) {
   else if (ev.type === 'dup') toast(`${ev.car.name} : déjà photographiée ici, pas de nouvelle découverte.`, 3000);
   if (ev.type !== 'skip') afterProgress();
 }
+// Note du jury IA sur une photo gardée : records, XP, trophées. Renvoie de quoi afficher le record.
+function progressOnJury(shot, jury) {
+  if (state.demo || !shot.kept) return null;
+  const c = shot.car && shot.car.status === 'ok' && shot.car.src === 'gemini' ? P.matchCar(shot.car) : null;
+  const r = P.recordScore(profile, shot.id, jury, c && c.car && profile.discoveries[c.car.id] ? c.car.id : null);
+  if (!r) return null;
+  if (r.xp) queueReveal({ type: 'photo', xp: r.xp, score: jury.total, levelUp: r.levelUp });
+  afterProgress();
+  return r;
+}
 // Chaque cliché compte pour les trophées de photographie (pas en démo)
 function progressOnShot() {
   if (state.demo) return;
@@ -117,6 +127,8 @@ function nextReveal() {
       <p class="reveal-kicker">Trophée ${esc(tier.name)}${ev.trophy.secret ? ' secret' : ''}</p>
       <div class="trophy-cup">${CUP_SVG}</div>
       <h2>${esc(ev.trophy.name)}</h2><p class="muted small">${esc(ev.trophy.desc)}</p><p class="reveal-xp">+${ev.xp} XP</p></div>`;
+  } else if (ev.type === 'photo') {
+    html = `<div class="reveal-card small"><p class="reveal-kicker">Jury IA</p><h2>${ev.score}/100</h2><p class="muted small">${ev.score >= 90 ? 'Photo exceptionnelle' : 'Très belle photo'}</p><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   } else if (ev.type === 'duel') {
     html = `<div class="reveal-card small"><p class="reveal-kicker">${ev.won ? 'Duel gagné' : 'Duel terminé'}</p><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   }
