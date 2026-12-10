@@ -71,7 +71,7 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 |---|---|---|
 | Jury IA (note /100, 5 critères, commentaire, conseil) | Implémentée, testée (Gemini simulé) | `jury.js`. Photo retouchée notée sous chaque résultat. « Intérêt et rareté » pris dans le CarDex quand le modèle est reconnu (identique pour tous), sinon estimé par l'IA. Réponse validée et bornée. Appels en file (un à la fois), une seule note par photo. |
 | Records et XP photo | Implémentée, testée | Record perso, meilleure note par modèle, +10 XP dès 80/100, +25 XP dès 90/100. Trophées : Devant le jury, Le bon angle, Perfectionniste, L'œil du photographe. |
-| Règle de duel « Jury IA » | À faire | Prochaine étape. |
+| Règle de duel « Jury IA » | Implémentée, testée (Gemini simulé) | Choix de l'hôte dans le salon. Chaque joueur fait noter ses 3 photos avant l'envoi (même modèle, même barème), total /300 par manche. Limite : la note est calculée sur l'appareil du joueur, donc non vérifiable ; acceptable entre amis, à rendre autoritaire côté serveur pour un mode classé (**Backend**). |
 
 ### Phases suivantes
 | Phase | Fonctions | Statut |
@@ -92,3 +92,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 2026-12-10 · V2.0 étape 1 : CarDex, raretés, XP, niveaux, profil, export/import, animations. Cache `?v=45`.
 - 2026-12-10 · V2.0 étape 2 : trophées (25), statistiques de clichés et de duels. Cache `?v=46`.
 - 2026-12-10 · V2.1 étape 1 : Jury IA en solo, contre la montre et Open World. Cache `?v=47`.
+- 2026-12-10 · V2.1 étape 2 : règle de duel Jury IA. Cache `?v=48`.
