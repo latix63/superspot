@@ -556,6 +556,7 @@ function shoot() {
   renderStrip();
   sendStatus();
   showPreview(shot);
+  pauseDuelClock();
   identifyCar(shot);
   if (state.shots.length >= MAX_SHOTS) {
     toast('Pellicule terminée ! Supprime une photo ratée pour en reprendre une, sinon on passe au développement.', 3500);
@@ -935,6 +936,7 @@ function armPreviewTimer(shot, ms) {
 }
 
 function hidePreview() {
+  resumeDuelClock();
   clearTimeout(showPreview._t);
   state.previewId = null;
   $('#shot-preview').classList.remove('show');
@@ -1771,7 +1773,7 @@ function saveDuel() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       code: live.code, role: live.role, id: live.id, oppId: live.oppId, oppName: live.opp.name,
-      round: live.round, scores: live.scores, spotId: live.spotId, start: live.start, endsAt: live.endsAt, graceUsed: live.graceUsed,
+      round: live.round, scores: live.scores, spotId: live.spotId, start: live.start, endsAt: live.endsAt + (live.pausedAt ? Date.now() - live.pausedAt : 0), graceUsed: live.graceUsed,
       noMove: live.noMove, history: live.history,
       myPacked: live.myPacked, myNotes: live.myNotes, oppPhotos: live.oppPhotos, oppNotes: live.oppNotes,
       t: Date.now(),
@@ -2118,7 +2120,7 @@ function sendSync() {
   const live = state.live;
   send({
     t: 'sync', r: live.round, scores: live.scores, spot: live.spotId, start: live.start,
-    left: live.start ? live.endsAt - Date.now() : null,
+    left: live.start ? live.endsAt - duelNow(live) : null,
     photos: live.myPacked, notes: live.myNotes,
     gotPhotos: !!live.oppPhotos, gotNotes: !!live.oppNotes,
     phase: live.phase, shots: state.shots.length, city: state.spot ? state.spot.name : '',
@@ -2272,9 +2274,29 @@ function startDuelClock(endsAt) {
   clearInterval(live.tick);
   live.tick = setInterval(() => {
     if (state.live !== live) return;
+    if (live.pausedAt && Date.now() - live.pausedAt > CLOCK_PAUSE_MAX) resumeDuelClock();
     renderDuelBar();
-    if (!live.mineDone && Date.now() >= live.endsAt) timeUp();
+    if (!live.mineDone && duelNow(live) >= live.endsAt) timeUp();
   }, 250);
+}
+
+// Chrono en pause pendant l'aperçu du cliché qu'on vient de prendre (gardé ou supprimé : il repart).
+// 20 s maximum par photo, pour qu'on ne puisse pas arrêter le temps indéfiniment.
+const CLOCK_PAUSE_MAX = 20 * 1000;
+const duelNow = (live) => live.pausedAt || Date.now();
+function pauseDuelClock() {
+  const live = state.live;
+  if (!live || live.mineDone || live.graceUsed || live.pausedAt || live.phase !== 'game') return;
+  live.pausedAt = Date.now();
+  renderDuelBar();
+}
+function resumeDuelClock() {
+  const live = state.live;
+  if (!live || !live.pausedAt) return;
+  live.endsAt += Date.now() - live.pausedAt;
+  live.pausedAt = 0;
+  saveDuel();
+  renderDuelBar();
 }
 
 function renderDuelBar() {
@@ -2286,9 +2308,9 @@ function renderDuelBar() {
   let clock = '✓';
   let low = false;
   if (!live.mineDone) {
-    const left = Math.max(0, live.endsAt - Date.now());
+    const left = Math.max(0, live.endsAt - duelNow(live));
     const s = Math.ceil(left / 1000);
-    clock = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    clock = `${live.pausedAt ? '⏸ ' : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     low = s <= 30 || live.graceUsed;
   }
   const o = live.opp;
