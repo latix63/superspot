@@ -598,7 +598,7 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); font-size: .85rem; font-weight: 600;
 }
 .car-tag[hidden] { display: none; }
-.car-tag-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.car-tag-name { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
 .car-tag:not(:has(.car-tag-lens)) { padding-right: 10px; }
 .car-tag.pending .car-tag-name { opacity: .75; animation: tag-blink 1.2s ease-in-out infinite; }
 @keyframes tag-blink { 50% { opacity: .35; } }
