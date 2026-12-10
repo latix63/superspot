@@ -92,6 +92,14 @@ function initHome() {
   }
   $('#btn-start').addEventListener('click', () => startGame());
   $('#btn-start-duel').addEventListener('click', () => openDuelModal());
+  $('#btn-start-world').addEventListener('click', openWorldModal);
+  $('#btn-world-go').addEventListener('click', runWorldSearch);
+  $('#btn-world-close').addEventListener('click', () => closeModal('#modal-world'));
+  $('#world-search').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') runWorldSearch();
+    if (e.key === 'Escape') closeModal('#modal-world');
+    e.stopPropagation();
+  });
 }
 
 // Vérifie pseudo + clé avant de jouer. Renvoie false (avec un message) si quelque chose manque.
@@ -280,7 +288,68 @@ function initMinimap() {
   update();
 }
 
-const spotById = (id) => SPOTS.find((s) => s.id === id) || SPOTS[0];
+const spotById = (id) => (typeof id === 'string' && id.startsWith('w|') ? parseWorldId(id) : null) || SPOTS.find((s) => s.id === id) || SPOTS[0];
+
+// ---------- Open World : n'importe quel endroit sur Terre ----------
+// L'identifiant contient tout (coordonnées + nom) : il passe tel quel dans les sauvegardes et les duels.
+function worldSpot(lat, lng, name, place) {
+  const clean = (t) => String(t || '').replace(/\|/g, ' ').slice(0, 60);
+  const n = clean(name) || 'Open World', pl = clean(place) || 'Open World';
+  return { id: `w|${(+lat).toFixed(5)}|${(+lng).toFixed(5)}|${n}|${pl}`, name: n, place: pl, points: [[+lat, +lng]], world: true };
+}
+function parseWorldId(id) {
+  const [, lat, lng, name, place] = id.split('|');
+  if (!Number.isFinite(+lat) || !Number.isFinite(+lng)) return null;
+  return { id, name: name || 'Open World', place: place || 'Open World', points: [[+lat, +lng]], world: true };
+}
+
+// Recherche d'un lieu : coordonnées ou lien Google Maps collé, sinon géocodage Google
+async function searchWorld(q) {
+  q = q.trim();
+  const m = q.match(/@?(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)/);
+  if (m && Math.abs(+m[1]) <= 90 && Math.abs(+m[2]) <= 180) {
+    return [{ name: `${(+m[1]).toFixed(4)}, ${(+m[2]).toFixed(4)}`, place: 'Coordonnées GPS', lat: +m[1], lng: +m[2] }];
+  }
+  if (state.demo) throw new Error('La recherche mondiale a besoin de Google Maps (pas en mode démo).');
+  await loadMaps(state.key);
+  let res;
+  try {
+    res = await new google.maps.Geocoder().geocode({ address: q, language: 'fr' });
+  } catch (e) {
+    const code = (e && (e.code || e.message)) || '';
+    if (/ZERO_RESULTS/.test(code)) return [];
+    if (/REQUEST_DENIED|not authorized|not activated/i.test(code)) {
+      throw new Error('Recherche refusée : active « Geocoding API » sur ta clé Google (console.cloud.google.com).');
+    }
+    throw new Error('Recherche impossible pour le moment.');
+  }
+  return (res.results || []).slice(0, 6).map((r) => {
+    const parts = r.formatted_address.split(',').map((t) => t.trim());
+    const loc = r.geometry.location;
+    return { name: parts[0], place: parts.slice(1).join(', ') || parts[0], lat: loc.lat(), lng: loc.lng() };
+  });
+}
+
+// Affiche les résultats dans une liste ; chaque résultat appelle onPick(spot)
+async function renderWorldResults(list, q, onPick) {
+  list.innerHTML = '';
+  list.appendChild(el('p', 'muted small travel-empty', `🌍 Recherche de « ${esc(q)} »…`));
+  try {
+    const found = await searchWorld(q);
+    list.innerHTML = '';
+    if (!found.length) list.appendChild(el('p', 'muted small travel-empty', 'Aucun lieu trouvé. Essaie avec la ville ou le pays.'));
+    for (const f of found) {
+      const b = el('button', 'travel-row', `<b>${esc(f.name)}</b><small>${esc(f.place)}</small><i>🌍</i>`);
+      b.addEventListener('click', () => onPick(worldSpot(f.lat, f.lng, f.name, f.place)));
+      list.appendChild(b);
+    }
+    const first = list.querySelector('.travel-row');
+    if (first) first.focus({ preventScroll: true });
+  } catch (e) {
+    list.innerHTML = '';
+    list.appendChild(el('p', 'small travel-empty world-error', esc(e.message || 'Recherche impossible.')));
+  }
+}
 
 // ---------------------------------------------------------------------
 //  Google Maps / Street View
@@ -342,10 +411,10 @@ function initPano() {
 
 // Cherche une vue Street View officielle de Google (voiture Google), où l'on peut se déplacer.
 // Les photos 360° publiées par des particuliers n'ont pas de flèches : on les évite.
-async function findPanorama(lat, lng) {
+async function findPanorama(lat, lng, wide) {
   const S = google.maps.StreetViewSource;
   const source = S.GOOGLE || S.OUTDOOR;
-  for (const radius of [80, 250, 800]) {
+  for (const radius of wide ? [60, 250, 1000, 5000, 20000] : [80, 250, 800]) {
     try {
       const { data } = await state.sv.getPanorama({
         location: { lat, lng },
@@ -395,12 +464,13 @@ async function travelTo(spot) {
   let data = null;
   for (const [lat, lng] of points) {
     // petit décalage aléatoire pour ne jamais apparaître exactement au même endroit
-    data = await findPanorama(lat + rand(-0.0006, 0.0006), lng + rand(-0.0006, 0.0006));
+    data = spot.world ? await findPanorama(lat, lng, true) : await findPanorama(lat + rand(-0.0006, 0.0006), lng + rand(-0.0006, 0.0006));
     if (data) break;
   }
   setLoading(false);
   if (!data) {
     toast(`Pas de Street View trouvée à ${spot.name}, essaie une autre ville.`, 3500);
+    if (spot.world && state.origin && state.origin.spot) setHudSpot(state.origin.spot);
     return;
   }
   showPano(data.location.pano, heading);
@@ -1235,13 +1305,42 @@ function renderTravelMenu() {
   list.innerHTML = '';
   const norm = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const items = SPOTS.filter((s) => !q || norm(`${s.name} ${s.place}`).includes(q));
-  if (!items.length) list.appendChild(el('p', 'muted small travel-empty', 'Aucune ville trouvée.'));
+  const worldRow = () => {
+    const b = el('button', 'travel-row world-row', `<b>🌍 Partout dans le monde</b><small>Chercher « ${esc($('#travel-search').value.trim())} » (adresse, lieu, coordonnées)</small>`);
+    b.addEventListener('click', () => renderWorldResults(list, $('#travel-search').value, (sp) => { closeTravelMenu(); travelTo(sp); }));
+    return b;
+  };
+  const canWorld = q && !state.demo;
+  if (!items.length && !canWorld) list.appendChild(el('p', 'muted small travel-empty', 'Aucune ville trouvée.'));
+  if (!items.length && canWorld) list.appendChild(worldRow());
   for (const s of items) {
     const cur = state.spot && s.id === state.spot.id;
     const b = el('button', 'travel-row' + (cur ? ' current' : ''), `<b>${esc(s.name)}</b><small>${esc(s.place)}</small>${cur ? '<i>ici</i>' : ''}`);
     b.addEventListener('click', () => { closeTravelMenu(); if (!cur) travelTo(s); });
     list.appendChild(b);
   }
+  if (items.length && canWorld) list.appendChild(worldRow());
+}
+
+// ---------- Bouton « Open World » de l'accueil ----------
+function openWorldModal() {
+  $('#home-error').textContent = '';
+  if (!checkIdentity()) return;
+  if (state.demo) { homeError('L\'Open World a besoin de Google Street View (pas en mode démo).'); return; }
+  $('#world-search').value = '';
+  $('#world-list').innerHTML = '';
+  openModal('#modal-world');
+  setTimeout(() => $('#world-search').focus(), 30);
+  loadMaps(state.key).catch(() => {});
+}
+function runWorldSearch() {
+  const q = $('#world-search').value.trim();
+  if (!q) return;
+  renderWorldResults($('#world-list'), q, async (spot) => {
+    closeModal('#modal-world');
+    state.noMove = false;
+    try { await beginSession({ spot }); } catch (e) { console.error(e); homeError(e.message || 'Impossible de démarrer.'); }
+  });
 }
 
 function closeTravelMenu() {

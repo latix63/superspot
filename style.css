@@ -1023,3 +1023,23 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
   .fan-car[data-pos="0"] img.tuned { animation: none; opacity: 1; }
   .fan-car[data-pos="0"] .flash { animation: none; }
 }
+
+/* ---------- Open World ---------- */
+.home-actions .timed-btn { grid-column: auto; }
+.home-actions .world-btn {
+  color: #dff9ff; border: 1px solid rgba(37, 230, 255, .6);
+  background: radial-gradient(120% 140% at 0% 0%, rgba(37, 230, 255, .28), transparent 60%), linear-gradient(180deg, #102a3a, #0b1820);
+  box-shadow: 0 0 18px rgba(37, 230, 255, .2);
+}
+.home-actions .world-btn:hover:not(:disabled) { border-color: var(--neon-cyan); }
+@media (max-width: 420px) { .home-actions .timed-btn, .home-actions .world-btn { grid-column: auto; } }
+.world-row-input input { font-family: var(--ui); font-size: 1rem; letter-spacing: 0; text-transform: none; text-align: left; }
+.world-list { max-height: 40vh; padding: 0; }
+.world-list .travel-row { background: rgba(255, 255, 255, .04); margin-bottom: 4px; }
+.world-list .travel-row:hover, .world-list .travel-row:focus-visible { background: rgba(37, 230, 255, .14); }
+.world-row b { color: var(--neon-cyan); }
+.world-error { color: #ff8a80; }
+.world-row-input input { min-width: 0; }
+.world-row-input .btn { flex: none; white-space: nowrap; }
+.world-row-input input { width: 0; flex: 1 1 auto; }
+.world-box, .world-box > * { min-width: 0; max-width: 100%; }
