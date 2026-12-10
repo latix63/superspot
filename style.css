@@ -644,3 +644,8 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 /* Pause : « Quitter la partie » = même bouton que « Reprendre », en version fond foncé et texte rouge */
 .pause-box .btn.primary.quit-btn { background: rgba(225, 6, 0, .06); border: 1px solid rgba(225, 6, 0, .75); color: #ff3b33; box-shadow: none; }
 .pause-box .btn.primary.quit-btn:hover { background: rgba(225, 6, 0, .16); color: #fff; }
+
+/* Lieu exact d'un cliché */
+.shot-loc { margin-top: 6px; font-size: 12px; line-height: 1.35; color: #c9ccd3; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; }
+.shot-loc a { color: #ff3b33; text-decoration: none; font-weight: 600; white-space: nowrap; }
+.shot-loc a:hover { text-decoration: underline; }

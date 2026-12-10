@@ -486,6 +486,44 @@ function onStepKeyUp(e) {
   stepKeys.held = stepKeys.held.filter((k) => k !== e.key);
 }
 
+// ---------- Lieu exact d'un cliché ----------
+const r6 = (x) => Math.round(x * 1e6) / 1e6;
+let geocodeOff = false; // l'API Geocoding n'est pas activée sur la clé : on n'insiste pas
+
+// Adresse précise (n°, rue, code postal, ville) si l'API Geocoding est autorisée ; sinon on garde celle de Street View
+function locateShot(shot) {
+  if (geocodeOff || !shot.ll || !window.google || !google.maps || !google.maps.Geocoder) return;
+  locateShot.g = locateShot.g || new google.maps.Geocoder();
+  locateShot.g.geocode({ location: { lat: shot.ll[0], lng: shot.ll[1] } }).then(({ results }) => {
+    const r = (results || []).find((x) => x.types.includes('street_address') || x.types.includes('premise')) || (results || [])[0];
+    if (r && r.formatted_address) { shot.addr = r.formatted_address.replace(/, France$/, '').slice(0, 120); refreshLoc(shot); }
+  }).catch((e) => { if (/DENIED|not authorized|not activated/i.test(String(e && (e.code || e.message)))) geocodeOff = true; });
+}
+
+function mapsUrl(shot) {
+  if (shot.pano) {
+    const q = new URLSearchParams({ api: '1', map_action: 'pano', pano: shot.pano, heading: Math.round(shot.heading || 0), pitch: Math.round(shot.pitch || 0), fov: Math.round(clamp(shot.fov || 90, 10, 100)) });
+    return 'https://www.google.com/maps/@?' + q;
+  }
+  return shot.ll ? `https://www.google.com/maps/search/?api=1&query=${shot.ll[0]},${shot.ll[1]}` : '';
+}
+
+function locText(shot) {
+  if (!shot.addr) return shot.city || '';
+  return shot.addr.toLowerCase().includes(String(shot.city || '').toLowerCase()) ? shot.addr : `${shot.addr}, ${shot.city}`;
+}
+
+function locHtml(shot) {
+  const url = mapsUrl(shot);
+  if (!url) return '';
+  return `<div class="shot-loc" data-loc="${esc(shot.id)}"><span title="Lieu exact du cliché">📍 <span class="loc-txt">${esc(locText(shot))}</span></span>`
+    + ` <a href="${esc(url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Voir sur Google Maps ↗</a></div>`;
+}
+
+function refreshLoc(shot) {
+  document.querySelectorAll(`.shot-loc[data-loc="${CSS.escape(shot.id)}"] .loc-txt`).forEach((n) => { n.textContent = locText(shot); });
+}
+
 function showPano(panoId, heading) {
   state.pano.setPano(panoId);
   state.pano.setPov({ heading, pitch: 0 });
@@ -670,6 +708,10 @@ function shoot() {
       fov: zoomToFov(state.pano.getZoom()),
     };
     shot.src = staticUrl(shot);
+    const loc = state.pano.getLocation && state.pano.getLocation();
+    const pos = state.pano.getPosition && state.pano.getPosition();
+    if (loc && (loc.description || loc.shortDescription)) shot.addr = String(loc.description || loc.shortDescription).slice(0, 120);
+    if (pos) shot.ll = [r6(pos.lat()), r6(pos.lng())];
   }
   shot.id = 's' + Date.now() + Math.floor(Math.random() * 1000);
   shot.spotId = state.spot.id;
@@ -684,6 +726,7 @@ function shoot() {
   pauseDuelClock();
   pauseTimed();
   identifyCar(shot);
+  locateShot(shot);
   if (state.shots.length >= MAX_SHOTS) {
     toast('Pellicule terminée ! Supprime une photo ratée pour en reprendre une, sinon on passe au développement.', 3500);
     clearTimeout(shoot._done);
@@ -1347,6 +1390,7 @@ function renderContactSheet() {
         <div>
           <div class="car-name">${esc(shot.city)}</div>
           <div class="sub">${esc(shot.place)} · ${focalMm(shot.fov)} mm</div>
+          ${locHtml(shot)}
         </div>
       </div>`;
     getShotImage(shot).then(({ img }) => {
@@ -1598,7 +1642,7 @@ async function goToResults(shots) {
     card.appendChild(canvas);
     const body = el('div', 'body', `
       <div class="title-row"><b>${esc(shot.city)}</b><span class="muted">${focalMm(shot.fov)} mm</span></div>
-      <div class="muted small">${esc(shot.place)}</div>`);
+      <div class="muted small">${esc(shot.place)}</div>${locHtml(shot)}`);
     const dl = el('button', 'btn small', 'Télécharger');
     dl.style.marginTop = '10px';
     dl.addEventListener('click', () => downloadCanvas(canvas, `superspot-${i + 1}-${shot.city}.png`));
@@ -1697,6 +1741,8 @@ function packShot(s) {
   if (s.pano) o.p = s.pano;
   if (s.seed != null) o.d = s.seed;
   if (s.car && s.car.label) o.c = s.car.label;
+  if (s.addr) o.a = s.addr;
+  if (s.ll) o.l = s.ll;
   return o;
 }
 function unpackShot(o, id, by) {
@@ -1707,6 +1753,8 @@ function unpackShot(o, id, by) {
     edit: { ...DEFAULT_EDIT, ...(o.e || {}) },
   };
   if (o.c) shot.car = { status: 'ok', label: String(o.c).slice(0, 70) };
+  if (o.a) shot.addr = String(o.a).slice(0, 120);
+  if (Array.isArray(o.l) && o.l.length === 2 && o.l.every(Number.isFinite)) shot.ll = o.l;
   shot.src = o.d != null
     ? demoSnapshot({ seed: o.d, heading: o.h, zoom: fovToZoom(o.f) })
     : staticUrl(shot);
@@ -2577,7 +2625,7 @@ function renderRating() {
   const card = el('div', 'result-card rate-card');
   card.appendChild(r.canvases[i]);
   card.appendChild(carTag(shot, false));
-  const body = el('div', 'body', `<div class="title-row"><b>Photo ${i + 1} sur ${n}</b><span class="muted">${esc(r.target.name)} · ${esc(shot.city)}</span></div>`);
+  const body = el('div', 'body', `<div class="title-row"><b>Photo ${i + 1} sur ${n}</b><span class="muted">${esc(r.target.name)} · ${esc(shot.city)}</span></div>${locHtml(shot)}`);
   const row = el('div', 'rate-row');
   for (let v = 1; v <= 10; v++) {
     const b = el('button', 'rate' + (v <= r.notes[i] ? ' on' : ''), String(v));
@@ -2673,7 +2721,7 @@ async function renderRanking(ch) {
       const card = el('div', 'result-card ranking-card');
       const canvas = await photoCanvas(shot);
       card.appendChild(canvas);
-      const body = el('div', 'body', `<div class="title-row"><b>${medals[k] || `#${k + 1}`} ${esc(shot.city)} · manche ${it.r}</b><span class="pts">${it.note || '–'}<small>/10</small></span></div>`);
+      const body = el('div', 'body', `<div class="title-row"><b>${medals[k] || `#${k + 1}`} ${esc(shot.city)} · manche ${it.r}</b><span class="pts">${it.note || '–'}<small>/10</small></span></div>${locHtml(shot)}`);
       const dl = el('button', 'btn small', 'Télécharger');
       const fname = `superspot-top-${name}-${k + 1}.png`;
       dl.addEventListener('click', () => downloadCanvas(canvas, fname));
@@ -2738,7 +2786,7 @@ async function showVerdict() {
       const canvas = await photoCanvas(shot);
       card.appendChild(canvas);
       const note = notes && notes[i] ? notes[i] : '–';
-      const body = el('div', 'body', `<div class="title-row"><b>${esc(shot.city)}</b><span class="pts">${note}<small>/10</small></span></div>`);
+      const body = el('div', 'body', `<div class="title-row"><b>${esc(shot.city)}</b><span class="pts">${note}<small>/10</small></span></div>${locHtml(shot)}`);
       const dl = el('button', 'btn small', 'Télécharger');
       dl.addEventListener('click', () => downloadCanvas(canvas, `superspot-duel-${p.name}-${i + 1}.png`));
       body.appendChild(dl);
