@@ -535,6 +535,7 @@ function shoot() {
   renderStrip();
   sendStatus();
   showPreview(shot);
+  identifyCar(shot);
   if (state.shots.length >= MAX_SHOTS) {
     toast('Pellicule terminée ! Supprime une photo ratée pour en reprendre une, sinon on passe au développement.', 3500);
     clearTimeout(shoot._done);
@@ -542,6 +543,129 @@ function shoot() {
       if (state.shots.length >= MAX_SHOTS && $('#screen-game').classList.contains('active')) { hidePreview(); goToSelection(); }
     }, 3500);
   }
+}
+
+// ---------- Reconnaissance de la voiture (Google Cloud Vision, « détection web ») ----------
+// La même technologie que la recherche par image de Google : on envoie la photo,
+// Google répond avec les entités web les plus probables (« Porsche 911 Carrera »…).
+const CAR_BRANDS = ['Abarth', 'Alfa Romeo', 'Aston Martin', 'Audi', 'Bentley', 'BMW', 'Bugatti', 'Cadillac', 'Chevrolet',
+  'Citroën', 'Citroen', 'Cupra', 'Dacia', 'Dodge', 'Ferrari', 'Fiat', 'Ford', 'GMC', 'Honda', 'Hummer', 'Hyundai',
+  'Infiniti', 'Jaguar', 'Jeep', 'Kia', 'Koenigsegg', 'Lamborghini', 'Lancia', 'Land Rover', 'Range Rover', 'Lexus', 'Lotus',
+  'Lucid', 'Maserati', 'Maybach', 'Mazda', 'McLaren', 'Mercedes-AMG', 'Mercedes-Benz', 'Mercedes', 'Mitsubishi', 'Nissan',
+  'Opel', 'Pagani', 'Peugeot', 'Polestar', 'Porsche', 'Renault', 'Rimac', 'Rivian', 'Rolls-Royce', 'Škoda', 'Skoda', 'Subaru',
+  'Suzuki', 'Tesla', 'Toyota', 'Volkswagen', 'VW', 'Volvo'];
+const BRAND_RE = new RegExp('\\b(' + CAR_BRANDS.map((b) => b.replace(/[-]/g, '[- ]?')).join('|') + ')\\b', 'i');
+let visionWarned = false;
+
+function carLabelFrom(web) {
+  const cands = [];
+  (web.bestGuessLabels || []).forEach((l) => l.label && cands.push({ text: l.label, score: 0.9 }));
+  (web.webEntities || []).forEach((e) => e.description && cands.push({ text: e.description, score: e.score || 0 }));
+  const withBrand = cands.filter((c) => BRAND_RE.test(c.text));
+  if (!withBrand.length) return null;
+  // la plus précise : une marque + un modèle (« Porsche 911 ») plutôt que la marque seule
+  const brand = withBrand[0].text.match(BRAND_RE)[1];
+  const specific = withBrand.filter((c) => c.text.trim().split(/\s+/).length > brand.split(/[\s-]+/).length);
+  let best = (specific[0] || withBrand[0]).text.trim();
+  // un modèle seul (« 911 Carrera ») trouvé à côté de la marque : on les assemble
+  if (!specific.length) {
+    const model = cands.find((c) => !BRAND_RE.test(c.text) && /\d|[A-Z]{2,}/.test(c.text) && c.text.length <= 24 && c.score > 0.4);
+    if (model) best = `${best} ${model.text}`;
+  }
+  best = best.replace(/\s+/g, ' ').replace(/\b(car|voiture|auto|automobile)s?\b/ig, '').trim();
+  // Majuscules propres : « porsche 911 carrera 4s » → « Porsche 911 Carrera 4S »
+  best = best.split(' ').map((w) => (/\d/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
+  // la marque avec son orthographe officielle (« Bmw » → « BMW », « Rolls royce » → « Rolls-Royce »)
+  best = best.replace(BRAND_RE, (m) => CAR_BRANDS.find((b) => new RegExp('^' + b.replace(/[-]/g, '[- ]?') + '$', 'i').test(m)) || m);
+  return best.slice(0, 60);
+}
+
+async function identifyCar(shot) {
+  if (state.demo || !state.key || shot.car) return;
+  shot.car = { status: 'pending' };
+  refreshCarTags(shot);
+  try {
+    const { img, cors, failed } = await getShotImage(shot);
+    if (!cors || failed) throw new Error('image');
+    const c = document.createElement('canvas');
+    const w = Math.min(1024, img.naturalWidth || img.width);
+    c.width = w;
+    c.height = Math.round(w * (img.naturalHeight || img.height) / (img.naturalWidth || img.width));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const content = c.toDataURL('image/jpeg', 0.88).split(',')[1];
+    const res = await fetch(`https://vision.googleapis.com/v1/images:annotate?key=${encodeURIComponent(state.key)}`, {
+      method: 'POST',
+      referrerPolicy: 'no-referrer-when-downgrade',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requests: [{ image: { content }, features: [{ type: 'WEB_DETECTION', maxResults: 15 }] }] }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.error) {
+      const msg = (data.error && data.error.message) || res.statusText;
+      const e = new Error(msg);
+      e.setup = res.status === 403 || /not been used|disabled|not authorized|blocked|API key/i.test(msg);
+      throw e;
+    }
+    const r0 = (data.responses && data.responses[0]) || {};
+    if (r0.error) throw new Error(r0.error.message);
+    const label = carLabelFrom(r0.webDetection || {});
+    shot.car = label ? { status: 'ok', label } : { status: 'none' };
+  } catch (e) {
+    console.warn('Reconnaissance de la voiture impossible', e);
+    shot.car = { status: e.setup ? 'setup' : 'error' };
+    if (e.setup && !visionWarned) {
+      visionWarned = true;
+      toast('Pour reconnaître les voitures, active « Cloud Vision API » dans ton projet Google et autorise-la sur ta clé.', 6000);
+    }
+  }
+  refreshCarTags(shot);
+}
+
+// Étiquette grise, texte blanc, posée sur la photo
+function carTag(shot, withLens) {
+  const t = el('div', 'car-tag');
+  t.dataset.shot = shot.id;
+  fillCarTag(t, shot, withLens);
+  return t;
+}
+function fillCarTag(t, shot, withLens) {
+  const c = shot.car;
+  t.hidden = !c || (c.status !== 'ok' && c.status !== 'pending' && !withLens);
+  t.classList.toggle('pending', !!c && c.status === 'pending');
+  t.innerHTML = '';
+  if (!c) return;
+  if (c.status === 'ok') t.appendChild(el('span', 'car-tag-name', `🚘 ${esc(c.label)}`));
+  else if (c.status === 'pending') t.appendChild(el('span', 'car-tag-name', 'Identification…'));
+  else if (withLens) t.appendChild(el('span', 'car-tag-name muted-tag', 'Modèle inconnu'));
+  if (withLens && c.status !== 'pending') {
+    const b = el('button', 'car-tag-lens', 'Google Lens');
+    b.type = 'button';
+    b.title = 'Copier la photo et ouvrir Google Lens (colle-la avec Ctrl+V)';
+    b.addEventListener('click', (ev) => { ev.stopPropagation(); openInLens(shot); });
+    t.appendChild(b);
+  }
+}
+function refreshCarTags(shot) {
+  document.querySelectorAll(`.car-tag[data-shot="${shot.id}"]`).forEach((t) => fillCarTag(t, shot, !!t.querySelector('.car-tag-lens') || t.closest('.pv-img, .thumb') != null));
+}
+
+// Recherche manuelle : la photo est copiée, Google Lens s'ouvre dans un nouvel onglet, Ctrl+V pour chercher
+async function openInLens(shot) {
+  const tab = window.open('https://lens.google.com/', '_blank', 'noopener');
+  try {
+    const { img, cors } = await getShotImage(shot);
+    if (!cors) throw new Error('cors');
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth || img.width;
+    c.height = img.naturalHeight || img.height;
+    c.getContext('2d').drawImage(img, 0, 0);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    toast('Photo copiée : dans Google Lens, fais Ctrl+V pour lancer la recherche.', 4500);
+  } catch (e) {
+    toast('Copie impossible : télécharge la photo puis glisse-la dans Google Lens.', 4500);
+  }
+  return tab;
 }
 
 // ---------- Aperçu de la dernière photo (avec corbeille) ----------
@@ -556,6 +680,7 @@ function showPreview(shot) {
     if (state.previewId !== shot.id) return;
     frame.innerHTML = '';
     frame.appendChild(img.cloneNode());
+    frame.appendChild(carTag(shot, true));
   });
   box.hidden = false;
   box.classList.remove('show');
@@ -851,7 +976,11 @@ function renderContactSheet() {
           <div class="sub">${esc(shot.place)} · ${focalMm(shot.fov)} mm</div>
         </div>
       </div>`;
-    getShotImage(shot).then(({ img }) => card.querySelector('.thumb').appendChild(img.cloneNode()));
+    getShotImage(shot).then(({ img }) => {
+      const t = card.querySelector('.thumb');
+      t.appendChild(img.cloneNode());
+      t.appendChild(carTag(shot, true));
+    });
     card.addEventListener('click', () => {
       const idx = state.selected.indexOf(shot.id);
       if (idx >= 0) state.selected.splice(idx, 1);
@@ -1192,6 +1321,7 @@ function packShot(s) {
   const o = { s: s.spotId, h: r1(s.heading), t: r1(s.pitch), f: r1(s.fov), e: packEdit(editOf(s)) };
   if (s.pano) o.p = s.pano;
   if (s.seed != null) o.d = s.seed;
+  if (s.car && s.car.label) o.c = s.car.label;
   return o;
 }
 function unpackShot(o, id, by) {
@@ -1201,6 +1331,7 @@ function unpackShot(o, id, by) {
     pano: o.p, seed: o.d, heading: o.h, pitch: o.t, fov: o.f,
     edit: { ...DEFAULT_EDIT, ...(o.e || {}) },
   };
+  if (o.c) shot.car = { status: 'ok', label: String(o.c).slice(0, 60) };
   shot.src = o.d != null
     ? demoSnapshot({ seed: o.d, heading: o.h, zoom: fovToZoom(o.f) })
     : staticUrl(shot);
@@ -1944,6 +2075,7 @@ function renderRating() {
   next.addEventListener('click', () => moveRating(1));
   const card = el('div', 'result-card rate-card');
   card.appendChild(r.canvases[i]);
+  card.appendChild(carTag(shot, false));
   const body = el('div', 'body', `<div class="title-row"><b>Photo ${i + 1} sur ${n}</b><span class="muted">${esc(r.target.name)} · ${esc(shot.city)}</span></div>`);
   const row = el('div', 'rate-row');
   for (let v = 1; v <= 10; v++) {

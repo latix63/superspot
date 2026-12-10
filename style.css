@@ -588,3 +588,24 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 /* titre en image (dessiné avec la police Candice, qui n'est pas hébergée sur le site) */
 .home-hero .logo.logo-img { all: unset; display: block; margin: 2px auto 0; width: min(350px, 82%); }
 .home-hero .logo.logo-img img { display: block; width: 100%; height: auto; }
+
+/* étiquette du modèle reconnu, posée sur la photo */
+.pv-img, .shot-card .thumb, .rate-card { position: relative; }
+.car-tag {
+  position: absolute; left: 10px; bottom: 10px; z-index: 2; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 20px);
+  padding: 5px 6px 5px 10px; border-radius: 8px; background: rgba(38, 40, 46, .88); color: #fff;
+  border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); font-size: .85rem; font-weight: 600;
+}
+.car-tag[hidden] { display: none; }
+.car-tag-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.car-tag:not(:has(.car-tag-lens)) { padding-right: 10px; }
+.car-tag.pending .car-tag-name { opacity: .75; animation: tag-blink 1.2s ease-in-out infinite; }
+@keyframes tag-blink { 50% { opacity: .35; } }
+.muted-tag { color: rgba(255, 255, 255, .7); font-weight: 500; }
+.car-tag-lens {
+  flex: none; border: 0; border-radius: 6px; padding: 3px 8px; cursor: pointer; font: inherit; font-size: .75rem; font-weight: 600;
+  background: rgba(255, 255, 255, .14); color: #fff;
+}
+.car-tag-lens:hover { background: rgba(255, 255, 255, .26); }
+.shot-card .thumb .car-tag { left: 8px; bottom: 8px; font-size: .78rem; }
