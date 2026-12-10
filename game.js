@@ -647,7 +647,7 @@ function carLabelFrom(r) {
     let rest = norm(w.text);
     [brand, ...CAR_BRANDS[brand]].forEach((n) => { rest = rest.replace(wordRe(n), ' '); });
     return rest.split(/\s+/).filter((x) => x && !GENERIC_WORDS.test(x) && !brandsIn(x).length);
-  }).filter((ws) => ws.length && ws.length <= 4);
+  }).filter((ws) => ws.length && ws.length <= 4 && ws.join('').length >= 2);
   // modèle : d'abord l'inscription lue sur la voiture, puis la recherche web (version la plus précise)
   let model = (modelsIn(ocr, brand)[0] || {}).model;
   const precise = rests.find((ws) => modelsIn(ws.join(' '), brand).length && (!model || wordRe(model).test(ws.join(' '))));
@@ -758,13 +758,18 @@ async function identifyCar(shot) {
     if (geminiState !== 'off') {
       try {
         found = await identifyWithGemini(content);
+        if (!found) found = await identifyWithVision(content).catch(() => null);
       } catch (e) {
         console.warn('Gemini indisponible, repli sur Cloud Vision', e);
+        if (!e.setup && !geminiWarned) {
+          geminiWarned = true;
+          toast(`Gemini n'a pas répondu (${String(e.message || e).slice(0, 140)}). Reconnaissance simplifiée utilisée.`, 9000);
+        }
         if (e.setup) {
           geminiState = 'off';
           if (!geminiWarned) {
             geminiWarned = true;
-            toast(state.geminiKey ? 'Ta clé Gemini est refusée par Google : vérifie-la sur aistudio.google.com/apikey.' : 'Pour avoir le modèle exact et les années, ajoute une clé Gemini sur l\'écran d\'accueil (aistudio.google.com/apikey).', 6500);
+            toast(state.geminiKey ? `Ta clé Gemini est refusée par Google (${String(e.message || '').slice(0, 120)}). Vérifie-la sur aistudio.google.com/apikey.` : 'Pour avoir le modèle exact et les années, ajoute une clé Gemini sur l\'écran d\'accueil (aistudio.google.com/apikey).', 6500);
           }
         }
         found = await identifyWithVision(content);
@@ -772,7 +777,7 @@ async function identifyCar(shot) {
     } else {
       found = await identifyWithVision(content);
     }
-    shot.car = found ? { status: 'ok', ...found } : { status: 'none' };
+    shot.car = found ? { status: 'ok', ...found, src: geminiState === 'ok' && found.confidence != null ? 'gemini' : 'vision' } : { status: 'none' };
   } catch (e) {
     console.warn('Reconnaissance de la voiture impossible', e);
     shot.car = { status: e.setup ? 'setup' : 'error' };
@@ -799,7 +804,7 @@ function fillCarTag(t, shot, withLens) {
   if (!c) return;
   if (c.status === 'ok') {
     const n = el('span', 'car-tag-name', `🚘 ${esc(c.label)}`);
-    n.title = c.generation ? `${c.label} · génération ${c.generation}` : c.label;
+    n.title = (c.generation ? `${c.label} · génération ${c.generation}` : c.label) + (c.src === 'vision' ? ' · reconnaissance simplifiée (Cloud Vision)' : c.src === 'gemini' ? ' · Gemini' : '');
     t.appendChild(n);
   }
   else if (c.status === 'pending') t.appendChild(el('span', 'car-tag-name', 'Identification…'));
