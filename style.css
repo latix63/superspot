@@ -546,7 +546,7 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .fan-car .shine {
   position: absolute; inset: 0; pointer-events: none; opacity: 0;
   -webkit-mask: var(--car) center / 100% 100% no-repeat; mask: var(--car) center / 100% 100% no-repeat;
-  background: linear-gradient(105deg, transparent 0 40%, rgba(255, 255, 255, .55) 48%, transparent 56%) no-repeat;
+  background: linear-gradient(105deg, transparent 0 40%, rgba(255, 255, 255, .3) 48%, transparent 56%) no-repeat;
   background-size: 250% 100%; mix-blend-mode: screen;
 }
 .fan-car[data-pos="0"] .shine { opacity: 1; animation: shine 4.5s ease-in-out infinite; }
@@ -1007,9 +1007,9 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .fan-car img.tuned { position: absolute; inset: 0; opacity: 0; }
 .fan-car[data-pos="0"] img.tuned { animation: pimp-in .35s ease-out 1.25s both, car-idle 3.2s ease-in-out .9s infinite; }
 .fan-car[data-pos="-1"] img.tuned, .fan-car[data-pos="-2"] img.tuned { opacity: 1; }
-@keyframes pimp-in { from { opacity: 0; filter: brightness(2.2) drop-shadow(0 10px 12px rgba(0, 0, 0, .55)); } to { opacity: 1; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .55)); } }
+@keyframes pimp-in { from { opacity: 0; } to { opacity: 1; } }
 .fan-car .flash { position: absolute; inset: -10% -5%; pointer-events: none; opacity: 0; z-index: 2;
-  background: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(255, 255, 255, .35) 45%, transparent 75%); mix-blend-mode: screen; }
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .8), rgba(255, 255, 255, .25) 45%, transparent 75%); }
 .fan-car .flash::before, .fan-car .flash::after {
   content: ''; position: absolute; width: 34px; height: 34px; background: #fff;
   clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
@@ -1018,7 +1018,7 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .fan-car .flash::before { left: 30%; top: 30%; }
 .fan-car .flash::after { left: 68%; top: 48%; width: 24px; height: 24px; }
 .fan-car[data-pos="0"] .flash { animation: pimp-flash .7s ease-out 1.05s both; }
-@keyframes pimp-flash { 0% { opacity: 0; transform: scale(.6); } 30% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.15); } }
+@keyframes pimp-flash { 0% { opacity: 0; transform: scale(.6); } 30% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.15); visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) {
   .fan-car[data-pos="0"] img.tuned { animation: none; opacity: 1; }
   .fan-car[data-pos="0"] .flash { animation: none; }
