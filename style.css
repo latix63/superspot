@@ -530,10 +530,10 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .home-hero .logo span { color: inherit; }
 /* carrousel de voitures : toutes sur le même cadre 600×270, roues alignées sur le même sol */
 .hero-fan {
-  position: relative; width: calc(100% + 24px); aspect-ratio: 600 / 282; margin: -6px -12px 6px; user-select: none; overflow: hidden;
+  position: relative; width: 100%; aspect-ratio: 600 / 270; margin: -26px 0 16px; user-select: none; overflow: hidden;
 }
 .fan-car {
-  position: absolute; left: 50%; bottom: 3%; width: 100%; aspect-ratio: 600 / 270; cursor: pointer;
+  position: absolute; left: 50%; bottom: 7%; width: 90%; aspect-ratio: 600 / 270; cursor: pointer;
   transform: translateX(-50%) scale(.3); opacity: 0; z-index: 0; pointer-events: none;
   transition: transform .9s cubic-bezier(.45, 0, .2, 1), opacity .9s, filter .9s;
 }
