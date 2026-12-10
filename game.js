@@ -55,6 +55,7 @@ function show(id) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
   document.body.dataset.screen = id;
   setTimeout(saveSolo);
+  if (state.timed) renderTimedBar();
   if (id === 'screen-game') layoutViewfinder();
   window.scrollTo(0, 0);
 }
@@ -121,6 +122,7 @@ function readIdentity() {
 
 function goHome() {
   leaveDuel();
+  stopTimed();
   clearSolo();
   state.noMove = false;
   $('#home-error').textContent = '';
@@ -128,23 +130,88 @@ function goHome() {
 }
 
 // Partie solo
-async function startGame() {
+async function startGame(timedMs) {
   $('#home-error').textContent = '';
+  closeModal('#modal-timed');
   if (!checkIdentity()) return;
   const choice = $('#dest').value;
   const spot = choice === 'random' ? pick(SPOTS) : spotById(choice);
   state.noMove = $('#opt-nomove').checked;
   try {
     await beginSession({ spot });
+    if (timedMs) startTimed(timedMs);
   } catch (e) {
     console.error(e);
     homeError(e.message || 'Impossible de démarrer.');
   }
 }
 
+// ---------- Contre la montre (solo chronométré) ----------
+// Le chrono ne compte que pour les prises de vue ; il se met en pause pendant l'aperçu d'un cliché et le menu pause.
+function startTimed(ms, left) {
+  stopTimed();
+  const t = state.timed = { ms, endsAt: Date.now() + (left != null ? left : ms), pausedAt: 0, over: false };
+  t.tick = setInterval(() => {
+    if (state.timed !== t) return;
+    if (t.pausedAt && Date.now() - t.pausedAt > CLOCK_PAUSE_MAX && !$('#modal-pause').classList.contains('open')) resumeTimed();
+    renderTimedBar();
+    if (!t.over && timedNow(t) >= t.endsAt) timedOver();
+  }, 250);
+  renderTimedBar();
+  if (left == null) toast(`⏱ Contre la montre : ${fmtClock(ms)} pour tes 10 clichés. C'est parti !`, 3000);
+}
+const timedNow = (t) => t.pausedAt || Date.now();
+const fmtClock = (ms) => { const s = Math.ceil(Math.max(0, ms) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+function timedLeft() { const t = state.timed; return t ? Math.max(0, t.endsAt - timedNow(t)) : 0; }
+function pauseTimed() {
+  const t = state.timed;
+  if (!t || t.over || t.pausedAt) return;
+  t.pausedAt = Date.now();
+  renderTimedBar();
+}
+function resumeTimed() {
+  const t = state.timed;
+  if (!t || !t.pausedAt) return;
+  t.endsAt += Date.now() - t.pausedAt;
+  t.pausedAt = 0;
+  renderTimedBar();
+}
+function stopTimed() {
+  if (state.timed) clearInterval(state.timed.tick);
+  state.timed = null;
+  if (!state.live) $('#duel-bar').hidden = true;
+}
+function timedOver() {
+  const t = state.timed;
+  t.over = true;
+  renderTimedBar();
+  if (!$('#screen-game').classList.contains('active')) return;
+  if (state.shots.length) {
+    toast(`⏱ Temps écoulé ! ${state.shots.length} cliché${state.shots.length > 1 ? 's' : ''} en ${fmtClock(t.ms)}. Choisis tes meilleurs.`, 4500);
+    goToSelection();
+  } else {
+    toast('⏱ Temps écoulé, et aucun cliché… Retente ta chance !', 4500);
+    stopTimed();
+    goHome();
+  }
+}
+function renderTimedBar() {
+  const t = state.timed;
+  if (state.live) return;
+  const bar = $('#duel-bar');
+  const visible = !!t && $('#screen-game').classList.contains('active');
+  bar.hidden = !visible;
+  if (!visible) return;
+  const left = timedLeft();
+  const low = !t.over && left <= 15000;
+  bar.innerHTML = `<span class="clock${low ? ' low' : ''}">${t.pausedAt ? '⏸ ' : ''}${t.over ? '0:00' : fmtClock(left)}</span>
+    <span class="opp">Contre la montre · <b>${fmtClock(t.ms)}</b> · 📷 ${state.shots.length}/${MAX_SHOTS}</span>`;
+}
+
 // Démarre une séance photo : soit vers une ville (spot), soit au départ imposé d'un duel (start)
 async function beginSession({ spot, start, oppName }) {
   clearSolo();
+  stopTimed();
   state.shots = [];
   state.selected = [];
   state.edits = {};
@@ -522,6 +589,7 @@ function pressShutter() {
 function shoot() {
   if (state.shots.length >= MAX_SHOTS || anyModalOpen() || !state.spot) return;
   if (state.live && state.live.graceUsed) return; // plus de prises de vue après le chrono
+  if (state.timed && state.timed.over) return;
   if (!state.demo && (!state.pano || !state.pano.getPano())) return;
   setAiming(false);
 
@@ -557,6 +625,7 @@ function shoot() {
   sendStatus();
   showPreview(shot);
   pauseDuelClock();
+  pauseTimed();
   identifyCar(shot);
   if (state.shots.length >= MAX_SHOTS) {
     toast('Pellicule terminée ! Supprime une photo ratée pour en reprendre une, sinon on passe au développement.', 3500);
@@ -937,6 +1006,7 @@ function armPreviewTimer(shot, ms) {
 
 function hidePreview() {
   resumeDuelClock();
+  if (!$('#modal-pause').classList.contains('open')) resumeTimed();
   clearTimeout(showPreview._t);
   state.previewId = null;
   $('#shot-preview').classList.remove('show');
@@ -1459,6 +1529,7 @@ function finishEditing() {
 }
 
 async function goToResults(shots) {
+  stopTimed();
   clearSolo();
   state.mine = shots;
   show('screen-results');
@@ -1610,6 +1681,7 @@ function saveSolo() {
       view,
       shots: state.shots.map((x) => ({ id: x.id, ...packShot(x), car: x.car && x.car.status === 'ok' ? x.car : undefined })),
       selected: state.selected, edits: state.edits, editIndex: state.editIndex,
+      timed: state.timed ? { ms: state.timed.ms, left: Math.round(timedLeft() / 1000) * 1000, over: state.timed.over } : undefined,
     });
     if (json === saveSolo.last && Date.now() - saveSolo.at < 60000) return; // rien de neuf
     saveSolo.last = json;
@@ -1671,6 +1743,7 @@ async function resumeSolo(sv) {
     setLoading(false);
     renderFilm();
     renderStrip();
+    if (sv.timed) { startTimed(sv.timed.ms, sv.timed.left); if (sv.timed.over) state.timed.over = true; }
     if (sv.screen === 'select' || sv.screen === 'edit') goToSelection();
     if (sv.screen === 'edit' && state.selected.length) {
       goToEdit();
@@ -2756,15 +2829,16 @@ function initHeroFan() {
 const PAUSE_SCREENS = ['screen-game', 'screen-select', 'screen-edit', 'screen-duel', 'screen-wait'];
 function onEscape() {
   // Échap ferme d'abord ce qui est ouvert ; sinon, il ouvre (ou ferme) la pause
-  if ($('#modal-pause').classList.contains('open')) { closeModal('#modal-pause'); return; }
+  if ($('#modal-pause').classList.contains('open')) { closeModal('#modal-pause'); resumeTimed(); return; }
   const travelOpen = !$('#travel-menu').hidden;
   const busy = anyModalOpen() || travelOpen || state.aiming || state.previewId;
-  closeModal('#modal-travel'); closeTravelMenu(); setAiming(false); hidePreview();
+  closeModal('#modal-travel'); closeModal('#modal-timed'); closeTravelMenu(); setAiming(false); hidePreview();
   if (busy || !PAUSE_SCREENS.includes(document.body.dataset.screen)) return;
   $('#pause-info').textContent = state.live
     ? 'Tu quittes le duel : tu pourras y revenir depuis l\'accueil (« Duel en direct » > « Revenir dans la partie »).'
     : 'Si tu quittes, cette partie et ses photos seront perdues.';
   openModal('#modal-pause');
+  pauseTimed();
   setTimeout(() => $('#btn-pause-resume').focus(), 30);
 }
 function quitGame() {
@@ -2808,9 +2882,12 @@ function bind() {
   // Duel en direct
   $('#btn-room-create').addEventListener('click', createRoom);
   $('#btn-room-back').addEventListener('click', () => { try { sessionStorage.removeItem('superspot.noAutoDuel'); } catch (e) { /* rien */ } rejoinDuel(); });
-  $('#btn-pause-resume').addEventListener('click', () => closeModal('#modal-pause'));
+  $('#btn-pause-resume').addEventListener('click', () => { closeModal('#modal-pause'); resumeTimed(); });
+  $('#btn-start-timed').addEventListener('click', () => { $('#home-error').textContent = ''; openModal('#modal-timed'); });
+  $('#btn-timed-cancel').addEventListener('click', () => closeModal('#modal-timed'));
+  document.querySelectorAll('.timed-opt').forEach((b) => b.addEventListener('click', () => startGame(Number(b.dataset.ms))));
   $('#btn-pause-quit').addEventListener('click', quitGame);
-  $('#modal-pause').addEventListener('click', (e) => { if (e.target.id === 'modal-pause') closeModal('#modal-pause'); });
+  $('#modal-pause').addEventListener('click', (e) => { if (e.target.id === 'modal-pause') { closeModal('#modal-pause'); resumeTimed(); } });
   $('#btn-next-round').addEventListener('click', nextRound);
   $('#btn-room-join').addEventListener('click', joinRoom);
   $('#room-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinRoom(); });

@@ -633,3 +633,11 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 #screen-game { --glass: rgba(12, 13, 17, .86); --glass-strong: rgba(12, 13, 17, .94); }
 .compass, .film, .minimap, .shot-preview { contain: layout paint; }
 .compass-tape, #compass-tape { will-change: transform; }
+
+/* Contre la montre */
+.home-actions .timed-btn { grid-column: 1 / -1; background: rgba(255, 255, 255, .06); border: 1px solid rgba(242, 243, 245, .35); color: #f2f3f5; }
+.home-actions .timed-btn:hover { border-color: #f2f3f5; background: rgba(255, 255, 255, .1); }
+.timed-box { width: min(420px, 100%); text-align: center; }
+.timed-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.timed-opt { font-family: var(--display); font-weight: 800; font-size: 1.6rem; padding: 14px 0; border: 1px solid rgba(225, 6, 0, .6); background: rgba(225, 6, 0, .08); }
+.timed-opt:hover { background: #e10600; color: #fff; }
