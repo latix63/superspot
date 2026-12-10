@@ -669,9 +669,14 @@ let visionWarned = false;
 
 // Gemini (IA d'image de Google) : marque, modèle, génération et années, comme l'aperçu IA de la recherche par image
 const GEMINI_MODELS = ['gemini-flash-latest', 'gemini-3.8-flash'];
-const GEMINI_PROMPT = `Tu es un expert en automobiles (carspotting). Identifie la voiture principale de cette photo Street View : celle au centre de l'image, sinon la plus grande. Sers-toi de la silhouette, des phares, des feux, de la calandre, des logos et des inscriptions visibles.
-Réponds uniquement en JSON : {"found": true|false, "brand": "marque", "model": "modèle précis (ex. Range Rover Sport, 911 Carrera 4S, Vito)", "generation": "code ou nom de génération si connu (ex. L494, 992), sinon vide", "years": "années de production de cette génération (ex. 2013-2022), sinon vide", "confidence": nombre entre 0 et 1}.
-S'il n'y a pas de voiture nette, réponds {"found": false}.`;
+const GEMINI_PROMPT = `Tu es un expert en carspotting capable de reconnaître n'importe quelle voiture, même partiellement visible. Identifie la voiture principale de cette photo Street View : celle au centre de l'image, sinon la plus grande.
+Les logos et les plaques sont souvent floutés par Google : ne t'arrête pas à leur absence. Procède comme un expert :
+1. Décris les indices visibles : type de carrosserie (SUV, break, coupé…), angle de vue, forme des feux avant ou arrière, calandre, vitres et montant arrière (custode), ligne de toit, rétroviseurs, jantes, inscriptions ou badges lisibles.
+2. Propose 2 ou 3 modèles candidats compatibles avec ces indices.
+3. Retiens le plus probable et donne sa génération.
+Donne toujours la marque commerciale du véhicule, jamais le groupe propriétaire ni la plateforme partagée (ex. Land Rover et non Ford ou Tata, Audi et non Volkswagen, Lamborghini et non Audi, Cupra et non Seat si le badge Cupra est visible).
+Réponds uniquement en JSON, dans cet ordre : {"indices": "phrase courte", "candidats": ["…", "…"], "found": true|false, "brand": "marque", "model": "modèle précis (ex. Freelander 2, Range Rover Sport, 911 Carrera 4S, Vito)", "generation": "code ou nom de génération si connu (ex. L359, L494, 992), sinon vide", "years": "années de production de cette génération (ex. 2006-2014), sinon vide", "confidence": nombre entre 0 et 1}.
+S'il n'y a aucune voiture nette, réponds {"found": false}.`;
 let geminiState = 'unknown'; // 'ok' | 'off' (API non activée) | 'unknown'
 let geminiWarned = false;
 
@@ -683,7 +688,7 @@ async function shotJpeg(shot, maxW = 1024) {
   c.width = w;
   c.height = Math.round(w * (img.naturalHeight || img.height) / (img.naturalWidth || img.width));
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-  return c.toDataURL('image/jpeg', 0.88).split(',')[1];
+  return c.toDataURL('image/jpeg', 0.92).split(',')[1];
 }
 
 async function googleJson(url, body) {
@@ -714,9 +719,11 @@ function geminiLabel(j) {
   const name = /^range rover/i.test(model) ? model : `${brand} ${model}`;
   const years = String(j.years || '').trim().replace(/\s*[-–]\s*/, '–');
   return {
-    label: (years ? `${name} (${years})` : name).slice(0, 70),
+    // doute de Gemini : point d'interrogation, pour inviter à vérifier avec Google Lens
+    label: ((years ? `${name} (${years})` : name).slice(0, 68) + ((Number(j.confidence) || 0) < 0.5 ? ' ?' : '')),
     generation: String(j.generation || '').trim(),
     confidence: Number(j.confidence) || 0,
+    alts: (Array.isArray(j.candidats) ? j.candidats : []).map(String).filter((x) => !norm(x).includes(norm(model))).slice(0, 2),
   };
 }
 
@@ -764,7 +771,7 @@ async function identifyCar(shot) {
     }
   }, 45000);
   try {
-    const content = await shotJpeg(shot, 800);
+    const content = await shotJpeg(shot, 1280);
     let found = null;
     if (geminiState !== 'off') {
       try {
@@ -817,8 +824,8 @@ function fillCarTag(t, shot, withLens) {
   t.innerHTML = '';
   if (!c) return;
   if (c.status === 'ok') {
-    const n = el('span', 'car-tag-name', `🚘 ${esc(c.label)}`);
-    n.title = (c.generation ? `${c.label} · génération ${c.generation}` : c.label) + (c.src === 'vision' ? ' · reconnaissance simplifiée (Cloud Vision)' : c.src === 'gemini' ? ' · Gemini' : '');
+    const n = el('span', 'car-tag-name', `🚘 ${c.src === 'vision' ? '≈ ' : ''}${esc(c.label)}`);
+    n.title = (c.generation ? `${c.label} · génération ${c.generation}` : c.label) + (c.src === 'vision' ? ' · reconnaissance simplifiée (Cloud Vision)' : c.src === 'gemini' ? ' · Gemini' : '') + (c.alts && c.alts.length ? ` · autres pistes : ${c.alts.join(', ')}` : '');
     t.appendChild(n);
   }
   else if (c.status === 'pending') t.appendChild(el('span', 'car-tag-name', 'Identification…'));
