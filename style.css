@@ -617,3 +617,9 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .btn.danger:hover { filter: brightness(1.1); }
 .pause-box .quit-btn { background: transparent; border: 1px solid rgba(225, 6, 0, .7); color: #ff4b45; }
 .pause-box .quit-btn:hover { background: rgba(225, 6, 0, .15); color: #fff; }
+
+/* Pellicule : 2 lignes de 5 (photos 1–5 en haut, 6–10 en bas) */
+.film { display: grid; grid-template-columns: repeat(5, auto); grid-auto-rows: auto; gap: 4px; height: auto; padding: 6px; align-content: center; }
+.film-slot { width: 44px; height: 32px; }
+@media (max-width: 1100px) { .film-slot { width: 36px; height: 26px; } }
+@media (max-width: 760px) { .film { display: grid; } }
