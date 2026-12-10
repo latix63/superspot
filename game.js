@@ -198,9 +198,17 @@ function initMinimap() {
     state.minimap.panTo(pos);
   };
   state.pano.addListener('position_changed', update);
-  state.pano.addListener('pov_changed', () => {
+  // la flèche de la mini-carte est redessinée au plus ~10 fois par seconde (pov_changed arrive à chaque image)
+  let lastRot = 0, rotTimer = null;
+  const rotate = () => {
+    rotTimer = null;
+    lastRot = performance.now();
     const icon = state.minimapMarker.getIcon();
-    state.minimapMarker.setIcon({ ...icon, rotation: state.pano.getPov().heading });
+    state.minimapMarker.setIcon({ ...icon, rotation: Math.round(state.pano.getPov().heading) });
+  };
+  state.pano.addListener('pov_changed', () => {
+    if (rotTimer) return;
+    rotTimer = setTimeout(rotate, Math.max(0, 100 - (performance.now() - lastRot)));
   });
   update();
 }
@@ -254,7 +262,12 @@ function initPano() {
     if (state.noMove && o && o.pano && state.pano.getPano() !== o.pano) { state.pano.setPano(o.pano); return; }
     checkStuck();
   });
-  state.pano.addListener('pov_changed', () => updateCompass(state.pano.getPov().heading));
+  // boussole : une seule mise à jour par image affichée
+  let compassFrame = 0;
+  state.pano.addListener('pov_changed', () => {
+    if (compassFrame) return;
+    compassFrame = requestAnimationFrame(() => { compassFrame = 0; updateCompass(state.pano.getPov().heading); });
+  });
   initMinimap();
 }
 
@@ -1589,14 +1602,17 @@ function saveSolo() {
   }
   const o = state.origin || {};
   try {
-    localStorage.setItem(SOLO_KEY, JSON.stringify({
+    const json = JSON.stringify({
       demo: state.demo, screen, spotId: state.spot.id, noMove: !!state.noMove, start: state.start,
       origin: { s: (o.spot || state.spot).id, p: o.pano, h: o.heading, d: o.seed },
       view,
       shots: state.shots.map((x) => ({ id: x.id, ...packShot(x), car: x.car && x.car.status === 'ok' ? x.car : undefined })),
       selected: state.selected, edits: state.edits, editIndex: state.editIndex,
-      t: Date.now(),
-    }));
+    });
+    if (json === saveSolo.last && Date.now() - saveSolo.at < 60000) return; // rien de neuf
+    saveSolo.last = json;
+    saveSolo.at = Date.now();
+    localStorage.setItem(SOLO_KEY, json.slice(0, -1) + `,"t":${saveSolo.at}}`);
   } catch (e) { /* stockage plein ou bloqué */ }
 }
 function loadSolo() {
