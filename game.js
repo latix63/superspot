@@ -669,7 +669,8 @@ let visionWarned = false;
 
 // Gemini (IA d'image de Google) : marque, modèle, génération et années, comme l'aperçu IA de la recherche par image
 const GEMINI_MODELS = ['gemini-flash-latest', 'gemini-3.8-flash'];
-const GEMINI_PROMPT = `Tu es un expert en automobiles (carspotting). Identifie la voiture principale de cette photo Street View : celle au centre de l'image, sinon la plus grande. Sers-toi de la silhouette, des phares, des feux, de la calandre, des logos et des inscriptions visibles.
+const GEMINI_PROMPT = `Tu es un expert en automobiles (carspotting). Identifie la voiture principale de cette photo Street View : celle au centre de l'image, sinon la plus grande. Sers-toi de la silhouette, des phares, des feux, de la calandre, des logos et des inscriptions visibles. Les logos et plaques sont souvent floutés : fie-toi alors à la forme de la carrosserie, des vitres et des feux arrière.
+Donne toujours la marque commerciale du véhicule, jamais le groupe propriétaire ni la plateforme partagée (ex. Land Rover et non Ford ou Tata, Audi et non Volkswagen, Lamborghini et non Audi).
 Réponds uniquement en JSON : {"found": true|false, "brand": "marque", "model": "modèle précis (ex. Range Rover Sport, 911 Carrera 4S, Vito)", "generation": "code ou nom de génération si connu (ex. L494, 992), sinon vide", "years": "années de production de cette génération (ex. 2013-2022), sinon vide", "confidence": nombre entre 0 et 1}.
 S'il n'y a pas de voiture nette, réponds {"found": false}.`;
 let geminiState = 'unknown'; // 'ok' | 'off' (API non activée) | 'unknown'
@@ -714,7 +715,8 @@ function geminiLabel(j) {
   const name = /^range rover/i.test(model) ? model : `${brand} ${model}`;
   const years = String(j.years || '').trim().replace(/\s*[-–]\s*/, '–');
   return {
-    label: (years ? `${name} (${years})` : name).slice(0, 70),
+    // doute de Gemini : point d'interrogation, pour inviter à vérifier avec Google Lens
+    label: ((years ? `${name} (${years})` : name).slice(0, 68) + ((Number(j.confidence) || 0) < 0.5 ? ' ?' : '')),
     generation: String(j.generation || '').trim(),
     confidence: Number(j.confidence) || 0,
   };
