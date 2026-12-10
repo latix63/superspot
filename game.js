@@ -389,9 +389,72 @@ function suggestBias() {
 function flagHtml(cc) {
   return /^[a-z]{2}$/.test(cc || '') ? `<img class="flag" src="https://flagcdn.com/w40/${cc}.png" alt="${cc.toUpperCase()}" width="20" height="15" loading="lazy" onerror="this.outerHTML='<span class=&quot;flag flag-txt&quot;>${cc.toUpperCase()}</span>'">` : '<span class="flag flag-none">📍</span>';
 }
+// Suggestions Google (les mêmes que Google Maps) : « Places API (New) » doit être activée sur la clé.
+// Sinon on se rabat sur Photon / OpenStreetMap.
+let gPlaces = null, gPlacesOff = false, gSession = null;
+async function googleSuggest(q) {
+  if (gPlacesOff || state.demo || !state.key) return null;
+  try {
+    await loadMaps(state.key);
+    if (!gPlaces) gPlaces = await google.maps.importLibrary('places');
+    if (!gSession) gSession = new gPlaces.AutocompleteSessionToken();
+    const b = suggestBias();
+    const { suggestions } = await gPlaces.AutocompleteSuggestion.fetchAutocompleteSuggestions({
+      input: q, sessionToken: gSession, language: 'fr',
+      locationBias: { center: { lat: b.lat, lng: b.lng }, radius: 50000 },
+    });
+    return (suggestions || []).filter((x) => x.placePrediction).map((x) => {
+      const p = x.placePrediction;
+      const sec = p.secondaryText ? p.secondaryText.text : '';
+      return { name: p.mainText ? p.mainText.text : p.text.text, place: sec, cc: countryCode(sec), gp: p };
+    });
+  } catch (e) {
+    console.warn('Suggestions Google indisponibles, repli sur OpenStreetMap', e);
+    gPlacesOff = true;
+    return null;
+  }
+}
+async function suggestPlaces(q) {
+  const g = await googleSuggest(q);
+  if (g && g.length) return g;
+  return photonSuggest(q);
+}
+// « …, Montpellier, France » → « fr » (pour le drapeau)
+let countryNames = null;
+function countryCode(text) {
+  const last = String(text).split(',').pop().trim().toLowerCase();
+  if (!last) return '';
+  if (!countryNames) {
+    countryNames = new Map();
+    try {
+      const dn = new Intl.DisplayNames(['fr'], { type: 'region' });
+      const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      for (const a of A) for (const b of A) {
+        const c = a + b, n = dn.of(c);
+        if (n && n !== c && !countryNames.has(n.toLowerCase())) countryNames.set(n.toLowerCase(), c.toLowerCase());
+      }
+      countryNames.set('usa', 'us'); countryNames.set('royaume-uni', 'gb'); countryNames.set('uk', 'gb');
+    } catch (e) { /* navigateur ancien */ }
+  }
+  return countryNames.get(last) || '';
+}
+// Coordonnées d'une suggestion (une requête de plus pour les suggestions Google)
+async function suggestToSpot(f) {
+  if (f.gp) {
+    const place = f.gp.toPlace();
+    await place.fetchFields({ fields: ['location', 'addressComponents'] });
+    gSession = null; // la session Google se termine au choix d'un lieu
+    const comp = (place.addressComponents || []).find((c) => (c.types || []).includes('country'));
+    if (comp && !f.cc) f.cc = String(comp.shortText || '').toLowerCase();
+    return worldSpot(place.location.lat(), place.location.lng(), f.name, f.place);
+  }
+  return worldSpot(f.lat, f.lng, f.name, f.place);
+}
 function suggestRow(f, onPick) {
   const b = el('button', 'travel-row suggest-row', `<b>${flagHtml(f.cc)}${esc(f.name)}</b><small>${esc(f.place)}</small>`);
-  b.addEventListener('click', () => onPick(worldSpot(f.lat, f.lng, f.name, f.place)));
+  b.addEventListener('click', async () => {
+    try { onPick(await suggestToSpot(f)); } catch (e) { console.error(e); toast('Impossible de localiser ce lieu.', 3000); }
+  });
   return b;
 }
 // Lance les suggestions après une courte pause dans la frappe ; render(items) seulement si le texte n'a pas changé
@@ -402,7 +465,7 @@ function scheduleSuggest(input, render) {
   if (q.length < 2 || state.demo) { render(null); return; }
   suggestTimer = setTimeout(async () => {
     try {
-      const items = await photonSuggest(q);
+      const items = await suggestPlaces(q);
       if (input.value.trim() === q) render(items);
     } catch (e) { if (e.name !== 'AbortError') render(null); }
   }, 220);
@@ -1449,6 +1512,9 @@ function onWorldInput() {
     list.innerHTML = '';
     worldSuggest = { q: input.value.trim(), items: found || [] };
     for (const f of found || []) list.appendChild(suggestRow(f, startWorldAt));
+    if (gPlacesOff && found && found.length) {
+      list.appendChild(el('p', 'muted small travel-empty', 'Suggestions OpenStreetMap. Pour avoir les mêmes que Google Maps, active « Places API (New) » sur ta clé Google.'));
+    }
   });
 }
 function runWorldSearch() {
@@ -1456,8 +1522,7 @@ function runWorldSearch() {
   if (!q) return;
   // Entrée : la première suggestion si elle correspond au texte tapé, sinon recherche Google
   if (worldSuggest.q === q && worldSuggest.items.length) {
-    const f = worldSuggest.items[0];
-    startWorldAt(worldSpot(f.lat, f.lng, f.name, f.place));
+    suggestToSpot(worldSuggest.items[0]).then(startWorldAt).catch(() => renderWorldResults($('#world-list'), q, startWorldAt));
     return;
   }
   renderWorldResults($('#world-list'), q, startWorldAt);
