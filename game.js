@@ -2686,6 +2686,28 @@ function initHeroFan() {
   restart();
 }
 
+// ---------- Pause (Échap) ----------
+const PAUSE_SCREENS = ['screen-game', 'screen-select', 'screen-edit', 'screen-duel', 'screen-wait'];
+function onEscape() {
+  // Échap ferme d'abord ce qui est ouvert ; sinon, il ouvre (ou ferme) la pause
+  if ($('#modal-pause').classList.contains('open')) { closeModal('#modal-pause'); return; }
+  const travelOpen = !$('#travel-menu').hidden;
+  const busy = anyModalOpen() || travelOpen || state.aiming || state.previewId;
+  closeModal('#modal-travel'); closeTravelMenu(); setAiming(false); hidePreview();
+  if (busy || !PAUSE_SCREENS.includes(document.body.dataset.screen)) return;
+  $('#pause-info').textContent = state.live
+    ? 'Tu quittes le duel : tu pourras y revenir depuis l\'accueil (« Duel en direct » > « Revenir dans la partie »).'
+    : 'Si tu quittes, cette partie et ses photos seront perdues.';
+  openModal('#modal-pause');
+  setTimeout(() => $('#btn-pause-resume').focus(), 30);
+}
+function quitGame() {
+  closeModal('#modal-pause');
+  if (state.live) try { sessionStorage.setItem('superspot.noAutoDuel', '1'); } catch (e) { /* rien */ }
+  goHome();
+  toast('Partie quittée.');
+}
+
 function bind() {
   initHeroFan();
   $('#btn-shutter').addEventListener('click', pressShutter);
@@ -2719,7 +2741,10 @@ function bind() {
 
   // Duel en direct
   $('#btn-room-create').addEventListener('click', createRoom);
-  $('#btn-room-back').addEventListener('click', rejoinDuel);
+  $('#btn-room-back').addEventListener('click', () => { try { sessionStorage.removeItem('superspot.noAutoDuel'); } catch (e) { /* rien */ } rejoinDuel(); });
+  $('#btn-pause-resume').addEventListener('click', () => closeModal('#modal-pause'));
+  $('#btn-pause-quit').addEventListener('click', quitGame);
+  $('#modal-pause').addEventListener('click', (e) => { if (e.target.id === 'modal-pause') closeModal('#modal-pause'); });
   $('#btn-next-round').addEventListener('click', nextRound);
   $('#btn-room-join').addEventListener('click', joinRoom);
   $('#room-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinRoom(); });
@@ -2731,7 +2756,7 @@ function bind() {
   SPOTS.forEach((s) => dest.appendChild(new Option(`${s.name} — ${s.place}`, s.id)));
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closeModal('#modal-travel'); closeTravelMenu(); setAiming(false); hidePreview(); }
+    if (e.key === 'Escape') onEscape();
     if (e.key === 'ArrowLeft') moveRating(-1);
     if (e.key === 'ArrowRight') moveRating(1);
     if (!$('#screen-game').classList.contains('active')) return;
@@ -2753,7 +2778,9 @@ bind();
   if (/^#salle=/.test(location.hash)) return;
   const solo = loadSolo();
   if (solo) { resumeSolo(solo).then((ok) => { if (!ok) { clearSolo(); show('screen-home'); } }); return; }
-  if (loadSaved()) { readIdentity(); openDuelModal(); rejoinDuel(); }
+  let noAuto = false;
+  try { noAuto = !!sessionStorage.getItem('superspot.noAutoDuel'); } catch (e) { /* rien */ }
+  if (loadSaved() && !noAuto) { readIdentity(); openDuelModal(); rejoinDuel(); }
 })();
 
 // Lien d'invitation ouvert directement (…/index.html#salle=CODE)
