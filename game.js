@@ -545,40 +545,122 @@ function shoot() {
   }
 }
 
-// ---------- Reconnaissance de la voiture (Google Cloud Vision, « détection web ») ----------
+// ---------- Reconnaissance de la voiture (Google Cloud Vision : web, logo et texte) ----------
 // La même technologie que la recherche par image de Google : on envoie la photo,
 // Google répond avec les entités web les plus probables (« Porsche 911 Carrera »…).
-const CAR_BRANDS = ['Abarth', 'Alfa Romeo', 'Aston Martin', 'Audi', 'Bentley', 'BMW', 'Bugatti', 'Cadillac', 'Chevrolet',
-  'Citroën', 'Citroen', 'Cupra', 'Dacia', 'Dodge', 'Ferrari', 'Fiat', 'Ford', 'GMC', 'Honda', 'Hummer', 'Hyundai',
-  'Infiniti', 'Jaguar', 'Jeep', 'Kia', 'Koenigsegg', 'Lamborghini', 'Lancia', 'Land Rover', 'Range Rover', 'Lexus', 'Lotus',
-  'Lucid', 'Maserati', 'Maybach', 'Mazda', 'McLaren', 'Mercedes-AMG', 'Mercedes-Benz', 'Mercedes', 'Mitsubishi', 'Nissan',
-  'Opel', 'Pagani', 'Peugeot', 'Polestar', 'Porsche', 'Renault', 'Rimac', 'Rivian', 'Rolls-Royce', 'Škoda', 'Skoda', 'Subaru',
-  'Suzuki', 'Tesla', 'Toyota', 'Volkswagen', 'VW', 'Volvo'];
-const BRAND_RE = new RegExp('\\b(' + CAR_BRANDS.map((b) => b.replace(/[-]/g, '[- ]?')).join('|') + ')\\b', 'i');
-let visionWarned = false;
+// Marques (nom affiché) et autres façons de les écrire
+const CAR_BRANDS = {
+  'Abarth': [], 'Alfa Romeo': [], 'Aston Martin': [], 'Audi': [], 'Bentley': [], 'BMW': [], 'Bugatti': [], 'Cadillac': [],
+  'Chevrolet': ['Chevy'], 'Citroën': ['Citroen'], 'Cupra': [], 'Dacia': [], 'Dodge': [], 'Ferrari': [], 'Fiat': [], 'Ford': [],
+  'Honda': [], 'Hyundai': [], 'Jaguar': [], 'Jeep': [], 'Kia': [], 'Koenigsegg': [], 'Lamborghini': [], 'Lancia': [],
+  'Land Rover': ['Range Rover', 'Landrover'], 'Lexus': [], 'Lotus': [], 'Maserati': [], 'Maybach': [], 'Mazda': [], 'McLaren': [],
+  'Mercedes-Benz': ['Mercedes-AMG', 'Mercedes Benz', 'Mercedes', 'Benz'], 'Mitsubishi': [], 'Nissan': [], 'Opel': [], 'Pagani': [],
+  'Peugeot': [], 'Polestar': [], 'Porsche': [], 'Renault': [], 'Rimac': [], 'Rolls-Royce': ['Rolls Royce'], 'Škoda': ['Skoda'],
+  'Subaru': [], 'Suzuki': [], 'Tesla': [], 'Toyota': [], 'Volkswagen': ['VW'], 'Volvo': [],
+};
+// Modèles courants : une inscription lue sur la carrosserie (« VITO ») suffit alors à trouver la marque
+const CAR_MODELS = {
+  'Mercedes-Benz': ['Classe A', 'Classe B', 'Classe C', 'Classe E', 'Classe S', 'Classe G', 'Classe V', 'G-Class', 'S-Class', 'E-Class', 'C-Class', 'V-Class',
+    'GLA', 'GLB', 'GLC', 'GLE', 'GLS', 'CLA', 'CLS', 'SLK', 'SLS', 'AMG GT', 'G 63', 'G63', 'EQS', 'EQE', 'EQA', 'EQB', 'EQC', 'EQV',
+    'Vito', 'Sprinter', 'Citan', 'Viano'],
+  'Porsche': ['911 Turbo S', '911 GT3 RS', '911 GT3', '911 Carrera', '911 Targa', '911', '918 Spyder', 'Carrera GT', 'Cayenne', 'Macan', 'Panamera', 'Taycan', '718', 'Boxster', 'Cayman'],
+  'Ferrari': ['SF90', 'LaFerrari', 'Purosangue', 'Roma', 'Portofino', '812 Superfast', '812', '296 GTB', '296', 'F8 Tributo', 'F8', '488', '458 Italia', '458', 'California', 'Enzo', 'F40', 'F12', '12Cilindri'],
+  'Lamborghini': ['Aventador', 'Huracán', 'Huracan', 'Urus', 'Revuelto', 'Countach', 'Murciélago', 'Murcielago', 'Gallardo', 'Temerario'],
+  'Bentley': ['Continental GT', 'Bentayga', 'Flying Spur', 'Mulsanne'],
+  'Rolls-Royce': ['Cullinan', 'Phantom', 'Ghost', 'Wraith', 'Dawn', 'Spectre'],
+  'McLaren': ['720S', '750S', '765LT', '600LT', '570S', 'Artura', 'Senna', 'P1', 'Elva', 'GTS'],
+  'Aston Martin': ['DB11', 'DB12', 'DBS', 'DBX', 'Vantage', 'Valkyrie', 'Vanquish'],
+  'Bugatti': ['Chiron', 'Veyron', 'Divo', 'Tourbillon'],
+  'Koenigsegg': ['Jesko', 'Regera', 'Agera', 'Gemera'],
+  'Pagani': ['Huayra', 'Zonda', 'Utopia'],
+  'Maserati': ['Ghibli', 'Levante', 'Quattroporte', 'MC20', 'Grecale', 'GranTurismo'],
+  'BMW': ['M2', 'M3', 'M4', 'M5', 'M8', 'X3 M', 'X5 M', 'X1', 'X2', 'X3', 'X4', 'X5', 'X6', 'X7', 'XM', 'i4', 'i7', 'iX', 'Z4', 'Série 1', 'Série 3', 'Série 5', 'Série 7', '3 Series', '5 Series', '7 Series'],
+  'Audi': ['RS Q8', 'RS3', 'RS4', 'RS5', 'RS6', 'RS7', 'R8', 'e-tron GT', 'e-tron', 'A1', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'Q2', 'Q3', 'Q5', 'Q7', 'Q8', 'TT'],
+  'Volkswagen': ['ID. Buzz', 'ID.3', 'ID.4', 'Golf', 'Polo', 'Tiguan', 'Touareg', 'Transporter', 'Multivan', 'California', 'Caddy', 'Crafter', 'Passat', 'T-Roc', 'Arteon', 'Amarok'],
+  'Tesla': ['Model S', 'Model 3', 'Model X', 'Model Y', 'Cybertruck', 'Roadster'],
+  'Land Rover': ['Range Rover Sport', 'Range Rover Velar', 'Range Rover Evoque', 'Range Rover', 'Defender', 'Discovery'],
+  'Renault': ['Clio', 'Mégane', 'Megane', 'Captur', 'Kangoo', 'Trafic', 'Master', 'Twingo', 'Zoe', 'Espace', 'Austral', 'Scenic'],
+  'Peugeot': ['2008', '3008', '5008', '208', '308', '508', 'Partner', 'Expert', 'Boxer', 'Rifter', 'Traveller'],
+  'Citroën': ['Berlingo', 'Jumpy', 'Jumper', 'SpaceTourer', 'C3', 'C4', 'C5'],
+  'Toyota': ['Land Cruiser', 'Yaris', 'Corolla', 'RAV4', 'Prius', 'C-HR', 'Hilux', 'Supra', 'Proace'],
+  'Ford': ['Transit', 'Mustang', 'Fiesta', 'Focus', 'Ranger', 'Kuga', 'Puma', 'F-150', 'GT'],
+  'Fiat': ['Ducato', 'Panda', 'Tipo', 'Doblo', '500'],
+  'Jeep': ['Grand Cherokee', 'Wrangler', 'Compass', 'Renegade'],
+  'Škoda': ['Octavia', 'Superb', 'Kodiaq', 'Fabia', 'Enyaq'],
+  'Volvo': ['XC40', 'XC60', 'XC90', 'V60', 'V90', 'S90', 'EX30', 'EX90'],
+  'Lexus': ['RX', 'NX', 'UX', 'LX', 'LC', 'LS', 'ES'],
+  'Dacia': ['Sandero', 'Duster', 'Jogger', 'Spring'],
+  'Cadillac': ['Escalade'], 'Chevrolet': ['Corvette', 'Camaro', 'Tahoe'], 'Dodge': ['Challenger', 'Charger', 'Viper', 'RAM'],
+};
+const GENERIC_WORDS = /^(group|groupe|ag|gmbh|s\.?p\.?a\.?|ltd|inc|co|company|motor|motors|automobile|automobiles|automotive|auto|cars?|vehicles?|voitures?|van|vans|truck|suv|logo|dealer|dealership|concessionnaire|occasion|used|new|for|sale|the|de|du|la|le|les|et|and|of|in|en)$/i;
 
-function carLabelFrom(web) {
-  const cands = [];
-  (web.bestGuessLabels || []).forEach((l) => l.label && cands.push({ text: l.label, score: 0.9 }));
-  (web.webEntities || []).forEach((e) => e.description && cands.push({ text: e.description, score: e.score || 0 }));
-  const withBrand = cands.filter((c) => BRAND_RE.test(c.text));
-  if (!withBrand.length) return null;
-  // la plus précise : une marque + un modèle (« Porsche 911 ») plutôt que la marque seule
-  const brand = withBrand[0].text.match(BRAND_RE)[1];
-  const specific = withBrand.filter((c) => c.text.trim().split(/\s+/).length > brand.split(/[\s-]+/).length);
-  let best = (specific[0] || withBrand[0]).text.trim();
-  // un modèle seul (« 911 Carrera ») trouvé à côté de la marque : on les assemble
-  if (!specific.length) {
-    const model = cands.find((c) => !BRAND_RE.test(c.text) && /\d|[A-Z]{2,}/.test(c.text) && c.text.length <= 24 && c.score > 0.4);
-    if (model) best = `${best} ${model.text}`;
-  }
-  best = best.replace(/\s+/g, ' ').replace(/\b(car|voiture|auto|automobile)s?\b/ig, '').trim();
-  // Majuscules propres : « porsche 911 carrera 4s » → « Porsche 911 Carrera 4S »
-  best = best.split(' ').map((w) => (/\d/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
-  // la marque avec son orthographe officielle (« Bmw » → « BMW », « Rolls royce » → « Rolls-Royce »)
-  best = best.replace(BRAND_RE, (m) => CAR_BRANDS.find((b) => new RegExp('^' + b.replace(/[-]/g, '[- ]?') + '$', 'i').test(m)) || m);
-  return best.slice(0, 60);
+const norm = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const escRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const wordRe = (t) => new RegExp('(^|[^a-z0-9])' + escRe(norm(t)).replace(/[- ]/g, '[- .]?') + '($|[^a-z0-9])');
+
+const BRAND_NAMES = Object.entries(CAR_BRANDS).flatMap(([b, alts]) => [b, ...alts].map((n) => ({ brand: b, re: wordRe(n), len: n.length })))
+  .sort((a, b) => b.len - a.len);
+const MODEL_NAMES = Object.entries(CAR_MODELS).flatMap(([b, ms]) => ms.map((m) => ({ brand: b, model: m, re: wordRe(m), len: m.length })))
+  .sort((a, b) => b.len - a.len);
+
+function brandsIn(text) {
+  const n = norm(text);
+  const out = new Set();
+  BRAND_NAMES.forEach((x) => { if (x.re.test(n)) out.add(x.brand); });
+  return [...out];
 }
+function modelsIn(text, brand) {
+  const n = norm(text);
+  return MODEL_NAMES.filter((x) => (!brand || x.brand === brand) && x.model.length >= 2 && x.re.test(n));
+}
+
+// Combine logo, texte lu sur la voiture et recherche web pour trouver « Marque Modèle »
+function carLabelFrom(r) {
+  const web = r.webDetection || {};
+  const logos = r.logoAnnotations || [];
+  const ocr = (r.fullTextAnnotation && r.fullTextAnnotation.text) || ((r.textAnnotations || [])[0] || {}).description || '';
+  const webTexts = [];
+  (web.bestGuessLabels || []).forEach((l) => l.label && webTexts.push({ text: l.label, score: 1 }));
+  (web.webEntities || []).forEach((e) => e.description && webTexts.push({ text: e.description, score: Math.min(1.2, e.score || 0) }));
+
+  const votes = new Map();
+  const vote = (b, v) => votes.set(b, (votes.get(b) || 0) + v);
+  logos.forEach((l) => brandsIn(l.description || '').forEach((b) => vote(b, 3 * (l.score || 0.6) + 1)));
+  brandsIn(ocr).forEach((b) => vote(b, 2));
+  modelsIn(ocr).forEach((m) => vote(m.brand, m.len >= 3 ? 2.5 : 0.4));
+  webTexts.forEach((w) => {
+    brandsIn(w.text).forEach((b) => vote(b, w.score));
+    modelsIn(w.text).forEach((m) => vote(m.brand, 0.8 * w.score));
+  });
+  if (!votes.size) return null;
+  const brand = [...votes.entries()].sort((a, b) => b[1] - a[1])[0][0];
+
+  // modèle : d'abord l'inscription lue sur la voiture, puis la recherche web
+  const tidy = (words) => words.map((x) => (/\d/.test(x) || x.length <= 3 ? x.toUpperCase() : x.charAt(0).toUpperCase() + x.slice(1))).join(' ');
+  // texte web « Marque + reste » : le reste, sans les mots génériques
+  const rests = webTexts.filter((w) => brandsIn(w.text).includes(brand)).map((w) => {
+    let rest = norm(w.text);
+    [brand, ...CAR_BRANDS[brand]].forEach((n) => { rest = rest.replace(wordRe(n), ' '); });
+    return rest.split(/\s+/).filter((x) => x && !GENERIC_WORDS.test(x) && !brandsIn(x).length);
+  }).filter((ws) => ws.length && ws.length <= 4);
+  // modèle : d'abord l'inscription lue sur la voiture, puis la recherche web (version la plus précise)
+  let model = (modelsIn(ocr, brand)[0] || {}).model;
+  const precise = rests.find((ws) => modelsIn(ws.join(' '), brand).length && (!model || wordRe(model).test(ws.join(' '))));
+  if (precise) {
+    // on garde l'orthographe du dictionnaire pour le modèle, et la suite (« Carrera 4S », « Competition »)
+    const m = modelsIn(precise.join(' '), brand)[0];
+    const tail = norm(precise.join(' ')).replace(m.re, ' ').trim().split(/\s+/).filter(Boolean);
+    model = [m.model, tidy(tail)].filter(Boolean).join(' ');
+  }
+  if (!model) {
+    for (const w of webTexts) { const m = modelsIn(w.text, brand)[0]; if (m) { model = m.model; break; } }
+  }
+  if (!model && rests.length) model = tidy(rests[0]);
+  // Range Rover : le modèle porte déjà le nom
+  if (model && /^Range Rover/.test(model)) return model.slice(0, 60);
+  return (model ? `${brand} ${model}` : brand).slice(0, 60);
+}
+let visionWarned = false;
 
 async function identifyCar(shot) {
   if (state.demo || !state.key || shot.car) return;
@@ -597,7 +679,7 @@ async function identifyCar(shot) {
       method: 'POST',
       referrerPolicy: 'no-referrer-when-downgrade',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ requests: [{ image: { content }, features: [{ type: 'WEB_DETECTION', maxResults: 15 }] }] }),
+      body: JSON.stringify({ requests: [{ image: { content }, features: [{ type: 'WEB_DETECTION', maxResults: 15 }, { type: 'LOGO_DETECTION', maxResults: 5 }, { type: 'TEXT_DETECTION' }] }] }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data.error) {
@@ -608,7 +690,7 @@ async function identifyCar(shot) {
     }
     const r0 = (data.responses && data.responses[0]) || {};
     if (r0.error) throw new Error(r0.error.message);
-    const label = carLabelFrom(r0.webDetection || {});
+    const label = carLabelFrom(r0);
     shot.car = label ? { status: 'ok', label } : { status: 'none' };
   } catch (e) {
     console.warn('Reconnaissance de la voiture impossible', e);
