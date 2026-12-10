@@ -10,8 +10,8 @@ const MAX_SHOTS = 10;
 const KEEP = 3;
 const PHOTO_W = 640;   // taille max de la Street View Static API (gratuite)
 const PHOTO_H = 400;
-const ZOOM_MIN = 0.6;  // ≈ 120° de champ
-const ZOOM_MAX = 4;    // ≈ 11° de champ
+const ZOOM_MIN = 0.6;  // ≈ 105° de champ
+const ZOOM_MAX = 4;    // ≈ 14° de champ (≈ 144 mm)
 const KEY_STORAGE = 'superspot.apiKey';
 const GEMINI_KEY_STORAGE = 'superspot.geminiKey';
 const NAME_STORAGE = 'superspot.name';
@@ -547,8 +547,10 @@ function setZoom(z) {
   if (state.demo) { state.demoView.zoom = z; drawDemo(); updateFocal(); }
   else if (state.pano) state.pano.setZoom(z);
 }
-const zoomToFov = (z) => clamp(180 / Math.pow(2, z), 10, 120);
-const fovToZoom = (f) => Math.log2(180 / f);
+// Champ de vision horizontal réellement affiché par Street View : fov = 2·atan(2^(1 − zoom)).
+// (L'ancienne approximation 180 / 2^zoom donnait des photos plus serrées que le viseur dès qu'on zoomait.)
+const zoomToFov = (z) => clamp((2 * Math.atan(Math.pow(2, 1 - z)) * 180) / Math.PI, 10, 120);
+const fovToZoom = (f) => 1 - Math.log2(Math.tan((f * Math.PI) / 360));
 
 // Boussole : bande graduée qui défile avec la direction du regard
 const COMPASS_PX = 2.2; // pixels par degré
