@@ -141,7 +141,12 @@
   <div class="shot-preview" id="shot-preview" hidden>
     <button class="pv-close pv-zoom" id="pv-zoom" title="Agrandir (clic sur l'image ou touche F)" aria-label="Agrandir l'aperçu">⤢</button>
     <button class="pv-close" id="pv-close" title="Fermer l'aperçu (Échap)" aria-label="Fermer l'aperçu">✕</button>
-    <div class="pv-img" id="pv-img"></div>
+    <div class="pv-stage">
+      <div class="pv-img" id="pv-img"></div>
+      <button class="pv-nav pv-prev" id="pv-prev" aria-label="Photo précédente">‹</button>
+      <button class="pv-nav pv-next" id="pv-next" aria-label="Photo suivante">›</button>
+      <div class="pv-dots" id="pv-dots"></div>
+    </div>
     <div class="pv-bar">
       <b id="pv-title">Photo 1/10</b>
       <button class="btn small pv-del" id="pv-del" title="Supprimer cette photo (touche Suppr)">🗑 Supprimer</button>
