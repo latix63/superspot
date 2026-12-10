@@ -517,7 +517,6 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
   text-transform: uppercase; color: var(--gold); padding: 4px 12px; border-radius: 999px;
   border: 1px solid rgba(255, 196, 61, .45); background: rgba(255, 196, 61, .08); margin-bottom: 10px;
 }
-@font-face { font-family: 'Leckerli One'; src: url(fonts/LeckerliOne-Regular.ttf) format('truetype'); font-display: swap; }
 /* Candice est utilisée si elle est installée sur l'ordinateur du joueur (police non libre, donc pas hébergée ici) ;
    sinon Leckerli One prend le relais. */
 /* titre façon émission tuning des années 2000 : script rétro rouge, relief blanc, droit */
@@ -531,7 +530,7 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .home-hero .logo span { color: inherit; }
 /* carrousel de voitures : toutes sur le même cadre 600×270, roues alignées sur le même sol */
 .hero-fan {
-  position: relative; width: calc(100% + 24px); aspect-ratio: 600 / 282; margin: 10px -12px 6px; user-select: none; overflow: hidden;
+  position: relative; width: calc(100% + 24px); aspect-ratio: 600 / 282; margin: -6px -12px 6px; user-select: none; overflow: hidden;
 }
 .fan-car {
   position: absolute; left: 50%; bottom: 3%; width: 100%; aspect-ratio: 600 / 270; cursor: pointer;
@@ -593,3 +592,6 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 #screen-home .home-card { margin: auto; }
 @media (max-width: 420px) { .home-hero .logo { font-size: 3.2rem; } .hero-badge { font-size: .66rem; letter-spacing: .14em; } }
 .fan-car[data-pos="off"] { transform: translateX(-200%) translateY(-12px) scale(.3); transition: none; }
+/* titre en image (dessiné avec la police Candice, qui n'est pas hébergée sur le site) */
+.home-hero .logo.logo-img { all: unset; display: block; margin: 2px auto 0; width: min(350px, 82%); }
+.home-hero .logo.logo-img img { display: block; width: 100%; height: auto; }
