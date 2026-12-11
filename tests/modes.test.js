@@ -95,4 +95,43 @@ t('Wanted : cibles, indices et validation', () => {
   const ids = P.checkTrophies(p).map((e) => e.trophy.id);
   assert.ok(ids.includes('wanted-1') && ids.includes('wanted-expert'));
 });
+t('missions du jour et de la semaine', () => {
+  const day = new Date(2026, 11, 11, 15, 0).getTime(); // vendredi
+  assert.strictEqual(M.dayKey(day), '2026-12-11');
+  assert.strictEqual(M.weekKey(day), '2026-12-07'); // lundi
+  assert.strictEqual(M.periodEnd('day', day), new Date(2026, 11, 12).getTime());
+  assert.strictEqual(M.periodEnd('week', day), new Date(2026, 11, 14).getTime());
+  const p = P.newProfile();
+  const m = M.ensureMissions(p, day);
+  assert.strictEqual(m.daily.length, 3); assert.strictEqual(m.weekly.length, 3);
+  // mêmes missions pour tout le monde le même jour, d'autres le lendemain
+  assert.deepStrictEqual(M.ensureMissions(P.newProfile(), day + 3600e3).daily.map((x) => x.id), m.daily.map((x) => x.id));
+  const tomorrow = M.ensureMissions(P.newProfile(), day + 86400e3);
+  assert.strictEqual(tomorrow.day, '2026-12-12');
+  for (const id of Object.keys(M.MISSIONS)) assert.ok(M.MISSIONS[id].on || M.MISSIONS[id].distinct, id);
+  // missions imposées pour tester chaque type
+  p.missions.daily = [{ id: 'd-de3', n: 0, seen: [], done: 0 }, { id: 'd-brands3', n: 0, seen: [], done: 0 }, { id: 'd-jury80', n: 0, seen: [], done: 0 }];
+  p.missions.weekly = [{ id: 'w-cities7', n: 0, seen: [], done: 0 }, { id: 'w-duel3', n: 0, seen: [], done: 0 }, { id: 'w-new15', n: 0, seen: [], done: 0 }];
+  const shot = (brand, model, isNew = false) => M.missionEvent(p, { type: 'shot', car: car(brand, model), isNew }, day);
+  assert.deepStrictEqual(shot('Porsche', '911'), []);
+  assert.deepStrictEqual(shot('Porsche', 'Cayenne'), []); // même marque : pas une marque de plus
+  assert.strictEqual(p.missions.daily[1].n, 1);
+  const done = shot('BMW', 'M3', true);
+  assert.deepStrictEqual(done.map((d) => d.id), ['d-de3']); // 3 allemandes
+  assert.deepStrictEqual(shot('Ferrari', 'F40').map((d) => d.id), ['d-brands3']);
+  assert.deepStrictEqual(shot('Audi', 'R8'), []); // déjà accomplies : plus rien
+  assert.strictEqual(p.missions.weekly[2].n, 1);
+  assert.deepStrictEqual(M.missionEvent(p, { type: 'jury', score: 79 }, day), []);
+  assert.strictEqual(M.missionEvent(p, { type: 'jury', score: 81 }, day)[0].xp, 40);
+  M.missionEvent(p, { type: 'game', city: 'monaco' }, day);
+  M.missionEvent(p, { type: 'game', city: 'monaco' }, day);
+  assert.strictEqual(p.missions.weekly[0].n, 1);
+  M.missionEvent(p, { type: 'duel', won: false }, day);
+  M.missionEvent(p, { type: 'duel', won: true }, day);
+  assert.strictEqual(p.missions.weekly[1].n, 1);
+  const st = M.missionState(p, day);
+  assert.strictEqual(st.daily.filter((x) => x.done).length, 3);
+  // le profil survit à la migration
+  assert.deepStrictEqual(P.migrate(JSON.parse(JSON.stringify(p))).missions, p.missions);
+});
 console.log(`${n} groupes de tests OK`);

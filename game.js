@@ -135,6 +135,7 @@ function goHome() {
   stopTimed();
   state.bingo = null;
   state.wanted = null;
+  state.gameTimed = false;
   if (typeof bingoPanel === 'function') bingoPanel(false);
   clearSolo();
   state.noMove = false;
@@ -149,6 +150,7 @@ async function startGame(timedMs, mode) {
   if (!checkIdentity()) return false;
   state.bingo = (mode && mode.bingo) || null;
   state.wanted = (mode && mode.wanted) || null;
+  state.gameTimed = !mode && Number.isFinite(timedMs) && timedMs > 0;
   const choice = $('#dest').value;
   const spot = (mode && mode.spot) || (choice === 'random' ? pick(SPOTS) : spotById(choice));
   state.noMove = false;
@@ -2301,6 +2303,7 @@ async function resumeSolo(sv) {
     renderStrip();
     state.bingo = sv.bingo && sv.bingo.grid ? sv.bingo : null;
     state.wanted = sv.wanted && sv.wanted.target ? sv.wanted : null;
+    state.gameTimed = !!sv.timed && !state.bingo && !state.wanted;
     if (sv.timed) { startTimed(sv.timed.ms, sv.timed.left); if (sv.timed.over) state.timed.over = true; }
     if ((state.bingo || state.wanted) && typeof modeStarted === 'function') modeStarted(true);
     if (sv.screen === 'select' || sv.screen === 'edit') goToSelection();

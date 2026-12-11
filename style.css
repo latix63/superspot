@@ -1331,3 +1331,21 @@ select optgroup { color: #9aa0ab; font-style: normal; }
 .wanted-hints li { margin: 2px 0; }
 .wanted-meta { margin: 6px 0 0; font-size: .82rem; color: var(--muted); }
 #bingo-panel .wanted-card { margin: 0; }
+
+/* ---------- Missions ---------- */
+.missions-strip {
+  width: 100%; display: flex; align-items: center; gap: 10px; margin: -8px 0 16px; padding: 9px 12px; cursor: pointer;
+  font: inherit; font-size: .88rem; color: var(--text); text-align: left;
+  background: #111318; border: 1px solid var(--line); border-radius: 10px;
+}
+.missions-strip:hover { border-color: var(--gold); }
+.missions-strip > span:first-child { flex: 1; font-weight: 700; }
+.missions-strip b { color: var(--gold); font-weight: 700; }
+.missions-strip .ms-go { color: var(--muted); font-size: 1.2rem; line-height: 1; }
+#dex-pane-missions h3 small { font-family: var(--ui, inherit); font-style: normal; text-transform: none; letter-spacing: 0; font-size: .8rem; }
+.mis { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 8px; border-radius: 8px; background: #111318; border: 1px solid #262a33; border-left: 4px solid #3a3f4a; --tier: var(--gold); }
+.mis.on { border-left-color: var(--gold); background: linear-gradient(90deg, rgba(255, 196, 61, .1), #111318 60%); }
+.mis-main { flex: 1; min-width: 0; }
+.mis-main p { margin: 2px 0 6px; font-size: .84rem; color: #c5c9d1; }
+.mis-xp { font-weight: 800; color: var(--gold); white-space: nowrap; }
+.mis.on .mis-xp { font-size: 1.3rem; }

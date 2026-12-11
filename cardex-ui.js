@@ -117,7 +117,10 @@ function cityKeyOf(shot) {
 function progressAfterGame(shots, gameKey) {
   if (state.demo || !shots || !shots.length) return;
   const g = P.rewardGame(profile, gameKey || shots.map((s) => s.id).join('+'), { cityKey: cityKeyOf(shots[0]), cityName: shots[0].city, cityPlace: shots[0].place, world: !!spotById(shots[0].spotId).world });
-  if (g) queueReveal({ type: 'game', xp: g.xp, newCity: g.newCity, city: shots[0].city, levelUp: g.levelUp });
+  if (g) {
+    queueReveal({ type: 'game', xp: g.xp, newCity: g.newCity, city: shots[0].city, levelUp: g.levelUp });
+    missionsOn({ type: 'game', city: cityKeyOf(shots[0]), kind: state.live ? 'duel' : state.bingo ? 'bingo' : state.wanted ? 'wanted' : state.gameTimed ? 'timed' : 'solo' });
+  }
   for (const s of shots) { s.kept = true; registerKept(s); }
   afterProgress();
 }
@@ -128,6 +131,7 @@ function registerKept(shot) {
   if (c.status !== 'ok' || c.src !== 'gemini' || c.quick) return;
   const ev = P.registerShot(profile, { id: shot.id, car: c, pano: shot.pano, ll: shot.ll, city: shot.city, place: shot.place, t: Date.now() });
   if (ev.type === 'new' || ev.type === 'repeat' || ev.type === 'other') { if (ev.car) carImage(ev.car); queueReveal(ev); }
+  if (ev.type === 'new' || ev.type === 'repeat' || ev.type === 'other' || ev.type === 'other-repeat') missionsOn({ type: 'shot', car: c, isNew: ev.type === 'new' });
   else if (ev.type === 'dup') toast(`${ev.car.name} : déjà photographiée ici, pas de nouvelle découverte.`, 3000);
   if (ev.type !== 'skip') afterProgress();
 }
@@ -138,6 +142,7 @@ function progressOnJury(shot, jury) {
   const r = P.recordScore(profile, shot.id, jury, c && c.car && profile.discoveries[c.car.id] ? c.car.id : null);
   if (!r) return null;
   if (r.xp) queueReveal({ type: 'photo', xp: r.xp, score: jury.total, levelUp: r.levelUp });
+  missionsOn({ type: 'jury', score: jury.total });
   afterProgress();
   return r;
 }
@@ -152,7 +157,18 @@ function progressAfterDuel(code, won, opponent) {
   const r = P.rewardDuel(profile, code, won, opponent);
   if (!r) return;
   queueReveal({ type: 'duel', xp: r.xp, won, levelUp: r.levelUp });
+  missionsOn({ type: 'duel', won });
   afterProgress();
+}
+
+// Missions : un événement de jeu les fait avancer ; une mission accomplie rapporte son XP tout de suite
+function missionsOn(ev) {
+  if (state.demo || !window.MODES) return;
+  for (const m of window.MODES.missionEvent(profile, ev)) {
+    const r = P.addXp(profile, m.xp);
+    profile.stats.missions++;
+    queueReveal({ type: 'mission', title: m.title, scope: m.scope, xp: m.xp, levelUp: r.levelUp });
+  }
 }
 
 // ---------------------------------------------------------------------
@@ -204,6 +220,8 @@ function nextReveal() {
     html = `<div class="reveal-card small"><p class="reveal-kicker">Jury IA</p><h2>${ev.score}/100</h2><p class="muted small">${ev.score >= 90 ? 'Photo exceptionnelle' : 'Très belle photo'}</p><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   } else if (ev.type === 'bingo') {
     html = `<div class="reveal-card small"><p class="reveal-kicker">Car Bingo</p><h2>${ev.won ? (ev.full ? 'Carton plein !' : 'BINGO !') : `${ev.filled}/${ev.total} cases`}</h2><p class="reveal-xp">+${ev.xp} XP</p></div>`;
+  } else if (ev.type === 'mission') {
+    html = `<div class="reveal-card small"><p class="reveal-kicker">Mission ${ev.scope === 'week' ? 'de la semaine' : 'du jour'} accomplie</p><h2>${esc(ev.title)}</h2><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   } else if (ev.type === 'wanted') {
     html = `<div class="reveal-card small"><p class="reveal-kicker">Wanted</p><h2>${ev.found ? 'Cible trouvée' : 'Cible manquée'}</h2><p class="muted small">${esc(ev.label)}</p>${ev.xp ? `<p class="reveal-xp">+${ev.xp} XP</p>` : ''}</div>`;
   } else if (ev.type === 'duel') {
@@ -235,6 +253,7 @@ function renderProfileStrip() {
     </div>
     <button class="btn ps-dex" id="btn-cardex" type="button"><span>CarDex</span><b>${pr.found}/${pr.total}</b></button>`;
   $('#btn-cardex').addEventListener('click', openCardex);
+  renderMissionStrip();
 }
 
 // ---------------------------------------------------------------------
@@ -243,6 +262,7 @@ function renderProfileStrip() {
 const dexUi = { q: '', filter: 'all', rarity: '', cat: '', country: '', brand: '', sort: 'rarity' };
 function openCardex() {
   fillDexSelects();
+  renderMissions();
   show('screen-cardex');
   renderCardex();
 }
@@ -366,10 +386,40 @@ function renderTrophies() {
   }).join('')}</div>`).join('');
 }
 function setDexTab(tab) {
-  $('#dex-pane-cars').hidden = tab !== 'cars';
-  $('#dex-pane-trophies').hidden = tab !== 'trophies';
-  $('#dex-tab-cars').classList.toggle('on', tab === 'cars');
-  $('#dex-tab-trophies').classList.toggle('on', tab === 'trophies');
+  for (const k of ['cars', 'trophies', 'missions']) {
+    $(`#dex-pane-${k}`).hidden = tab !== k;
+    $(`#dex-tab-${k}`).classList.toggle('on', tab === k);
+  }
+  if (tab === 'missions') renderMissions();
+}
+
+// Onglet Missions
+const fmtLeft = (ms) => { const h = Math.floor(ms / 3600000), mn = Math.floor((ms % 3600000) / 60000); return h >= 24 ? `${Math.floor(h / 24)} j ${h % 24} h` : h ? `${h} h ${pad2(mn)}` : `${mn} min`; };
+const pad2 = (n) => String(n).padStart(2, '0');
+function missionCards(list) {
+  return list.map((m) => `<div class="mis${m.done ? ' on' : ''}">
+    <div class="mis-main"><b>${esc(m.title)}</b><p>${esc(m.desc)}</p>
+    <i class="tro-bar"><u style="width:${Math.round(m.n / m.goal * 100)}%"></u></i><small>${m.n} / ${m.goal}</small></div>
+    <span class="mis-xp">${m.done ? '✓' : `+${m.xp} XP`}</span></div>`).join('');
+}
+function renderMissions() {
+  if (!window.MODES) return;
+  const st = window.MODES.missionState(profile);
+  saveProfile();
+  const now = Date.now();
+  const nd = st.daily.filter((m) => m.done).length, nw = st.weekly.filter((m) => m.done).length;
+  $('#dex-tab-missions b').textContent = `${nd + nw}/${st.daily.length + st.weekly.length}`;
+  $('#dex-missions').innerHTML = `
+    <h3 class="tro-cat">Missions du jour <small class="muted">· nouvelles dans ${fmtLeft(st.dayEnds - now)}</small></h3>${missionCards(st.daily)}
+    <h3 class="tro-cat">Missions de la semaine <small class="muted">· nouvelles dans ${fmtLeft(st.weekEnds - now)}</small></h3>${missionCards(st.weekly)}
+    <p class="muted small">Les missions sont les mêmes pour tous les joueurs. Seules les photos que tu gardes, reconnues par Gemini, comptent. Rien en mode démo.</p>`;
+}
+function renderMissionStrip() {
+  const box = $('#missions-strip');
+  if (!box || !window.MODES) return;
+  const st = window.MODES.missionState(profile);
+  const nd = st.daily.filter((m) => m.done).length, nw = st.weekly.filter((m) => m.done).length;
+  box.innerHTML = `<span>📋 Missions</span><b>Jour ${nd}/${st.daily.length}</b><b>Semaine ${nw}/${st.weekly.length}</b><span class="ms-go">›</span>`;
 }
 
 // Fiche détaillée d'un modèle
@@ -472,6 +522,8 @@ function initProgress() {
   $('#btn-dex-back').addEventListener('click', goHome);
   $('#dex-tab-cars').addEventListener('click', () => setDexTab('cars'));
   $('#dex-tab-trophies').addEventListener('click', () => setDexTab('trophies'));
+  $('#dex-tab-missions').addEventListener('click', () => setDexTab('missions'));
+  $('#missions-strip').addEventListener('click', () => { openCardex(); setDexTab('missions'); });
   $('#btn-dex-export').addEventListener('click', exportSave);
   $('#btn-dex-import').addEventListener('click', () => $('#dex-import-file').click());
   $('#dex-import-file').addEventListener('change', (e) => { importSave(e.target.files[0]); e.target.value = ''; });

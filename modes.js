@@ -234,7 +234,93 @@
   // La photo correspond-elle à la cible ?
   const wantedMatch = (w, car) => meets(w.target, facts(car));
 
-  const api = { COLORS, BODIES, COUNTRY_ADJ, facts, criterion, meets, rng, shuffle, BINGO_VARIANTS, BINGO_GOALS, bingoGrid, bingoLines, bingoState, bingoWon, bingoApply, WANTED, wantedPick, wantedHints, wantedMatch };
+  // ---------- Missions quotidiennes et hebdomadaires ----------
+  // Les mêmes pour tous les joueurs un jour donné (tirées au sort à partir de la date).
+  // Chaque mission réagit à des événements : photo gardée et reconnue, note du jury, partie, duel, Bingo, Wanted.
+  const shotIf = (test) => (ev) => (ev.type === 'shot' && ev.f && test(ev.f, ev) ? 1 : 0);
+  const MISSIONS = {
+    // Quotidiennes
+    'd-de3': { scope: 'day', title: 'Made in Germany', desc: 'Garder 3 photos de voitures allemandes.', goal: 3, xp: 40, on: shotIf((f) => f.country === 'de') },
+    'd-it2': { scope: 'day', title: 'Dolce Vita', desc: 'Garder 2 photos de voitures italiennes.', goal: 2, xp: 40, on: shotIf((f) => f.country === 'it') },
+    'd-jp1': { scope: 'day', title: 'Soleil levant', desc: 'Garder une photo de voiture japonaise.', goal: 1, xp: 30, on: shotIf((f) => f.country === 'jp') },
+    'd-us1': { scope: 'day', title: 'American Dream', desc: 'Garder une photo de voiture américaine.', goal: 1, xp: 30, on: shotIf((f) => f.country === 'us') },
+    'd-red': { scope: 'day', title: 'Rosso corsa', desc: 'Garder une photo de voiture rouge.', goal: 1, xp: 30, on: shotIf((f) => f.color === 'rouge') },
+    'd-yellow': { scope: 'day', title: 'Giallo', desc: 'Garder une photo de voiture jaune.', goal: 1, xp: 50, on: shotIf((f) => f.color === 'jaune') },
+    'd-cabrio': { scope: 'day', title: 'Cheveux au vent', desc: 'Garder une photo de décapotable.', goal: 1, xp: 40, on: shotIf((f) => f.body === 'cabriolet') },
+    'd-new2': { scope: 'day', title: 'Nouvelles prises', desc: 'Découvrir 2 nouveaux modèles du CarDex.', goal: 2, xp: 50, on: shotIf((f, ev) => ev.isNew) },
+    'd-brands3': { scope: 'day', title: 'Éclectique', desc: 'Garder des photos de 3 marques différentes.', goal: 3, xp: 40, distinct: (ev) => (ev.type === 'shot' && ev.f ? ev.f.brand : '') },
+    'd-value': { scope: 'day', title: 'Gros calibre', desc: 'Garder une voiture estimée à plus de 200 000 €.', goal: 1, xp: 50, on: shotIf((f) => f.value >= 200000) },
+    'd-jury80': { scope: 'day', title: 'Œil de pro', desc: 'Obtenir 80/100 ou plus au jury IA.', goal: 1, xp: 40, on: (ev) => (ev.type === 'jury' && ev.score >= 80 ? 1 : 0) },
+    'd-cities2': { scope: 'day', title: 'Globe-trotter', desc: 'Terminer une partie dans 2 destinations différentes.', goal: 2, xp: 40, distinct: (ev) => (ev.type === 'game' ? ev.city : '') },
+    'd-timed': { scope: 'day', title: 'Contre la montre', desc: 'Terminer une partie Contre la montre.', goal: 1, xp: 30, on: (ev) => (ev.type === 'game' && ev.kind === 'timed' ? 1 : 0) },
+    'd-bingo': { scope: 'day', title: 'Coché !', desc: 'Gagner une partie de Car Bingo.', goal: 1, xp: 50, on: (ev) => (ev.type === 'bingo' && ev.won ? 1 : 0) },
+    'd-wanted': { scope: 'day', title: 'Chasse à l\'homme', desc: 'Retrouver une cible Wanted.', goal: 1, xp: 50, on: (ev) => (ev.type === 'wanted' && ev.found ? 1 : 0) },
+    'd-shots5': { scope: 'day', title: 'Pellicule pleine', desc: 'Garder 5 photos de voitures reconnues.', goal: 5, xp: 30, on: shotIf(() => true) },
+    // Hebdomadaires
+    'w-new15': { scope: 'week', title: 'Collectionneur', desc: 'Découvrir 15 nouveaux modèles du CarDex.', goal: 15, xp: 200, on: shotIf((f, ev) => ev.isNew) },
+    'w-porsche5': { scope: 'week', title: 'Stuttgart Connection', desc: 'Garder 5 photos de Porsche.', goal: 5, xp: 150, on: shotIf((f) => f.brand === 'porsche') },
+    'w-million': { scope: 'week', title: 'Club des millionnaires', desc: 'Garder une voiture estimée à plus d\'un million d\'euros.', goal: 1, xp: 200, on: shotIf((f) => f.value >= 1e6) },
+    'w-duel3': { scope: 'week', title: 'Duelliste', desc: 'Remporter 3 duels.', goal: 3, xp: 200, on: (ev) => (ev.type === 'duel' && ev.won ? 1 : 0) },
+    'w-cities7': { scope: 'week', title: 'Tour du monde', desc: 'Terminer une partie dans 7 destinations différentes.', goal: 7, xp: 150, distinct: (ev) => (ev.type === 'game' ? ev.city : '') },
+    'w-jury85': { scope: 'week', title: 'Book photo', desc: 'Obtenir 5 photos notées 85/100 ou plus.', goal: 5, xp: 200, on: (ev) => (ev.type === 'jury' && ev.score >= 85 ? 1 : 0) },
+    'w-bingo3': { scope: 'week', title: 'Roi du Bingo', desc: 'Gagner 3 parties de Car Bingo.', goal: 3, xp: 150, on: (ev) => (ev.type === 'bingo' && ev.won ? 1 : 0) },
+    'w-wanted3': { scope: 'week', title: 'Chasseur de primes', desc: 'Retrouver 3 cibles Wanted.', goal: 3, xp: 150, on: (ev) => (ev.type === 'wanted' && ev.found ? 1 : 0) },
+    'w-brands10': { scope: 'week', title: 'Salon de l\'auto', desc: 'Garder des photos de 10 marques différentes.', goal: 10, xp: 150, distinct: (ev) => (ev.type === 'shot' && ev.f ? ev.f.brand : '') },
+  };
+  const pad = (n) => String(n).padStart(2, '0');
+  const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  const mondayOf = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
+  const weekKey = (t) => dayKey(mondayOf(t));
+  // Fin de la période (minuit local, ou lundi minuit pour la semaine)
+  function periodEnd(scope, t) {
+    if (scope === 'week') { const d = mondayOf(t); d.setDate(d.getDate() + 7); return d.getTime(); }
+    const d = new Date(t); d.setHours(24, 0, 0, 0); return d.getTime();
+  }
+  function drawMissions(scope, key, n = 3) {
+    const ids = Object.keys(MISSIONS).filter((id) => MISSIONS[id].scope === scope);
+    return shuffle(ids, rng(`missions|${scope}|${key}`)).slice(0, n).map((id) => ({ id, n: 0, seen: [], done: 0 }));
+  }
+  // Met à jour (ou crée) les missions du jour et de la semaine dans le profil
+  function ensureMissions(p, t = Date.now()) {
+    const m = p.missions && typeof p.missions === 'object' ? p.missions : (p.missions = {});
+    const d = dayKey(t), w = weekKey(t);
+    if (m.day !== d || !Array.isArray(m.daily)) { m.day = d; m.daily = drawMissions('day', d); }
+    if (m.week !== w || !Array.isArray(m.weekly)) { m.week = w; m.weekly = drawMissions('week', w); }
+    return m;
+  }
+  // Un événement de jeu fait avancer les missions. Renvoie les missions accomplies à cet instant (avec leur XP).
+  function missionEvent(p, ev, t = Date.now()) {
+    const m = ensureMissions(p, t);
+    if (ev.type === 'shot' && !ev.f) ev = { ...ev, f: facts(ev.car) };
+    const done = [];
+    for (const it of [...m.daily, ...m.weekly]) {
+      const def = MISSIONS[it.id];
+      if (!def || it.done) continue;
+      if (def.distinct) {
+        const k = def.distinct(ev);
+        if (!k || it.seen.includes(k)) continue;
+        it.seen.push(k);
+        it.n = it.seen.length;
+      } else {
+        const inc = def.on(ev);
+        if (!inc) continue;
+        it.n += inc;
+      }
+      if (it.n >= def.goal) {
+        it.n = def.goal;
+        it.done = t;
+        done.push({ id: it.id, title: def.title, xp: def.xp, scope: def.scope });
+      }
+    }
+    return done;
+  }
+  function missionState(p, t = Date.now()) {
+    const m = ensureMissions(p, t);
+    const view = (it) => ({ ...MISSIONS[it.id], id: it.id, n: it.n, done: it.done });
+    return { daily: m.daily.map(view), weekly: m.weekly.map(view), dayEnds: periodEnd('day', t), weekEnds: periodEnd('week', t) };
+  }
+
+  const api = { COLORS, BODIES, COUNTRY_ADJ, facts, criterion, meets, rng, shuffle, BINGO_VARIANTS, BINGO_GOALS, bingoGrid, bingoLines, bingoState, bingoWon, bingoApply, WANTED, wantedPick, wantedHints, wantedMatch, MISSIONS, dayKey, weekKey, periodEnd, ensureMissions, missionEvent, missionState };
   root.MODES = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
