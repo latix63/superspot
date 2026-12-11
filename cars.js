@@ -54,7 +54,7 @@
     tesla: ['Tesla', 'us', []],
     citroen: ['Citroën', 'fr', []],
     dacia: ['Dacia', 'ro', []],
-    opel: ['Opel', 'de', []],
+    opel: ['Opel', 'de', ['vauxhall']],
     fiat: ['Fiat', 'it', []],
     seat: ['Seat', 'es', []],
     skoda: ['Škoda', 'cz', []],
@@ -63,6 +63,22 @@
     mini: ['Mini', 'gb', []],
     smart: ['Smart', 'de', []],
     landrover: ['Land Rover', 'gb', ['rangerover']],
+    jeep: ['Jeep', 'us', []],
+    ram: ['Ram', 'us', ['dodgeram', 'ramtrucks']],
+    gmc: ['GMC', 'us', []],
+    cadillac: ['Cadillac', 'us', []],
+    suzuki: ['Suzuki', 'jp', ['marutisuzuki', 'maruti']],
+    daihatsu: ['Daihatsu', 'jp', []],
+    isuzu: ['Isuzu', 'jp', []],
+    volvo: ['Volvo', 'se', []],
+    mg: ['MG', 'cn', ['mgmotor', 'mgmotors']],
+    byd: ['BYD', 'cn', []],
+    chery: ['Chery', 'cn', []],
+    genesis: ['Genesis', 'kr', []],
+    perodua: ['Perodua', 'my', []],
+    proton: ['Proton', 'my', []],
+    lada: ['Lada', 'ru', ['vaz', 'avtovaz']],
+    cupra: ['Cupra', 'es', []],
   };
 
   const CATEGORIES = {
@@ -363,6 +379,97 @@
   car('tesla-model-3', 'tesla', 'Model 3', ['model3'], 'daily', 'C', '2017-');
   car('tesla-model-y', 'tesla', 'Model Y', ['modely'], 'daily', 'C', '2020-');
 
+  // ---------- Les plus vendues dans les autres pays du jeu (États-Unis, Canada, Japon, Corée, Golfe,
+  //            Asie du Sud-Est, Australie, Afrique du Sud, Europe…), rareté Commune sauf haut de gamme ----------
+  // Amérique du Nord
+  car('ford-f150', 'ford', 'F-150', ['f150', 'fseries', 'f250', 'f350', 'superduty', 'raptor', 'f150raptor', 'f150lightning'], 'daily', 'C', '');
+  car('ford-ranger', 'ford', 'Ranger', ['ranger', 'rangerraptor'], 'daily', 'C', '');
+  car('ford-explorer', 'ford', 'Explorer', ['explorer'], 'daily', 'C', '');
+  car('ford-escape', 'ford', 'Escape', ['escape'], 'daily', 'C', '');
+  car('ford-bronco', 'ford', 'Bronco', ['bronco', 'broncosport'], 'suv', 'U', '');
+  car('chevrolet-silverado', 'chevrolet', 'Silverado', ['silverado', 'silverado1500'], 'daily', 'C', '');
+  car('chevrolet-equinox', 'chevrolet', 'Equinox', ['equinox'], 'daily', 'C', '');
+  car('chevrolet-tahoe', 'chevrolet', 'Tahoe', ['tahoe', 'suburban'], 'daily', 'C', '');
+  car('chevrolet-cobalt', 'chevrolet', 'Cobalt', ['cobalt'], 'daily', 'C', '');
+  car('ram-1500', 'ram', '1500', ['1500', 'ram1500', '2500', 'ram2500', 'trx'], 'daily', 'C', '');
+  car('gmc-sierra', 'gmc', 'Sierra', ['sierra', 'sierra1500'], 'daily', 'C', '');
+  car('gmc-yukon', 'gmc', 'Yukon', ['yukon', 'yukonxl', 'yukondenali'], 'daily', 'C', '');
+  car('jeep-wrangler', 'jeep', 'Wrangler', ['wrangler', 'gladiator'], 'daily', 'C', '');
+  car('jeep-grand-cherokee', 'jeep', 'Grand Cherokee', ['grandcherokee', 'cherokee'], 'daily', 'C', '');
+  car('jeep-renegade', 'jeep', 'Renegade', ['renegade', 'avenger', 'compass'], 'daily', 'C', '');
+  car('cadillac-escalade', 'cadillac', 'Escalade', ['escalade', 'escaladeesv'], 'luxe', 'K', '');
+  car('toyota-camry', 'toyota', 'Camry', ['camry'], 'daily', 'C', '');
+  car('toyota-tacoma', 'toyota', 'Tacoma', ['tacoma', 'tundra'], 'daily', 'C', '');
+  car('toyota-highlander', 'toyota', 'Highlander', ['highlander', 'kluger', 'grandhighlander'], 'daily', 'C', '');
+  car('honda-civic', 'honda', 'Civic', ['civic'], 'daily', 'C', '');
+  car('honda-crv', 'honda', 'CR-V', ['crv'], 'daily', 'C', '');
+  car('honda-accord', 'honda', 'Accord', ['accord'], 'daily', 'C', '');
+  car('nissan-rogue', 'nissan', 'Rogue', ['rogue', 'xtrail'], 'daily', 'C', '');
+  car('hyundai-elantra', 'hyundai', 'Elantra', ['elantra', 'avante'], 'daily', 'C', '');
+  // Japon et Corée
+  car('toyota-prius', 'toyota', 'Prius', ['prius'], 'daily', 'C', '1997-');
+  car('toyota-alphard', 'toyota', 'Alphard', ['alphard', 'vellfire'], 'luxe', 'K', '2002-');
+  car('toyota-noah', 'toyota', 'Noah / Voxy', ['noah', 'voxy', 'esquire'], 'daily', 'C', '');
+  car('toyota-sienta', 'toyota', 'Sienta', ['sienta'], 'daily', 'C', '2003-');
+  car('toyota-hiace', 'toyota', 'HiAce', ['hiace'], 'daily', 'C', '');
+  car('honda-nbox', 'honda', 'N-Box', ['nbox'], 'daily', 'C', '2011-');
+  car('honda-vezel', 'honda', 'Vezel / HR-V', ['vezel', 'hrv'], 'daily', 'C', '');
+  car('honda-city', 'honda', 'City', ['city'], 'daily', 'C', '');
+  car('honda-jazz', 'honda', 'Jazz / Fit', ['jazz', 'fit'], 'daily', 'C', '2001-');
+  car('nissan-note', 'nissan', 'Note', ['note', 'noteepower'], 'daily', 'C', '2004-');
+  car('suzuki-spacia', 'suzuki', 'Spacia', ['spacia'], 'daily', 'C', '2013-');
+  car('suzuki-swift', 'suzuki', 'Swift', ['swift'], 'daily', 'C', '');
+  car('suzuki-jimny', 'suzuki', 'Jimny', ['jimny'], 'daily', 'U', '');
+  car('daihatsu-tanto', 'daihatsu', 'Tanto', ['tanto'], 'daily', 'C', '2003-');
+  car('hyundai-grandeur', 'hyundai', 'Grandeur', ['grandeur', 'azera'], 'daily', 'C', '');
+  car('hyundai-sonata', 'hyundai', 'Sonata', ['sonata'], 'daily', 'C', '');
+  car('hyundai-santa-fe', 'hyundai', 'Santa Fe', ['santafe'], 'daily', 'C', '2000-');
+  car('hyundai-accent', 'hyundai', 'Accent', ['accent', 'solaris', 'verna'], 'daily', 'C', '');
+  car('hyundai-i30', 'hyundai', 'i30', ['i30'], 'daily', 'C', '2007-');
+  car('hyundai-porter', 'hyundai', 'Porter', ['porter', 'h100'], 'daily', 'C', '');
+  car('kia-sorento', 'kia', 'Sorento', ['sorento'], 'daily', 'C', '2002-');
+  car('kia-carnival', 'kia', 'Carnival', ['carnival', 'sedona'], 'daily', 'C', '');
+  car('kia-ray', 'kia', 'Ray', ['ray'], 'daily', 'C', '2011-');
+  car('kia-pegas', 'kia', 'Pegas / Rio', ['pegas', 'rio', 'soluto'], 'daily', 'C', '');
+  car('genesis-g80', 'genesis', 'G80', ['g80', 'gv80', 'g90'], 'luxe', 'K', '2016-');
+  // Golfe, Asie du Sud-Est, Australie, Afrique du Sud, Caucase
+  car('toyota-land-cruiser', 'toyota', 'Land Cruiser', ['landcruiser', 'lc300', 'lc200', 'landcruiser300', 'landcruiser200', 'lc70', 'landcruiser70'], 'suv', 'C', '');
+  car('toyota-prado', 'toyota', 'Land Cruiser Prado', ['prado', 'landcruiserprado', 'landcruiser250'], 'suv', 'C', '');
+  car('toyota-hilux', 'toyota', 'Hilux', ['hilux'], 'daily', 'C', '');
+  car('toyota-fortuner', 'toyota', 'Fortuner', ['fortuner'], 'daily', 'C', '2005-');
+  car('toyota-corolla-cross', 'toyota', 'Corolla Cross', ['corollacross'], 'daily', 'C', '2020-');
+  car('toyota-starlet', 'toyota', 'Starlet', ['starlet'], 'daily', 'C', '');
+  car('lexus-lx', 'lexus', 'LX', ['lx', 'lx570', 'lx600'], 'luxe', 'K', '');
+  car('nissan-patrol', 'nissan', 'Patrol', ['patrol', 'armada'], 'suv', 'C', '');
+  car('nissan-sunny', 'nissan', 'Sunny / Almera', ['sunny', 'almera', 'versa'], 'daily', 'C', '');
+  car('nissan-navara', 'nissan', 'Navara / NP200', ['navara', 'np200', 'np300', 'frontier'], 'daily', 'C', '');
+  car('mitsubishi-outlander', 'mitsubishi', 'Outlander', ['outlander'], 'daily', 'C', '2001-');
+  car('mitsubishi-triton', 'mitsubishi', 'Triton / L200', ['triton', 'l200'], 'daily', 'C', '');
+  car('mazda-cx5', 'mazda', 'CX-5', ['cx5'], 'daily', 'C', '2012-');
+  car('mazda-3', 'mazda', 'Mazda3', ['mazda3', '3'], 'daily', 'C', '2003-');
+  car('isuzu-dmax', 'isuzu', 'D-Max', ['dmax'], 'daily', 'C', '2002-');
+  car('vw-polo-vivo', 'volkswagen', 'Polo Vivo', ['polovivo', 'vivo'], 'daily', 'C', '2010-');
+  car('vw-passat', 'volkswagen', 'Passat', ['passat'], 'daily', 'C', '');
+  car('vw-id4', 'volkswagen', 'ID.4', ['id4', 'id3'], 'daily', 'C', '2020-');
+  car('perodua-myvi', 'perodua', 'Myvi', ['myvi'], 'daily', 'C', '2005-');
+  car('perodua-axia', 'perodua', 'Axia', ['axia', 'bezza'], 'daily', 'C', '2014-');
+  car('perodua-ativa', 'perodua', 'Ativa / Alza', ['ativa', 'alza', 'aruz'], 'daily', 'C', '');
+  car('proton-saga', 'proton', 'Saga', ['saga', 'persona', 'iriz'], 'daily', 'C', '');
+  car('proton-x50', 'proton', 'X50 / X70', ['x50', 'x70', 'x90', 's70'], 'daily', 'C', '2018-');
+  car('byd-atto3', 'byd', 'Atto 3', ['atto3', 'yuanplus', 'dolphin', 'seal', 'sealion'], 'daily', 'C', '2022-');
+  car('chery-tiggo', 'chery', 'Tiggo', ['tiggo', 'tiggo4', 'tiggo7', 'tiggo8'], 'daily', 'C', '');
+  car('lada-granta', 'lada', 'Granta', ['granta', 'vesta', 'priora', 'kalina'], 'daily', 'C', '');
+  car('lada-niva', 'lada', 'Niva', ['niva', 'niva4x4', 'nivalegend', '2121'], 'daily', 'C', '1977-');
+  // Europe (Royaume-Uni, Espagne, Italie, Belgique, Suisse, Allemagne)
+  car('mg-zs', 'mg', 'ZS', ['zs', 'zsev', 'mg4', 'mg3', 'hs'], 'daily', 'C', '2017-');
+  car('seat-arona', 'seat', 'Arona', ['arona', 'ateca'], 'daily', 'C', '2017-');
+  car('cupra-formentor', 'cupra', 'Formentor', ['formentor', 'born'], 'daily', 'C', '2020-');
+  car('lancia-ypsilon', 'lancia', 'Ypsilon', ['ypsilon', 'y'], 'daily', 'C', '');
+  car('volvo-xc40', 'volvo', 'XC40', ['xc40', 'ex30', 'xc60', 'xc90'], 'daily', 'C', '');
+  car('bmw-x1', 'bmw', 'X1', ['x1', 'x3'], 'daily', 'C', '');
+  car('mercedes-glc', 'mercedes', 'GLC', ['glc', 'gla', 'glb'], 'daily', 'C', '');
+  car('landrover-evoque', 'landrover', 'Range Rover Evoque', ['evoque', 'rangeroverevoque', 'discoverysport'], 'daily', 'C', '2011-');
+
   // ---------- Titres Wikipédia (anglais) quand le nom français ne suffit pas à trouver la photo ----------
   const WIKI = {
     'porsche-911-classic': 'Porsche 964', 'mercedes-g63': 'Mercedes-Benz G-Class', 'mercedes-maybach-s': 'Mercedes-Maybach S-Class',
@@ -383,6 +490,13 @@
     'mini-cooper': 'Mini Hatch', 'smart-fortwo': 'Smart Fortwo', 'bmw-serie-1': 'BMW 1 Series', 'bmw-serie-3': 'BMW 3 Series',
     'mercedes-classe-a': 'Mercedes-Benz A-Class', 'mercedes-classe-c': 'Mercedes-Benz C-Class', 'mercedes-classe-e': 'Mercedes-Benz E-Class', 'mercedes-classe-s': 'Mercedes-Benz S-Class',
     'seat-leon': 'SEAT León', 'seat-ibiza': 'SEAT Ibiza', 'skoda-octavia': 'Škoda Octavia', 'skoda-fabia': 'Škoda Fabia', 'toyota-chr': 'Toyota C-HR', 'citroen-2cv': 'Citroën 2CV',
+    'ford-f150': 'Ford F-Series', 'ram-1500': 'Ram pickup', 'gmc-sierra': 'GMC Sierra', 'honda-crv': 'Honda CR-V', 'honda-nbox': 'Honda N-Box',
+    'toyota-noah': 'Toyota Noah', 'toyota-land-cruiser': 'Toyota Land Cruiser', 'toyota-prado': 'Toyota Land Cruiser Prado', 'nissan-sunny': 'Nissan Sunny',
+    'nissan-navara': 'Nissan Navara', 'vw-polo-vivo': 'Volkswagen Polo Vivo', 'vw-id4': 'Volkswagen ID.4', 'byd-atto3': 'BYD Atto 3', 'chery-tiggo': 'Chery Tiggo',
+    'lada-granta': 'Lada Granta', 'lada-niva': 'Lada Niva Legend', 'mg-zs': 'MG ZS (SUV)', 'mazda-3': 'Mazda3', 'mazda-cx5': 'Mazda CX-5', 'kia-pegas': 'Kia Pegas',
+    'proton-x50': 'Proton X50', 'perodua-ativa': 'Perodua Ativa', 'perodua-axia': 'Perodua Axia', 'honda-vezel': 'Honda HR-V', 'honda-jazz': 'Honda Fit',
+    'lancia-ypsilon': 'Lancia Ypsilon', 'volvo-xc40': 'Volvo XC40', 'genesis-g80': 'Genesis G80', 'hyundai-grandeur': 'Hyundai Grandeur', 'kia-ray': 'Kia Ray',
+    'mercedes-glc': 'Mercedes-Benz GLC', 'bmw-x1': 'BMW X1', 'landrover-evoque': 'Range Rover Evoque', 'isuzu-dmax': 'Isuzu D-Max', 'toyota-starlet': 'Suzuki Baleno',
     'lamborghini-murcielago': 'Lamborghini Murciélago', 'lamborghini-huracan': 'Lamborghini Huracán', 'lamborghini-huracan-sto': 'Lamborghini Huracán', 'vw-golf-gti': 'Volkswagen Golf GTI', 'vw-golf-r': 'Volkswagen Golf R',
   };
   for (const c of CARS) if (WIKI[c.id]) c.wiki = WIKI[c.id];
