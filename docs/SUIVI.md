@@ -72,11 +72,12 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 | Jury IA (note /100, 5 critères, commentaire, conseil) | Implémentée, testée (Gemini simulé) | `jury.js`. Photo retouchée notée sous chaque résultat. « Intérêt et rareté » pris dans le CarDex quand le modèle est reconnu (identique pour tous), sinon estimé par l'IA. Réponse validée et bornée. Appels en file (un à la fois), une seule note par photo. |
 | Records et XP photo | Implémentée, testée | Record perso, meilleure note par modèle, +10 XP dès 80/100, +25 XP dès 90/100. Trophées : Devant le jury, Le bon angle, Perfectionniste, L'œil du photographe. |
 | Règle de duel « Jury IA » | Implémentée, testée (Gemini simulé) | Choix de l'hôte dans le salon. Chaque joueur fait noter ses 3 photos avant l'envoi (même modèle, même barème), total /300 par manche. Limite : la note est calculée sur l'appareil du joueur, donc non vérifiable ; acceptable entre amis, à rendre autoritaire côté serveur pour un mode classé (**Backend**). |
+| Car Bingo solo (7 grilles, 3×3 ou 4×4, 1 ligne / 2 lignes / grille complète / maximum de cases, 3 à 10 min) | Implémentée, testée (Gemini simulé) | `modes.js` (règles pures, `node tests/modes.test.js`) et `modes-ui.js`. Gemini renvoie en plus la couleur et la carrosserie. Une photo remplit toutes les cases qu'elle valide. Reprise après F5. XP : 5 par case, +40 Bingo, +100 carton plein ; 3 trophées. Pas en mode démo (il faut la reconnaissance). Multijoueur : **À faire**. |
 
 ### Phases suivantes
 | Phase | Fonctions | Statut |
 |---|---|---|
-| 2 · Gameplay | ~~Jury IA (note /100)~~ (voir ci-dessous), règle de duel Jury IA, Car Bingo, Wanted, Rarity Battle, Marathon, Expert automobile, combos, viseur (grille, niveau) | À faire |
+| 2 · Gameplay | ~~Jury IA (note /100)~~, ~~règle de duel Jury IA~~, ~~Car Bingo solo~~ (voir ci-dessus), Car Bingo multijoueur, Wanted, Rarity Battle, Marathon, Expert automobile, combos, viseur (grille, niveau) | À faire |
 | 3 · Fidélisation | Missions quotidiennes et hebdo, défi du jour (local), collections thématiques, contrats, garage permanent, carte personnelle, Photo Mystère, Hot or Cold, exploration réaliste | À faire |
 | 4 · Communauté | Comptes, cloud, amis, classements, duels asynchrones, rang, radar communautaire | Backend (Supabase ou Firebase à comparer) |
 | 5 · Compétition | Battle Royale, tournois, spectateur, événements, saisons | Backend (PeerJS insuffisant pour 4 à 8 joueurs fiables) |
@@ -84,7 +85,7 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 
 ## 4. Comment tester
 
-- Unitaires : `node tests/progress.test.js`.
+- Unitaires : `node tests/progress.test.js` et `node tests/modes.test.js`.
 - Bout en bout : serveur local (`python3 -m http.server`) + scripts Playwright (non versionnés, voir l'historique des PR).
 - Mode démo : `index.html?demo` (aucune progression enregistrée).
 
@@ -97,3 +98,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 2026-12-11 · Nouvelle rareté « Courante » (17 sportives et premium répandues) ; « Commune » = 72 voitures du quotidien (Clio II à V, 206, 207, C3…), départage par années. Cache `?v=52`.
 - 2026-12-11 · 83 modèles parmi les plus vendus dans les autres pays du jeu (F-150, Hilux, Land Cruiser, N-Box, Myvi…), 16 marques. Cache `?v=53`.
 - 2026-12-11 · Modèles hors catalogue ajoutés au CarDex du joueur avec la rareté, la catégorie et le pays proposés par Gemini (même appel que la reconnaissance, confiance ≥ 0,6 ; Légendaire/Mythique seulement si confiance ≥ 0,8, sinon Épique ; badge « IA »). Stockés dans le profil (`custom`). Cache `?v=54`.
+- 2026-12-11 · Car Bingo solo (grilles Classique, Supercars, JDM, Américaines, Couleurs, Marques, Pays). Cache `?v=55`.

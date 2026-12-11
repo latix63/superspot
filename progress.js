@@ -26,6 +26,9 @@
       offCatalog: 5,       // voiture reconnue hors catalogue, première fois
       photo80: 10,         // photo notée 80/100 ou plus par le jury IA
       photo90: 25,         // photo notée 90/100 ou plus
+      bingoCell: 5,        // case de Car Bingo validée
+      bingoWin: 40,        // objectif de la grille atteint
+      bingoFull: 100,      // grille complète
     },
     aiMinConfidence: 0.6,     // rareté proposée par l'IA pour un modèle hors catalogue
     aiMinConfidenceTop: 0.8,  // en dessous, une rareté Légendaire ou Mythique proposée devient Épique
@@ -123,7 +126,7 @@
       custom: {},        // modèles ajoutés au CarDex par l'IA (id → définition), propres à ce joueur
       favorites: [],
       cities: {},        // destinations où une partie a été terminée
-      stats: { games: 0, kept: 0, duels: 0, duelWins: 0, shots: 0, worldGames: 0, nightGames: 0, duelStreak: 0, bestStreak: 0, judged: 0, bestScore: 0, scores90: 0, perfectFrames: 0 },
+      stats: { games: 0, kept: 0, duels: 0, duelWins: 0, shots: 0, worldGames: 0, nightGames: 0, duelStreak: 0, bestStreak: 0, judged: 0, bestScore: 0, scores90: 0, perfectFrames: 0, bingoGames: 0, bingos: 0, bingoFull: 0, bingoCells: 0 },
       opponents: {},     // pseudo de l'adversaire → nombre de duels
       trophies: {},      // id du trophée → date de déblocage
       rewarded: [],      // clés déjà récompensées (photos, parties, duels) : pas de double XP après F5
@@ -260,6 +263,18 @@
     }
     return { xp, newCity, ...addXp(p, xp) };
   }
+  // Fin d'une partie de Car Bingo : XP par case, bonus de Bingo et de carton plein (une fois par partie)
+  function rewardBingo(p, gameKey, { filled = 0, won = false, full = false } = {}) {
+    const key = `bingo:${gameKey}`;
+    if (wasRewarded(p, key)) return null;
+    markRewarded(p, key);
+    p.stats.bingoGames++;
+    p.stats.bingoCells += filled;
+    if (won) p.stats.bingos++;
+    if (full) p.stats.bingoFull++;
+    const xp = filled * CONFIG.xp.bingoCell + (won ? CONFIG.xp.bingoWin : 0) + (full ? CONFIG.xp.bingoFull : 0);
+    return { xp, ...addXp(p, xp) };
+  }
   function rewardDuel(p, duelKey, won, opponent) {
     const key = `duel:${duelKey}`;
     if (wasRewarded(p, key)) return null;
@@ -338,6 +353,10 @@
     { id: 'duel-wins-10', cat: 'Multijoueur', name: 'Duelliste', desc: 'Remporter 10 duels.', tier: 'argent', goal: 10, value: (p) => p.stats.duelWins },
     { id: 'invincible', cat: 'Multijoueur', name: 'Invincible', desc: 'Gagner 10 duels d\'affilée.', tier: 'platine', goal: 10, value: (p) => p.stats.bestStreak },
     { id: 'rival', cat: 'Multijoueur', name: 'Rivalité', desc: 'Jouer 10 duels contre le même adversaire.', tier: 'argent', goal: 10, value: (p) => Math.max(0, ...Object.values(p.opponents)) },
+    // Modes de jeu
+    { id: 'bingo-1', cat: 'Modes de jeu', name: 'Bingo !', desc: 'Gagner une partie de Car Bingo.', tier: 'bronze', goal: 1, value: (p) => p.stats.bingos },
+    { id: 'bingo-10', cat: 'Modes de jeu', name: 'Habitué du Bingo', desc: 'Gagner 10 parties de Car Bingo.', tier: 'argent', goal: 10, value: (p) => p.stats.bingos },
+    { id: 'bingo-full', cat: 'Modes de jeu', name: 'Carton plein', desc: 'Remplir une grille de Car Bingo en entier.', tier: 'or', goal: 1, value: (p) => p.stats.bingoFull },
     // Secrets (objectif caché tant qu'ils ne sont pas débloqués)
     { id: 'night', cat: 'Secret', name: 'Oiseau de nuit', desc: 'Terminer une partie entre minuit et 5 h.', tier: 'bronze', secret: true, goal: 1, value: (p) => p.stats.nightGames },
     { id: 'millionaire', cat: 'Secret', name: 'Le club des millionnaires', desc: 'Garder une voiture estimée à plus d\'un million d\'euros.', tier: 'argent', secret: true, goal: 1, value: (p) => (maxValue(p) >= 1e6 ? 1 : 0) },
@@ -372,7 +391,7 @@
     return migrate(p);
   }
 
-  const api = { CONFIG, levelFor, titleFor, levelInfo, matchCar, parseYears, adoptCustom, newProfile, migrate, registerShot, rewardGame, rewardDuel, recordScore, progress, TIER, TROPHIES, checkTrophies, trophyState, exportProfile, importProfile, meters };
+  const api = { CONFIG, levelFor, titleFor, levelInfo, matchCar, parseYears, adoptCustom, newProfile, migrate, registerShot, rewardGame, rewardBingo, rewardDuel, recordScore, progress, TIER, TROPHIES, checkTrophies, trophyState, exportProfile, importProfile, meters };
   root.PROGRESS = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

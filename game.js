@@ -133,6 +133,8 @@ function readIdentity() {
 function goHome() {
   leaveDuel();
   stopTimed();
+  state.bingo = null;
+  if (typeof bingoPanel === 'function') bingoPanel(false);
   clearSolo();
   state.noMove = false;
   $('#home-error').textContent = '';
@@ -140,19 +142,24 @@ function goHome() {
 }
 
 // Partie solo
-async function startGame(timedMs) {
+async function startGame(timedMs, mode) {
   $('#home-error').textContent = '';
   closeModal('#modal-timed');
-  if (!checkIdentity()) return;
+  if (!checkIdentity()) return false;
+  state.bingo = (mode && mode.bingo) || null;
   const choice = $('#dest').value;
   const spot = choice === 'random' ? pick(SPOTS) : spotById(choice);
   state.noMove = false;
   try {
     await beginSession({ spot });
     if (Number.isFinite(timedMs) && timedMs > 0) startTimed(timedMs);
+    if (state.bingo) bingoStarted();
+    return true;
   } catch (e) {
     console.error(e);
+    state.bingo = null;
     homeError(e.message || 'Impossible de démarrer.');
+    return false;
   }
 }
 
@@ -168,7 +175,7 @@ function startTimed(ms, left) {
     if (!t.over && timedNow(t) >= t.endsAt) timedOver();
   }, 250);
   renderTimedBar();
-  if (left == null) toast(`⏱ Contre la montre : ${fmtClock(ms)} pour tes 10 clichés. C'est parti !`, 3000);
+  if (left == null && !state.bingo) toast(`⏱ Contre la montre : ${fmtClock(ms)} pour tes 10 clichés. C'est parti !`, 3000);
 }
 const timedNow = (t) => t.pausedAt || Date.now();
 const fmtClock = (ms) => { const s = Math.ceil(Math.max(0, ms) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -215,7 +222,7 @@ function renderTimedBar() {
   const left = timedLeft();
   const low = !t.over && left <= 15000;
   bar.innerHTML = `<span class="clock${low ? ' low' : ''}">${t.pausedAt ? '⏸ ' : ''}${t.over ? '0:00' : fmtClock(left)}</span>
-    <span class="opp">Contre la montre · <b>${fmtClock(t.ms)}</b> · 📷 ${state.shots.length}/${MAX_SHOTS}</span>`;
+    ${state.bingo && typeof bingoChipHtml === 'function' ? bingoChipHtml() : `<span class="opp">Contre la montre · <b>${fmtClock(t.ms)}</b> · 📷 ${state.shots.length}/${MAX_SHOTS}</span>`}`;
 }
 
 // Démarre une séance photo : soit vers une ville (spot), soit au départ imposé d'un duel (start)
@@ -1114,6 +1121,8 @@ Ajoute aussi au JSON "rarete", "categorie" et "pays", pour classer le modèle da
   M mythique = quelques exemplaires ou pièce de musée (250 GTO, Jesko, MC12, Nevera).
 - "categorie" : une clé parmi hyper, super, sport, gt, luxe, daily, young, classic, jdm, muscle, track, homolog, ev, suv (daily = voiture du quotidien).
 - "pays" : code ISO à 2 lettres du pays d'origine de la marque (ex. fr, de, jp, us).
+- "couleur" : couleur principale de la carrosserie, un mot parmi rouge, noir, blanc, gris (argent compris), bleu, jaune, orange, vert, marron (beige compris), violet, rose.
+- "carrosserie" : un mot parmi citadine, berline, break, coupe, cabriolet (roadster, spider, targa ou capote compris), suv (4×4 compris), pickup, monospace, utilitaire.
 S'il n'y a aucune voiture nette, réponds {"found": false}.`;
 let geminiState = 'unknown'; // 'ok' | 'off' (API non activée) | 'unknown'
 let geminiWarned = false;
@@ -1186,6 +1195,8 @@ function geminiLabel(j) {
     rarity: String(j.rarete || '').trim().toUpperCase().slice(0, 1),
     cat: String(j.categorie || '').trim().toLowerCase().slice(0, 12),
     country: String(j.pays || '').trim().toLowerCase().slice(0, 2),
+    color: String(j.couleur || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').slice(0, 12),
+    body: String(j.carrosserie || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '').slice(0, 12),
   };
 }
 
@@ -1298,6 +1309,7 @@ async function identifyCar(shot) {
   refreshCarTags(shot);
   if (state.previewId === shot.id) armPreviewTimer(shot, 6000);
   if (shot.kept) registerKept(shot); // photo déjà gardée : le CarDex attendait la fin de l'identification
+  if (state.bingo) bingoOnCar(shot);
 }
 
 // Étiquette grise, texte blanc, posée sur la photo
@@ -2056,6 +2068,7 @@ async function goToResults(shots) {
   state.mine = shots;
   show('screen-results');
   progressAfterGame(shots);
+  if (typeof bingoResults === 'function') bingoResults();
   const box = $('#results');
   box.innerHTML = '';
   const total = shots.reduce((t, s) => t + shotValue(s), 0);
@@ -2220,6 +2233,7 @@ function saveSolo() {
       shots: state.shots.map((x) => ({ id: x.id, ...packShot(x), car: x.car && x.car.status === 'ok' ? x.car : undefined })),
       selected: state.selected, edits: state.edits, editIndex: state.editIndex,
       timed: state.timed ? { ms: state.timed.ms, left: Math.round(timedLeft() / 1000) * 1000, over: state.timed.over } : undefined,
+      bingo: state.bingo || undefined,
     });
     if (json === saveSolo.last && Date.now() - saveSolo.at < 60000) return; // rien de neuf
     saveSolo.last = json;
@@ -2281,7 +2295,9 @@ async function resumeSolo(sv) {
     setLoading(false);
     renderFilm();
     renderStrip();
+    state.bingo = sv.bingo && sv.bingo.grid ? sv.bingo : null;
     if (sv.timed) { startTimed(sv.timed.ms, sv.timed.left); if (sv.timed.over) state.timed.over = true; }
+    if (state.bingo && typeof bingoStarted === 'function') bingoStarted(true);
     if (sv.screen === 'select' || sv.screen === 'edit') goToSelection();
     if (sv.screen === 'edit' && state.selected.length) {
       goToEdit();
@@ -3437,8 +3453,9 @@ function onEscape() {
   const travelOpen = !$('#travel-menu').hidden;
   if (previewBig()) { setPreviewBig(false); return; }
   const busy = anyModalOpen() || travelOpen || state.aiming || state.previewId;
-  closeModal('#modal-travel'); closeModal('#modal-timed'); closeModal('#modal-car'); closeTravelMenu(); setAiming(false); hidePreview();
-  if (busy || !PAUSE_SCREENS.includes(document.body.dataset.screen)) return;
+  const bingoOpen = typeof bingoPanelOpen === 'function' && bingoPanelOpen();
+  closeModal('#modal-travel'); closeModal('#modal-timed'); closeModal('#modal-car'); closeModal('#modal-bingo'); bingoPanel(false); closeTravelMenu(); setAiming(false); hidePreview();
+  if (busy || bingoOpen || !PAUSE_SCREENS.includes(document.body.dataset.screen)) return;
   openPause();
 }
 function openPause() {
