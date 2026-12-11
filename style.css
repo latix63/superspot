@@ -961,7 +961,7 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 /* prix total en étiquette autocollante */
 .results-value {
   display: inline-block; margin-top: 14px !important; padding: 6px 14px; border-radius: 4px; transform: skew(-8deg);
-  background: #ffd400; color: #111 !important; font-weight: 700; box-shadow: 3px 3px 0 var(--accent);
+  background: #ffd400; color: #111 !important; font-weight: 700; box-shadow: 3px 3px 0 #fff;
 }
 .results-value b { color: #111; font-family: var(--display); font-size: 1.3rem; }
 .results-value .muted { color: rgba(0, 0, 0, .55); }
