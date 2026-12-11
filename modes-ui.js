@@ -10,21 +10,65 @@ function bingoPrefs() {
   try { return { variant: 'classic', size: 3, goal: 'line', ms: 300000, ...JSON.parse(localStorage.getItem(BINGO_PREFS) || '{}') }; } catch (e) { return { variant: 'classic', size: 3, goal: 'line', ms: 300000 }; }
 }
 
+// ---------- Fenêtres de lancement (Car Bingo et Wanted, même présentation) ----------
+// Boutons segmentés : [[valeur, libellé], …]
+function fillSeg(sel, entries, cur) {
+  $(sel).innerHTML = entries.map(([v, t]) => `<button class="seg-btn${String(v) === String(cur) ? ' on' : ''}" type="button" data-v="${esc(String(v))}">${esc(t)}</button>`).join('');
+}
+const segValue = (sel) => { const b = $(`${sel} .seg-btn.on`); return b ? b.dataset.v : ''; };
+function onSeg(sel, fn) {
+  $(sel).addEventListener('click', (e) => {
+    const b = e.target.closest('.seg-btn');
+    if (!b) return;
+    $(sel).querySelectorAll('.seg-btn').forEach((x) => x.classList.toggle('on', x === b));
+    fn(b.dataset.v ?? b.dataset.diff);
+  });
+}
+// Destination : villes conseillées d'abord ; sauf si elles sont imposées, celle de l'accueil, l'aléatoire puis toutes les villes
+function fillDest(sel, recommended = [], imposed = false) {
+  const box = $(sel);
+  box.innerHTML = '';
+  for (const id of recommended) { const sp = spotById(id); if (sp) box.appendChild(new Option(`⭐ ${imposed ? '' : 'Conseillé : '}${sp.name} — ${sp.place}`, id)); }
+  if (imposed) { box.value = recommended[0] || ''; return; }
+  const home = $('#dest');
+  const homeTxt = home.value === 'random' ? 'aléatoire' : home.value === 'world' ? 'aléatoire' : home.options[home.selectedIndex].text;
+  box.appendChild(new Option(`🏠 Destination de l'accueil (${homeTxt})`, 'home'));
+  box.appendChild(new Option('🎲 Aléatoire', 'random'));
+  const all = document.createElement('optgroup');
+  all.label = 'Toutes les villes';
+  for (const sp of [...SPOTS].sort((a, b) => a.name.localeCompare(b.name, 'fr'))) all.appendChild(new Option(`${sp.name} — ${sp.place}`, sp.id));
+  box.appendChild(all);
+  box.value = 'home';
+}
+function destSpot(v) {
+  if (v === 'home') { const h = $('#dest').value; return h === 'random' || h === 'world' ? pick(SPOTS) : spotById(h); }
+  if (v === 'random') return pick(SPOTS);
+  return spotById(v);
+}
+const newSeed = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+
+let bingoDraft = null;
 function initBingoUi() {
   const pr = bingoPrefs();
-  const fill = (id, entries, cur) => { const s = $(id); s.innerHTML = ''; for (const [v, t] of entries) s.appendChild(new Option(t, v)); s.value = String(cur); };
-  fill('#bingo-variant', Object.entries(MX.BINGO_VARIANTS).map(([k, v]) => [k, v.name]), pr.variant);
-  fill('#bingo-goal', Object.entries(MX.BINGO_GOALS).map(([k, v]) => [k, v.name]), pr.goal);
-  fill('#bingo-size', [['3', '3 × 3'], ['4', '4 × 4']], pr.size);
-  fill('#bingo-time', [['180000', '3 minutes'], ['300000', '5 minutes'], ['600000', '10 minutes']], pr.ms);
-  const desc = () => { $('#bingo-variant-desc').textContent = MX.BINGO_VARIANTS[$('#bingo-variant').value].desc; };
-  $('#bingo-variant').addEventListener('change', desc);
-  desc();
+  bingoDraft = { variant: MX.BINGO_VARIANTS[pr.variant] ? pr.variant : 'classic', size: +pr.size === 4 ? 4 : 3, goal: MX.BINGO_GOALS[pr.goal] ? pr.goal : 'line', ms: [180000, 300000, 600000].includes(+pr.ms) ? +pr.ms : 300000, seed: newSeed() };
+  const v = $('#bingo-variant');
+  v.innerHTML = '';
+  for (const [k, x] of Object.entries(MX.BINGO_VARIANTS)) v.appendChild(new Option(x.name, k));
+  v.value = bingoDraft.variant;
+  v.addEventListener('change', () => { bingoDraft.variant = v.value; renderBingoDraft(); });
+  fillSeg('#bingo-size', [[3, '3 × 3'], [4, '4 × 4']], bingoDraft.size);
+  fillSeg('#bingo-goal', Object.entries(MX.BINGO_GOALS).map(([k, x]) => [k, x.name]), bingoDraft.goal);
+  fillSeg('#bingo-time', [[180000, '3 min'], [300000, '5 min'], [600000, '10 min']], bingoDraft.ms);
+  onSeg('#bingo-size', (x) => { bingoDraft.size = +x; renderBingoDraft(); });
+  onSeg('#bingo-goal', (x) => { bingoDraft.goal = x; renderBingoDraft(); });
+  onSeg('#bingo-time', (x) => { bingoDraft.ms = +x; renderBingoDraft(); });
+  $('#btn-bingo-reroll').addEventListener('click', () => { bingoDraft.seed = newSeed(); renderBingoDraft(); });
   $('#btn-start-bingo').addEventListener('click', () => {
     $('#home-error').textContent = '';
-    const d = $('#dest');
-    $('#bingo-dest').textContent = d.value === 'random' ? 'Aléatoire' : d.options[d.selectedIndex].text;
     $('#bingo-error').textContent = '';
+    bingoDraft.seed = newSeed();
+    fillDest('#bingo-dest');
+    renderBingoDraft();
     openModal('#modal-bingo');
   });
   $('#btn-bingo-cancel').addEventListener('click', () => closeModal('#modal-bingo'));
@@ -34,6 +78,16 @@ function initBingoUi() {
   initWantedUi();
   initDailyUi();
   initContractsUi();
+}
+function renderBingoDraft() {
+  const d = bingoDraft;
+  d.grid = MX.bingoGrid(d.variant, d.size, d.seed);
+  $('#bingo-variant-desc').textContent = MX.BINGO_VARIANTS[d.variant].desc;
+  const card = $('#bingo-card');
+  card.className = `bingo-grid s${d.size}`;
+  card.innerHTML = bingoCellsHtml({ grid: d.grid });
+  const X = P.CONFIG.xp;
+  $('#bingo-meta').textContent = `⏱ ${fmtClock(d.ms)} · ${MX.BINGO_GOALS[d.goal].desc} · ${X.bingoCell} XP par case, +${X.bingoWin} XP au Bingo`;
 }
 
 // ---------- Aiguillage commun (appelé par game.js) ----------
@@ -64,11 +118,10 @@ function endHunt(token) {
 
 async function startBingo() {
   if (!needGemini('#bingo-error')) return;
-  const pr = { variant: $('#bingo-variant').value, size: +$('#bingo-size').value, goal: $('#bingo-goal').value, ms: +$('#bingo-time').value };
-  try { localStorage.setItem(BINGO_PREFS, JSON.stringify(pr)); } catch (e) { /* rien */ }
+  const d = bingoDraft;
+  try { localStorage.setItem(BINGO_PREFS, JSON.stringify({ variant: d.variant, size: d.size, goal: d.goal, ms: d.ms })); } catch (e) { /* rien */ }
   closeModal('#modal-bingo');
-  const seed = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
-  await startGame(pr.ms, { bingo: { grid: MX.bingoGrid(pr.variant, pr.size, seed), goal: pr.goal, ms: pr.ms, won: false } });
+  await startGame(d.ms, { spot: destSpot($('#bingo-dest').value), bingo: { grid: MX.bingoGrid(d.variant, d.size, d.seed), goal: d.goal, ms: d.ms, won: false } });
 }
 
 // Appelé quand la séance démarre (ou reprend après F5)
@@ -176,7 +229,7 @@ function initWantedUi() {
   $('#btn-wanted-go').addEventListener('click', startWanted);
 }
 function drawWanted(diff) {
-  const seed = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+  const seed = newSeed();
   let w = MX.wantedPick(diff, seed);
   for (let i = 0; i < 5 && wantedDraft && w.target === wantedDraft.target; i++) w = MX.wantedPick(diff, seed + i); // « Autre cible » change vraiment
   wantedDraft = w;
@@ -185,23 +238,17 @@ function drawWanted(diff) {
   const c = MX.criterion(w.target);
   const hints = MX.wantedHints(w);
   $('#wanted-desc').textContent = D.desc;
-  $('#wanted-card').innerHTML = `<p class="wanted-kicker">Avis de recherche</p><h3>${esc(c.label)}</h3>
-    ${hints.length ? `<ul class="wanted-hints">${hints.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : '<p class="muted small">Aucun indice.</p>'}
+  $('#wanted-card').innerHTML = `<h3>${esc(c.label)}</h3>
+    ${hints.length ? `<ul class="wanted-hints">${hints.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : '<p class="wanted-hints">Aucun indice.</p>'}
     <p class="wanted-meta">⏱ ${fmtClock(w.ms)} · +${D.xp} XP si tu la trouves</p>`;
-  // destination : imposée en Facile, au choix sinon (conseils + celle de l'accueil)
-  const sel = $('#wanted-dest');
-  sel.innerHTML = '';
-  const home = $('#dest');
-  for (const id of w.spots) { const sp = spotById(id); if (sp) sel.appendChild(new Option(`${diff === 'easy' ? '' : 'Conseil : '}${sp.name} — ${sp.place}`, id)); }
-  if (diff !== 'easy') sel.appendChild(new Option(`Destination de l'accueil (${home.value === 'random' ? 'aléatoire' : home.options[home.selectedIndex].text})`, 'home'));
-  sel.value = diff === 'easy' ? w.spot : 'home';
+  // destination : imposée en Facile, conseillée sinon
+  fillDest('#wanted-dest', w.spots, diff === 'easy');
+  if (diff !== 'easy') $('#wanted-dest').value = w.spots[0] || 'home';
 }
 async function startWanted() {
   if (!needGemini('#wanted-error')) return;
   const w = wantedDraft;
-  const v = $('#wanted-dest').value;
-  const home = $('#dest').value;
-  const spot = v === 'home' ? (home === 'random' ? pick(SPOTS) : spotById(home)) : spotById(v);
+  const spot = destSpot($('#wanted-dest').value);
   closeModal('#modal-wanted');
   await startGame(w.ms, { spot, wanted: { ...w, hints: MX.wantedHints(w) } });
 }
