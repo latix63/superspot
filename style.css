@@ -1780,3 +1780,7 @@ select optgroup { color: var(--muted); font-style: normal; }
   .mc-txt small { font-size: .8rem; }
   #screen-home .home-modes details.rules { margin-top: 10px; }
 }
+
+/* carrousel tuning remis dans la rue (6 voitures, flash « pimp ») */
+.street .hero-fan { position: absolute; left: 50%; bottom: 1%; width: min(100%, 640px); margin: 0; transform: translateX(-50%); z-index: 2; }
+.street .fan-car { bottom: 4%; }
