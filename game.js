@@ -135,6 +135,7 @@ function goHome() {
   stopTimed();
   state.bingo = null;
   state.wanted = null;
+  state.daily = null;
   state.gameTimed = false;
   if (typeof bingoPanel === 'function') bingoPanel(false);
   clearSolo();
@@ -144,12 +145,16 @@ function goHome() {
 }
 
 // Partie solo
+// Partie avec objectifs (Car Bingo, Wanted, défi du jour) : gérée par modes-ui.js
+const huntMode = () => !!(state.bingo || state.wanted || state.daily);
+
 async function startGame(timedMs, mode) {
   $('#home-error').textContent = '';
   closeModal('#modal-timed');
   if (!checkIdentity()) return false;
   state.bingo = (mode && mode.bingo) || null;
   state.wanted = (mode && mode.wanted) || null;
+  state.daily = (mode && mode.daily) || null;
   state.gameTimed = !mode && Number.isFinite(timedMs) && timedMs > 0;
   const choice = $('#dest').value;
   const spot = (mode && mode.spot) || (choice === 'random' ? pick(SPOTS) : spotById(choice));
@@ -157,12 +162,13 @@ async function startGame(timedMs, mode) {
   try {
     await beginSession({ spot });
     if (Number.isFinite(timedMs) && timedMs > 0) startTimed(timedMs);
-    if (state.bingo || state.wanted) modeStarted();
+    if (huntMode()) modeStarted();
     return true;
   } catch (e) {
     console.error(e);
     state.bingo = null;
     state.wanted = null;
+    state.daily = null;
     homeError(e.message || 'Impossible de démarrer.');
     return false;
   }
@@ -180,7 +186,7 @@ function startTimed(ms, left) {
     if (!t.over && timedNow(t) >= t.endsAt) timedOver();
   }, 250);
   renderTimedBar();
-  if (left == null && !state.bingo && !state.wanted) toast(`⏱ Contre la montre : ${fmtClock(ms)} pour tes 10 clichés. C'est parti !`, 3000);
+  if (left == null && !huntMode()) toast(`⏱ Contre la montre : ${fmtClock(ms)} pour tes 10 clichés. C'est parti !`, 3000);
 }
 const timedNow = (t) => t.pausedAt || Date.now();
 const fmtClock = (ms) => { const s = Math.ceil(Math.max(0, ms) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -227,7 +233,7 @@ function renderTimedBar() {
   const left = timedLeft();
   const low = !t.over && left <= 15000;
   bar.innerHTML = `<span class="clock${low ? ' low' : ''}">${t.pausedAt ? '⏸ ' : ''}${t.over ? '0:00' : fmtClock(left)}</span>
-    ${(state.bingo || state.wanted) && typeof modeChipHtml === 'function' ? modeChipHtml() : `<span class="opp">Contre la montre · <b>${fmtClock(t.ms)}</b> · 📷 ${state.shots.length}/${MAX_SHOTS}</span>`}`;
+    ${huntMode() && typeof modeChipHtml === 'function' ? modeChipHtml() : `<span class="opp">Contre la montre · <b>${fmtClock(t.ms)}</b> · 📷 ${state.shots.length}/${MAX_SHOTS}</span>`}`;
 }
 
 // Démarre une séance photo : soit vers une ville (spot), soit au départ imposé d'un duel (start)
@@ -258,7 +264,7 @@ async function beginSession({ spot, start, oppName }) {
 function applyMoveMode() {
   const fixed = !!state.noMove;
   // en duel, toutes les manches se jouent dans la même ville : pas de changement de ville
-  $('#hud-loc').classList.toggle('locked', fixed || !!state.live);
+  $('#hud-loc').classList.toggle('locked', fixed || !!state.live || !!state.daily);
   closeTravelMenu();
   $('#btn-back-start').hidden = fixed;
   $('#hud-mode').hidden = !fixed;
@@ -600,7 +606,8 @@ function setHudSpot(spot) {
 async function travelTo(spot) {
   setHudSpot(spot);
   closeModal('#modal-travel');
-  const heading = rand(0, 360);
+  // défi du jour : point et orientation de départ identiques pour tous
+  const heading = spot.fixedHeading != null ? spot.fixedHeading : rand(0, 360);
 
   if (state.demo) {
     state.demoView = { heading, zoom: 1, seed: Math.floor(rand(1, 99999)) };
@@ -613,13 +620,13 @@ async function travelTo(spot) {
   }
 
   setLoading(true, `Direction ${spot.name}…`);
-  const points = [...spot.points].sort(() => Math.random() - 0.5);
+  const points = spot.fixedHeading != null ? [...spot.points] : [...spot.points].sort(() => Math.random() - 0.5);
   let data = null;
   for (const [lat, lng] of points) {
     // petit décalage aléatoire pour ne jamais apparaître exactement au même endroit
     // Open World : point exact au départ ; en duel, manches suivantes dans une autre rue à quelques centaines de mètres
     const spread = spot.world && state.live && state.live.round > 1 ? 0.004 : 0;
-    data = spot.world ? await findPanorama(lat + rand(-spread, spread), lng + rand(-spread, spread), true) : await findPanorama(lat + rand(-0.0006, 0.0006), lng + rand(-0.0006, 0.0006));
+    data = spot.fixedHeading != null ? await findPanorama(lat, lng) : spot.world ? await findPanorama(lat + rand(-spread, spread), lng + rand(-spread, spread), true) : await findPanorama(lat + rand(-0.0006, 0.0006), lng + rand(-0.0006, 0.0006));
     if (data) break;
   }
   setLoading(false);
@@ -1314,7 +1321,7 @@ async function identifyCar(shot) {
   refreshCarTags(shot);
   if (state.previewId === shot.id) armPreviewTimer(shot, 6000);
   if (shot.kept) registerKept(shot); // photo déjà gardée : le CarDex attendait la fin de l'identification
-  if (state.bingo || state.wanted) modeOnCar(shot);
+  if (huntMode()) modeOnCar(shot);
 }
 
 // Étiquette grise, texte blanc, posée sur la photo
@@ -2240,6 +2247,7 @@ function saveSolo() {
       timed: state.timed ? { ms: state.timed.ms, left: Math.round(timedLeft() / 1000) * 1000, over: state.timed.over } : undefined,
       bingo: state.bingo || undefined,
       wanted: state.wanted || undefined,
+      daily: state.daily || undefined,
     });
     if (json === saveSolo.last && Date.now() - saveSolo.at < 60000) return; // rien de neuf
     saveSolo.last = json;
@@ -2303,9 +2311,10 @@ async function resumeSolo(sv) {
     renderStrip();
     state.bingo = sv.bingo && sv.bingo.grid ? sv.bingo : null;
     state.wanted = sv.wanted && sv.wanted.target ? sv.wanted : null;
-    state.gameTimed = !!sv.timed && !state.bingo && !state.wanted;
+    state.daily = sv.daily && sv.daily.day ? sv.daily : null;
+    state.gameTimed = !!sv.timed && !huntMode();
     if (sv.timed) { startTimed(sv.timed.ms, sv.timed.left); if (sv.timed.over) state.timed.over = true; }
-    if ((state.bingo || state.wanted) && typeof modeStarted === 'function') modeStarted(true);
+    if (huntMode() && typeof modeStarted === 'function') modeStarted(true);
     if (sv.screen === 'select' || sv.screen === 'edit') goToSelection();
     if (sv.screen === 'edit' && state.selected.length) {
       goToEdit();
@@ -3462,7 +3471,7 @@ function onEscape() {
   if (previewBig()) { setPreviewBig(false); return; }
   const busy = anyModalOpen() || travelOpen || state.aiming || state.previewId;
   const bingoOpen = typeof bingoPanelOpen === 'function' && bingoPanelOpen();
-  closeModal('#modal-travel'); closeModal('#modal-timed'); closeModal('#modal-car'); closeModal('#modal-bingo'); closeModal('#modal-wanted'); bingoPanel(false); closeTravelMenu(); setAiming(false); hidePreview();
+  closeModal('#modal-travel'); closeModal('#modal-timed'); closeModal('#modal-car'); closeModal('#modal-bingo'); closeModal('#modal-wanted'); closeModal('#modal-daily'); bingoPanel(false); closeTravelMenu(); setAiming(false); hidePreview();
   if (busy || bingoOpen || !PAUSE_SCREENS.includes(document.body.dataset.screen)) return;
   openPause();
 }

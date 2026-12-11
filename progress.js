@@ -131,6 +131,7 @@
       trophies: {},      // id du trophée → date de déblocage
       missions: {},      // missions du jour et de la semaine (voir modes.js)
       collections: {},   // collections thématiques terminées (id → date)
+      daily: {},         // défi du jour : { days: { 'AAAA-MM-JJ': { score, started, at } }, best, streak, bestStreak, last }
       rewarded: [],      // clés déjà récompensées (photos, parties, duels) : pas de double XP après F5
     };
   }
@@ -371,6 +372,8 @@
     { id: 'bingo-10', cat: 'Modes de jeu', name: 'Habitué du Bingo', desc: 'Gagner 10 parties de Car Bingo.', tier: 'argent', goal: 10, value: (p) => p.stats.bingos },
     { id: 'collections-1', cat: 'Collection', name: 'Thématique', desc: 'Terminer une collection thématique.', tier: 'argent', goal: 1, value: (p) => Object.keys(p.collections || {}).length },
     { id: 'collections-5', cat: 'Collection', name: 'Conservateur', desc: 'Terminer 5 collections thématiques.', tier: 'or', goal: 5, value: (p) => Object.keys(p.collections || {}).length },
+    { id: 'daily-1', cat: 'Modes de jeu', name: 'Rendez-vous quotidien', desc: 'Terminer un défi du jour.', tier: 'bronze', goal: 1, value: (p) => Object.values((p.daily && p.daily.days) || {}).filter((d) => d && d.score != null).length },
+    { id: 'daily-7', cat: 'Modes de jeu', name: 'Semaine parfaite', desc: 'Terminer le défi du jour 7 jours de suite.', tier: 'or', goal: 7, value: (p) => (p.daily && p.daily.bestStreak) || 0 },
     { id: 'missions-10', cat: 'Modes de jeu', name: 'Au rapport', desc: 'Accomplir 10 missions.', tier: 'bronze', goal: 10, value: (p) => p.stats.missions },
     { id: 'missions-100', cat: 'Modes de jeu', name: 'Agent spécial', desc: 'Accomplir 100 missions.', tier: 'or', goal: 100, value: (p) => p.stats.missions },
     { id: 'wanted-1', cat: 'Modes de jeu', name: 'Avis de recherche', desc: 'Retrouver une cible Wanted.', tier: 'bronze', goal: 1, value: (p) => p.stats.wantedFound },
