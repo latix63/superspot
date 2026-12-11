@@ -61,9 +61,11 @@ function show(id) {
   window.scrollTo(0, 0);
 }
 
+// Espaces insécables du français avant ! ? : ; et après « (évite un « ! » seul en début de ligne)
+const frSpaces = (x) => String(x).replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 function toast(msg, ms = 2200) {
   const t = $('#toast');
-  t.textContent = msg;
+  t.textContent = frSpaces(msg);
   t.classList.add('show');
   clearTimeout(toast._t);
   toast._t = setTimeout(() => t.classList.remove('show'), ms);
@@ -331,7 +333,7 @@ async function searchWorld(q) {
   if (m && Math.abs(+m[1]) <= 90 && Math.abs(+m[2]) <= 180) {
     return [{ name: `${(+m[1]).toFixed(4)}, ${(+m[2]).toFixed(4)}`, place: 'Coordonnées GPS', lat: +m[1], lng: +m[2] }];
   }
-  if (state.demo) throw new Error('La recherche mondiale a besoin de Google Maps (pas en mode démo).');
+  if (state.demo) throw new Error('L\'Open World a besoin de Google Street View : il ne marche pas en mode démo.');
   await loadMaps(state.key);
   let res;
   try {
@@ -593,7 +595,7 @@ function checkStuck() {
   clearTimeout(checkStuck._t);
   checkStuck._t = setTimeout(() => {
     const links = state.pano && state.pano.getLinks();
-    if (links && links.length === 0) toast('Pas de route ici : clique sur « Voyager » pour changer de spot.', 4000);
+    if (links && links.length === 0) toast('Pas de route ici : clique sur le nom de la ville, en haut, pour changer de lieu.', 4000);
   }, 1500);
 }
 
@@ -1541,7 +1543,7 @@ document.addEventListener('keydown', (e) => {
 function openWorldModal() {
   $('#home-error').textContent = '';
   if (!checkIdentity()) return;
-  if (state.demo) { homeError('L\'Open World a besoin de Google Street View (pas en mode démo).'); return; }
+  if (state.demo) { homeError('L\'L\'Open World a besoin de Google Street View : il ne marche pas en mode démo.'); return; }
   homeWorld.reset();
   openModal('#modal-world');
   setTimeout(() => $('#world-search').focus(), 30);
@@ -1587,7 +1589,7 @@ function onLobbyDest() {
   box.hidden = !want;
   updateDuelGo();
   if (!want) return;
-  if (state.demo) { box.hidden = true; $('#lobby-dest').value = 'random'; toast('L\'Open World a besoin de Google Street View (pas en mode démo).', 3500); return; }
+  if (state.demo) { box.hidden = true; $('#lobby-dest').value = 'random'; toast('L\'L\'Open World a besoin de Google Street View : il ne marche pas en mode démo.', 3500); return; }
   lobbyWorld.reset();
   setTimeout(() => $('#lobby-world-search').focus(), 30);
   loadMaps(state.key).catch(() => {});
@@ -2745,11 +2747,11 @@ function onDuelMessage(m) {
       state.noMove = live.noMove;
       live.rule = ruleOf(m.rule);
       guestStart(m.start);
-      if (live.rule === 'price' && r === 1) toast('Règle : les 3 voitures les plus chères gagnent ! 💰', 4000);
-      if (live.rule === 'jury' && r === 1) toast('Règle : le jury IA note les photos sur 100 ! 🤖', 4000);
-      if (live.rule === 'bingo' && r === 1) toast('Règle : Car Bingo, la même grille pour vous deux ! 🎯', 4000);
-      if (live.rule === 'wanted' && r === 1) toast('Règle : Wanted, le premier qui photographie la cible ! 🔎', 4000);
-      if (live.rule === 'rarity' && r === 1) toast('Règle : Rarity Battle, les voitures les plus rares gagnent ! 💎', 4000);
+      if (live.rule === 'price' && r === 1) toast('💰 Règle du duel : les 3 voitures les plus chères gagnent.', 4000);
+      if (live.rule === 'jury' && r === 1) toast('🤖 Règle du duel : le jury IA note chaque photo sur 100.', 4000);
+      if (live.rule === 'bingo' && r === 1) toast('🎯 Règle du duel : Car Bingo, la même grille pour vous deux.', 4000);
+      if (live.rule === 'wanted' && r === 1) toast('🔎 Règle du duel : Wanted, le plus rapide à photographier la cible gagne.', 4000);
+      if (live.rule === 'rarity' && r === 1) toast('💎 Règle du duel : Rarity Battle, les voitures les plus rares gagnent.', 4000);
       break;
     }
     case 'status':
@@ -3517,7 +3519,7 @@ function onEscape() {
 function openPause() {
   closeModal('#modal-travel'); closeModal('#modal-timed'); closeTravelMenu(); setAiming(false); hidePreview();
   $('#pause-info').textContent = state.live
-    ? 'Tu quittes le duel : tu pourras y revenir depuis l\'accueil (« Duel en direct » > « Revenir dans la partie »).'
+    ? 'Si tu quittes le duel, tu pourras y revenir depuis l\'accueil : « Duel en direct », puis « Revenir dans la partie ».'
     : 'Si tu quittes, cette partie et ses photos seront perdues.';
   openModal('#modal-pause');
   pauseTimed();
