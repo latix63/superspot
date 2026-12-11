@@ -123,3 +123,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 2026-12-11 · Mini-carte : molette et pincement sans Ctrl (gestureHandling greedy), zoom du monde entier (1) à la rue (21), boutons + / − en haut à gauche ; même place et même taille. Cache `?v=71`.
 - 2026-12-11 · Boutons + / − du zoom photo supprimés à la demande de l’utilisateur (zoom à la molette sur PC, au pincement sur mobile) ; reste le drapeau « retour au départ ». Cache `?v=72`.
 - 2026-12-11 · Accueil en paysage sur ordinateur (≥ 1080 px de large) : 3 colonnes Vitrine / 01 Ton garage / 02 Choisis ton mode, sans défilement de page, modes en tuiles avec sous-titre ; mobile inchangé. Menu des destinations ouvert vers le haut si la place manque. Règles : zoom à la molette ou au pincement. Cache `?v=73`.
+- 2026-12-11 · Accueil paysage : accroche sous le carrousel équilibrée (lignes de longueur homogène, « 3 meilleurs » insécable). Cache `?v=74`.
