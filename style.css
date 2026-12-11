@@ -862,7 +862,7 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 /* badge façon autocollant de compétition */
 .hero-badge {
   transform: skew(-12deg); border: 0; border-radius: 3px; padding: 5px 14px; font-weight: 800;
-  background: #ffd400; color: #111; box-shadow: 3px 3px 0 #fff, 0 6px 14px rgba(0, 0, 0, .4);
+  background: #ffd400; color: #111; box-shadow: 0 6px 14px rgba(0, 0, 0, .4);
 }
 /* stickers collés de travers */
 .decal {

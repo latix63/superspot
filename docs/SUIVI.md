@@ -117,3 +117,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 2026-12-11 · Destination de départ : liste maison avec drapeaux, villes regroupées par pays (ordre alphabétique) ; mêmes groupes par pays dans le salon du duel et les fenêtres de mode. Cache `?v=65`.
 - 2026-12-11 · Viseur sur ordinateur : cadre 16:10 en pleine hauteur sur les écrans larges, côtés assombris comme sur mobile ; la photo couvre exactement le cadre (photoFov), la focale affichée suit. Cache `?v=66`.
 - 2026-12-11 · Bandeau jaune de l’ccueil (Carspotting · Supercars · Street View) : ombre de contour blanche au lieu de rouge. Cache `?v=67`.
+- 2026-12-11 · Bandeau jaune de l’ccueil sans contour, à la demande de l’utilisateur. Cache `?v=68`.
