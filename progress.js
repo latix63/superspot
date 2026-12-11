@@ -130,6 +130,7 @@
       opponents: {},     // pseudo de l'adversaire → nombre de duels
       trophies: {},      // id du trophée → date de déblocage
       missions: {},      // missions du jour et de la semaine (voir modes.js)
+      collections: {},   // collections thématiques terminées (id → date)
       rewarded: [],      // clés déjà récompensées (photos, parties, duels) : pas de double XP après F5
     };
   }
@@ -138,7 +139,7 @@
     if (!p || typeof p !== 'object') return newProfile();
     const base = newProfile(p.created || Date.now());
     const out = { ...base, ...p };
-    for (const k of ['discoveries', 'others', 'custom', 'cities', 'opponents', 'trophies', 'missions']) if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
+    for (const k of ['discoveries', 'others', 'custom', 'cities', 'opponents', 'trophies', 'missions', 'collections']) if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
     for (const k of ['favorites', 'rewarded']) if (!Array.isArray(out[k])) out[k] = [];
     out.stats = { ...base.stats, ...(p.stats || {}) };
     out.xp = Math.max(0, Math.round(+out.xp || 0));
@@ -368,6 +369,8 @@
     // Modes de jeu
     { id: 'bingo-1', cat: 'Modes de jeu', name: 'Bingo !', desc: 'Gagner une partie de Car Bingo.', tier: 'bronze', goal: 1, value: (p) => p.stats.bingos },
     { id: 'bingo-10', cat: 'Modes de jeu', name: 'Habitué du Bingo', desc: 'Gagner 10 parties de Car Bingo.', tier: 'argent', goal: 10, value: (p) => p.stats.bingos },
+    { id: 'collections-1', cat: 'Collection', name: 'Thématique', desc: 'Terminer une collection thématique.', tier: 'argent', goal: 1, value: (p) => Object.keys(p.collections || {}).length },
+    { id: 'collections-5', cat: 'Collection', name: 'Conservateur', desc: 'Terminer 5 collections thématiques.', tier: 'or', goal: 5, value: (p) => Object.keys(p.collections || {}).length },
     { id: 'missions-10', cat: 'Modes de jeu', name: 'Au rapport', desc: 'Accomplir 10 missions.', tier: 'bronze', goal: 10, value: (p) => p.stats.missions },
     { id: 'missions-100', cat: 'Modes de jeu', name: 'Agent spécial', desc: 'Accomplir 100 missions.', tier: 'or', goal: 100, value: (p) => p.stats.missions },
     { id: 'wanted-1', cat: 'Modes de jeu', name: 'Avis de recherche', desc: 'Retrouver une cible Wanted.', tier: 'bronze', goal: 1, value: (p) => p.stats.wantedFound },
