@@ -1783,3 +1783,9 @@ select optgroup { color: var(--muted); font-style: normal; }
 /* carrousel tuning remis dans la rue (6 voitures, flash « pimp ») */
 .street .hero-fan { position: absolute; left: 50%; bottom: 1%; width: min(100%, 640px); margin: 0; transform: translateX(-50%); z-index: 2; }
 .street .fan-car { bottom: 4%; }
+
+/* CarDex sur ordinateur : la phrase d'intro tient sur une ligne */
+@media (min-width: 1100px) {
+  .dex-head > div:first-child { flex: 1; min-width: 0; }
+  .dex-head p { max-width: none; text-align: left; }
+}
