@@ -1545,3 +1545,6 @@ select optgroup { color: var(--muted); font-style: normal; }
 .cp-opt small { color: var(--muted); font-size: .82rem; }
 .cp-opt:hover, .cp-opt:focus-visible { background: rgba(255, 255, 255, .07); outline: none; }
 .cp-opt.on { background: rgba(37, 230, 255, .12); box-shadow: inset 3px 0 0 var(--neon-cyan); }
+/* Menu Voyager : pays en intertitres avec drapeau */
+.travel-group { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 8px 10px 5px; margin-top: 4px;
+  background: #0e0f13; font: 700 .7rem var(--ui); letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 255, 255, .55); border-bottom: 1px solid rgba(255, 255, 255, .08); }

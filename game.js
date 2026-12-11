@@ -1614,7 +1614,7 @@ function renderTravelMenu() {
   const list = $('#travel-menu-list');
   list.innerHTML = '';
   const norm = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const items = SPOTS.filter((s) => !q || norm(`${s.name} ${s.place}`).includes(q));
+  const items = SPOTS.filter((s) => !q || norm(`${s.name} ${s.place} ${spotCountry(s.country || '')}`).includes(q));
   const worldRow = () => {
     const b = el('button', 'travel-row world-row', `<b>🌍 Partout dans le monde</b><small>Chercher « ${esc($('#travel-search').value.trim())} » (adresse, lieu, coordonnées)</small>`);
     b.addEventListener('click', () => renderWorldResults(list, $('#travel-search').value, (sp) => { closeTravelMenu(); travelTo(sp); }));
@@ -1637,8 +1637,13 @@ function renderTravelMenu() {
     return b;
   };
   for (const s of top) list.appendChild(row(s, ' mine'));
-  if (top.length && items.some((s) => !top.some((t) => t.id === s.id))) list.appendChild(el('p', 'suggest-title', 'Villes du jeu'));
-  for (const s of items) if (!top.some((t) => t.id === s.id)) list.appendChild(row(s));
+  // villes du jeu regroupées par pays (ordre alphabétique), avec le drapeau en intertitre
+  for (const g of spotsByCountry()) {
+    const inGroup = g.spots.filter((s) => !top.some((t) => t.id === s.id) && (!q || norm(`${s.name} ${s.place} ${g.name}`).includes(q)));
+    if (!inGroup.length) continue;
+    list.appendChild(el('div', 'travel-group', `${flagHtml(g.cc)}<span>${esc(g.name)}</span>`));
+    for (const s of inGroup) list.appendChild(row(s));
+  }
   if (!list.children.length && !canWorld) list.appendChild(el('p', 'muted small travel-empty', 'Aucune ville trouvée.'));
   const box = el('div', 'suggest-box');
   if (canWorld) {
