@@ -260,15 +260,17 @@ function renderProfileStrip() {
   if (!box) return;
   const li = P.levelInfo(profile.xp);
   const pr = P.progress(profile);
+  const max = li.level >= P.CONFIG.maxLevel;
+  const left = Math.max(0, li.to - li.xp);
   box.innerHTML = `
     <div class="ps-level"><small>NIV</small><b>${li.level}</b></div>
     <div class="ps-main">
       <div class="ps-title">${esc(li.title)}</div>
-      <div class="xpbar"><i style="width:${Math.round(li.pct * 100)}%"></i></div>
-      <div class="ps-xp">${li.xp.toLocaleString('fr-FR')} XP${li.level < P.CONFIG.maxLevel ? ` · niveau ${li.level + 1} à ${li.to.toLocaleString('fr-FR')}` : ''}</div>
-    </div>
-    <button class="btn ps-dex" id="btn-cardex" type="button"><span>CarDex</span><b>${pr.found}/${pr.total}</b></button>`;
-  $('#btn-cardex').addEventListener('click', openCardex);
+      <div class="xpbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(li.pct * 100)}"><i style="width:${Math.round(li.pct * 100)}%"></i></div>
+      <div class="ps-xp">${max ? 'Niveau maximum atteint' : `Encore <b>${left.toLocaleString('fr-FR')} XP</b> avant le niveau ${li.level + 1}`}<span class="ps-total">${li.xp.toLocaleString('fr-FR')} XP au total</span></div>
+    </div>`;
+  const cnt = $('#top-dex-count');
+  if (cnt) cnt.textContent = `${pr.found}/${pr.total}`;
   renderMissionStrip();
 }
 
@@ -627,6 +629,7 @@ function initProgress() {
   $('#dex-tab-collections').addEventListener('click', () => setDexTab('collections'));
   $('#dex-collections').addEventListener('click', (e) => { const x = e.target.closest('.col-items .got[data-car]'); if (x) openCarSheet(x.dataset.car); });
   $('#missions-strip').addEventListener('click', () => { openCardex(); setDexTab('missions'); });
+  $('#btn-cardex').addEventListener('click', openCardex);
   $('#btn-dex-export').addEventListener('click', exportSave);
   $('#btn-dex-import').addEventListener('click', () => $('#dex-import-file').click());
   $('#dex-import-file').addEventListener('change', (e) => { importSave(e.target.files[0]); e.target.value = ''; });
