@@ -182,6 +182,7 @@ function initHome() {
     document.querySelector('details.help').hidden = true;
     $('.tagline').insertAdjacentHTML('beforeend', '<br><b style="color:var(--gold)">Mode démo : rues simulées, sans Street View.</b>');
   }
+  initSettings();
   $('#btn-start').addEventListener('click', () => startGame());
   $('#btn-start-duel').addEventListener('click', () => openDuelModal());
   $('#btn-start-world').addEventListener('click', openWorldModal);
@@ -196,12 +197,64 @@ function initHome() {
   });
 }
 
+// ---------- Réglages (clés, son) ----------
+// Le dernier bouton cliqué : si une clé manque au lancement, on le reclique après l'enregistrement.
+let lastClick = { el: null, t: 0 }, pendingLaunch = null;
+function initSettings() {
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('button');
+    if (b && !b.closest('#modal-settings')) lastClick = { el: b, t: Date.now() };
+  }, true);
+  $('#btn-settings').addEventListener('click', () => openSettings());
+  $('#btn-settings-cancel').addEventListener('click', closeSettings);
+  $('#btn-settings-save').addEventListener('click', saveSettings);
+  $('#modal-settings').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') saveSettings();
+    if (e.key === 'Escape') { e.stopPropagation(); closeSettings(); }
+  });
+  $('#player-name').addEventListener('change', () => {
+    const n = $('#player-name').value.trim().slice(0, 16);
+    if (n) localStorage.setItem(NAME_STORAGE, n);
+  });
+}
+function openSettings(need) {
+  $('#settings-error').textContent = '';
+  $('#settings-need').hidden = !need;
+  $('#settings-need').textContent = need || '';
+  $('#modal-settings').classList.toggle('needs-key', !!need);
+  openModal('#modal-settings');
+  setTimeout(() => (need ? $('#api-key') : $('#btn-settings-save')).focus(), 30);
+}
+function closeSettings() { pendingLaunch = null; closeModal('#modal-settings'); }
+function saveSettings() {
+  readIdentity();
+  if (pendingLaunch && !state.demo && !state.key) {
+    $('#settings-error').textContent = 'Colle ta clé Google Maps pour lancer la partie.';
+    $('#api-key').focus();
+    return;
+  }
+  const go = pendingLaunch;
+  pendingLaunch = null;
+  closeModal('#modal-settings');
+  if (go && document.contains(go)) go.click();
+  else toast('Réglages enregistrés.');
+}
+
 // Vérifie pseudo + clé avant de jouer. Renvoie false (avec un message) si quelque chose manque.
+// Une clé Google manquante ouvre les Réglages, puis le mode choisi repart tout seul.
 function checkIdentity(showErr = homeError) {
   readIdentity();
-  if (!state.name) { showErr('Choisis un pseudo (il apparaît dans les duels).'); return false; }
+  if (!state.name) {
+    showErr('Choisis un pseudo sur la plaque en haut (il apparaît dans les duels).');
+    const pl = $('#player-name');
+    if (pl && $('#screen-home').classList.contains('active')) { pl.focus(); pl.closest('.plate').classList.remove('nudge'); void pl.offsetWidth; pl.closest('.plate').classList.add('nudge'); }
+    return false;
+  }
   if (!state.demo && !state.key) {
-    showErr('Colle ta clé API Google Maps (ou ajoute ?demo à l\'adresse pour tester sans clé).');
+    pendingLaunch = lastClick.el && Date.now() - lastClick.t < 3000 ? lastClick.el : null;
+    if (!$('#screen-home').classList.contains('active')) show('screen-home');
+    setLoading(false);
+    openSettings('Il faut ta clé Google Maps pour explorer Street View. Colle-la ci-dessous, la partie démarrera juste après.');
     return false;
   }
   return true;

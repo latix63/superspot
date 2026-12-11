@@ -316,7 +316,8 @@ function renderDailyButton() {
   if (!b) return;
   const e = profile.daily && profile.daily.days && profile.daily.days[todayKey()];
   b.classList.toggle('done', !!e);
-  b.innerHTML = e && e.score != null ? `📅 Défi du jour <span class="daily-badge">${e.score} pts</span>` : e ? '📅 Défi du jour <span class="daily-badge">joué</span>' : '📅 Défi du jour <span class="daily-badge new">nouveau</span>';
+  const st = $('#daily-state') || b;
+  st.innerHTML = e && e.score != null ? `<span class="daily-badge">${e.score} pts</span>` : e ? '<span class="daily-badge">joué</span>' : '<span class="daily-badge new">nouveau</span>';
 }
 function renderDailyModal() {
   const ch = dailyToday();

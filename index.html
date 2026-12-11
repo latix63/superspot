@@ -9,96 +9,78 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=74">
+  <link rel="stylesheet" href="style.css?v=75">
 </head>
 <body>
 
 <!-- ============ ACCUEIL ============ -->
 <section id="screen-home" class="screen active">
-  <div class="home-card">
-    <div class="home-col col-hero">
-    <header class="home-hero">
-      <div class="hero-badge">Carspotting · Supercars · Street View</div>
-      <h1 class="logo logo-img"><img src="img/logo-superspot.webp" alt="SuperSpot" width="700" height="177" fetchpriority="high" decoding="async"></h1>
-      <div class="hero-fan" id="hero-fan" aria-label="Voitures de prestige">
-        <div class="fan-car" style="--car:url(img/car-maybach.webp)" data-name="Maybach"><img src="img/car-maybach.webp" alt="Maybach" draggable="false" decoding="async"><img class="tuned" src="img/car-maybach-tuned.webp?v=74" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
-        <div class="fan-car" style="--car:url(img/car-lambo.webp)" data-name="Lamborghini"><img src="img/car-lambo.webp" alt="Lamborghini" draggable="false" decoding="async"><img class="tuned" src="img/car-lambo-tuned.webp?v=74" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
-        <div class="fan-car" style="--car:url(img/car-ferrari.webp)" data-name="Ferrari"><img src="img/car-ferrari.webp" alt="Ferrari" draggable="false" decoding="async"><img class="tuned" src="img/car-ferrari-tuned.webp?v=74" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
-        <div class="fan-car" style="--car:url(img/car-bugatti.webp)" data-name="Bugatti"><img src="img/car-bugatti.webp" alt="Bugatti" draggable="false" decoding="async"><img class="tuned" src="img/car-bugatti-tuned.webp?v=74" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
-        <div class="fan-car" style="--car:url(img/car-koenig.webp)" data-name="Koenigsegg"><img src="img/car-koenig.webp" alt="Koenigsegg" draggable="false" decoding="async"><img class="tuned" src="img/car-koenig-tuned.webp?v=74" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
-        <div class="fan-car" style="--car:url(img/car-rolls.webp)" data-name="Rolls-Royce"><img src="img/car-rolls.webp" alt="Rolls-Royce" draggable="false" decoding="async"><img class="tuned" src="img/car-rolls-tuned.webp?v=74" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
+  <div class="home-wrap">
+    <header class="home-top">
+      <h1 class="home-logo"><img src="img/logo-superspot.webp" alt="SuperSpot" width="700" height="177" fetchpriority="high" decoding="async"></h1>
+      <div class="top-tools">
+        <button class="top-dex" id="btn-cardex" type="button" aria-label="Ouvrir le CarDex"><span>CarDex</span><b id="top-dex-count">0/0</b></button>
+        <label class="top-plate" aria-label="Ton pseudo">
+          <span class="plate"><i class="plate-eu">F</i><input id="player-name" type="text" maxlength="16" placeholder="TON PSEUDO" autocomplete="off"></span>
+        </label>
+        <button class="btn top-settings" id="btn-settings" type="button" aria-label="Réglages"><span aria-hidden="true">⚙</span><em>Réglages</em></button>
       </div>
-      <p class="tagline">Traque les plus belles voitures dans les rues les plus chics du monde.<br><b>10 clichés</b> sur ta pellicule, garde les <b>3&nbsp;meilleurs</b>.</p>
     </header>
-    </div>
 
-    <div class="home-col col-setup">
-    <h2 class="col-title"><i>01</i> Ton garage</h2>
-    <label class="field">
-      <span>Ton pseudo</span>
-      <span class="plate"><i class="plate-eu">F</i><input id="player-name" type="text" maxlength="16" placeholder="TON PSEUDO" autocomplete="off"></span>
-    </label>
+    <main class="home-main">
+      <section class="home-solo" aria-labelledby="solo-pitch">
+        <div class="solo-text">
+          <span class="hero-badge">Carspotting · Supercars · Street View</span>
+          <p class="tagline solo-pitch" id="solo-pitch">Explore les rues sur Street View pour dénicher des supercars. Prends <b>10&nbsp;clichés</b> et garde tes <b>3&nbsp;meilleurs</b>.</p>
+          <div class="field" id="field-dest">
+            <span id="dest-label">Destination de départ</span>
+            <select id="dest" aria-labelledby="dest-label"></select>
+          </div>
+          <button id="btn-start" class="btn primary big solo-go">Jouer en solo</button>
+          <p class="error" id="home-error"></p>
+        </div>
+        <div class="solo-visual" aria-hidden="true">
+          <div class="street">
+            <i class="street-lamp l1"></i><i class="street-lamp l2"></i>
+            <div class="street-car"><img src="img/car-rolls-tuned.webp?v=75" alt="" draggable="false" decoding="async"><span class="shine" style="--car:url(img/car-rolls-tuned.webp?v=75)"></span></div>
+          </div>
+        </div>
+      </section>
 
-    <label class="field" id="field-key">
-      <span>Clé API Google Maps</span>
-      <input id="api-key" type="password" placeholder="AIza…" autocomplete="off" spellcheck="false">
-    </label>
-    <details class="help">
-      <summary>Comment obtenir une clé ?</summary>
-      <ol>
-        <li>Va sur <b>console.cloud.google.com</b> et crée un projet.</li>
-        <li>Active <b>Maps JavaScript API</b> et <b>Street View Static API</b>.</li>
-        <li>Dans « Identifiants », crée une <b>clé API</b> et colle-la ici.</li>
-        <li>Restreins-la à ton site (référents HTTP) avant de la mettre en ligne.</li>
-      </ol>
-      <p>La clé reste dans ton navigateur (localStorage), elle n'est envoyée qu'à Google.</p>
-    </details>
+      <aside class="home-garage" aria-label="Ton garage">
+        <h2 class="home-h">Ton garage</h2>
+        <div class="profile-strip" id="profile-strip"></div>
+        <button class="missions-strip" id="missions-strip" type="button" aria-label="Missions du jour et de la semaine"></button>
+        <button class="missions-strip contracts-strip" id="contracts-strip" type="button" aria-label="Contrats"></button>
+      </aside>
 
-    <label class="field" id="field-gemini">
-      <span>Clé Gemini <small class="muted">(facultatif : modèle exact et années)</small></span>
-      <input id="gemini-key" type="password" placeholder="AIza… depuis aistudio.google.com/apikey" autocomplete="off" spellcheck="false">
-    </label>
-
-    <div class="field" id="field-dest">
-      <span id="dest-label">Destination de départ</span>
-      <select id="dest" aria-labelledby="dest-label"></select>
-    </div>
-    <label class="toggle sound-toggle"><input type="checkbox" class="opt-shutter" id="opt-shutter"> 🔊 Bruit de l'obturateur</label>
-
-    <div class="profile-strip" id="profile-strip" aria-label="Ton profil"></div>
-    <button class="missions-strip" id="missions-strip" type="button" aria-label="Missions du jour et de la semaine"></button>
-    <button class="missions-strip contracts-strip" id="contracts-strip" type="button" aria-label="Contrats"></button>
-    </div>
-
-    <div class="home-col col-modes">
-    <h2 class="col-title"><i>02</i> Choisis ton mode</h2>
-    <div class="home-actions">
-      <button id="btn-start" data-sub="10 clichés, garde les 3 meilleurs" class="btn primary big">Jouer en solo</button>
-      <button id="btn-start-duel" data-sub="1 contre 1, 3 manches en direct" class="btn big duel-btn">⚔️ Duel en direct</button>
-      <button id="btn-start-timed" data-sub="Ta pellicule en temps limité" class="btn big timed-btn">⏱ Contre la montre</button>
-      <button id="btn-start-world" data-sub="N'importe quelle adresse" class="btn big world-btn">🌍 Open World</button>
-      <button id="btn-start-bingo" data-sub="Coche toute la grille" class="btn big bingo-btn">🎯 Car Bingo</button>
-      <button id="btn-start-wanted" data-sub="Retrouve le véhicule recherché" class="btn big wanted-btn">🔎 Wanted</button>
-      <button id="btn-start-daily" data-sub="Le même défi pour tout le monde" class="btn big daily-btn">📅 Défi du jour</button>
-    </div>
-    <p class="hint">Seul, contre la montre ou en duel avec un ami : chaque mode fait progresser ton CarDex.</p>
-    <p class="error" id="home-error"></p>
-
-    <details class="rules">
-      <summary>Règles du jeu</summary>
-      <ul>
-        <li>Déplace-toi comme dans GeoGuessr : clique sur la route ou garde une <b>flèche</b> enfoncée pour avancer en continu.</li>
-        <li><b>Molette</b> (ou pincement sur mobile) pour zoomer.</li>
-        <li><b>Espace</b> (ou le bouton rouge) une fois pour sortir le viseur, une 2e fois pour déclencher. <b>Échap</b> pour ranger l'appareil. Clique sur l'aperçu (ou touche <b>F</b>) pour l'agrandir.</li>
-        <li>À la fin, garde tes <b>3 meilleures photos</b> et retouche-les. Chaque voiture reconnue dans une photo gardée rejoint ton <b>CarDex</b>.</li>
-        <li><b>Duel en direct</b> : un joueur crée une salle et envoie le code, l'autre la rejoint. Vous partez du même endroit, avec <b>5 minutes</b> par manche pour photographier, choisir et retoucher, sur <b>3 manches</b> dans la même ville. L'hôte choisit la règle qui désigne le vainqueur : notes entre vous, cote des voitures, jury IA, rareté, Car Bingo ou Wanted. Si tu quittes par erreur, rouvre « Duel en direct » pour revenir dans la partie.</li>
-        <li><b>Car Bingo</b> : chaque voiture reconnue coche les cases de la grille qu'elle remplit. <b>Wanted</b> : retrouve et photographie le véhicule recherché avant la fin du chrono.</li>
-        <li><b>Défi du jour</b> : le même lieu et le même thème pour tout le monde, une tentative officielle par jour. <b>Missions</b> et <b>contrats</b> te donnent des objectifs en plus, dans tous les modes.</li>
-      </ul>
-    </details>
-    </div>
+      <section class="home-modes" aria-label="Autres modes">
+        <h2 class="home-h">Autres modes</h2>
+        <div class="mode-grid">
+          <button id="btn-start-daily" class="mode-card daily-btn" type="button"><span class="mc-ico">📅</span><span class="mc-txt"><b>Défi du jour <span class="mc-state" id="daily-state"></span></b><small>Le même lieu et le même thème pour tous, un essai par jour.</small></span></button>
+          <button id="btn-start-duel" class="mode-card duel-btn" type="button"><span class="mc-ico">⚔️</span><span class="mc-txt"><b>Duel en direct</b><small>Affronte un ami en 3 manches de 5 minutes.</small></span></button>
+          <button id="btn-start-timed" class="mode-card timed-btn" type="button"><span class="mc-ico">⏱</span><span class="mc-txt"><b>Contre la montre</b><small>Prends tes 10 clichés avant la fin du chrono.</small></span></button>
+          <button id="btn-start-world" class="mode-card world-btn" type="button"><span class="mc-ico">🌍</span><span class="mc-txt"><b>Open World</b><small>Pars de n'importe quelle adresse du monde.</small></span></button>
+          <button id="btn-start-bingo" class="mode-card bingo-btn" type="button"><span class="mc-ico">🎯</span><span class="mc-txt"><b>Car Bingo</b><small>Coche la grille avec les voitures que tu photographies.</small></span></button>
+          <button id="btn-start-wanted" class="mode-card wanted-btn" type="button"><span class="mc-ico">🔎</span><span class="mc-txt"><b>Wanted</b><small>Retrouve le véhicule recherché avant la fin du temps.</small></span></button>
+        </div>
+        <details class="rules">
+          <summary>Règles du jeu</summary>
+          <ul>
+            <li>Déplace-toi comme dans GeoGuessr : clique sur la route ou garde une <b>flèche</b> enfoncée pour avancer en continu.</li>
+            <li><b>Molette</b> (ou pincement sur mobile) pour zoomer.</li>
+            <li><b>Espace</b> (ou le bouton rouge) une fois pour sortir le viseur, une 2e fois pour déclencher. <b>Échap</b> pour ranger l'appareil. Clique sur l'aperçu (ou touche <b>F</b>) pour l'agrandir.</li>
+            <li>À la fin, garde tes <b>3 meilleures photos</b> et retouche-les. Chaque voiture reconnue dans une photo gardée rejoint ton <b>CarDex</b>.</li>
+            <li><b>Duel en direct</b> : un joueur crée une salle et envoie le code, l'autre la rejoint. Vous partez du même endroit, avec <b>5 minutes</b> par manche pour photographier, choisir et retoucher, sur <b>3 manches</b> dans la même ville. L'hôte choisit la règle qui désigne le vainqueur : notes entre vous, cote des voitures, jury IA, rareté, Car Bingo ou Wanted. Si tu quittes par erreur, rouvre « Duel en direct » pour revenir dans la partie.</li>
+            <li><b>Car Bingo</b> : chaque voiture reconnue coche les cases de la grille qu'elle remplit. <b>Wanted</b> : retrouve et photographie le véhicule recherché avant la fin du chrono.</li>
+            <li><b>Défi du jour</b> : le même lieu et le même thème pour tout le monde, une tentative officielle par jour. <b>Missions</b> et <b>contrats</b> te donnent des objectifs en plus, dans tous les modes.</li>
+          </ul>
+        </details>
+      </section>
+    </main>
   </div>
 </section>
+
 
 <!-- ============ JEU ============ -->
 <section id="screen-game" class="screen">
@@ -520,13 +502,43 @@
   </div>
 </div>
 
-<script src="data.js?v=74" defer></script>
-<script src="cars.js?v=74" defer></script>
-<script src="progress.js?v=74" defer></script>
-<script src="game.js?v=74" defer></script>
-<script src="jury.js?v=74" defer></script>
-<script src="cardex-ui.js?v=74" defer></script>
-<script src="modes.js?v=74" defer></script>
-<script src="modes-ui.js?v=74" defer></script>
+<div class="modal" id="modal-settings">
+  <div class="modal-box mode-box settings-box">
+    <header class="mode-head"><span class="mode-ico">⚙</span><div><h2>Réglages</h2><p class="mode-pitch">Tes clés restent dans ce navigateur et ne sont envoyées qu'à Google.</p></div></header>
+    <div class="mode-body">
+      <p class="settings-need" id="settings-need" hidden></p>
+      <label class="field" id="field-key">
+        <span>Clé API Google Maps <small class="muted">(requise)</small></span>
+        <input id="api-key" type="password" placeholder="AIza…" autocomplete="off" spellcheck="false">
+      </label>
+      <details class="help">
+        <summary>Comment obtenir une clé ?</summary>
+        <ol>
+          <li>Va sur <b>console.cloud.google.com</b> et crée un projet.</li>
+          <li>Active <b>Maps JavaScript API</b> et <b>Street View Static API</b>.</li>
+          <li>Dans « Identifiants », crée une <b>clé API</b> et colle-la ici.</li>
+          <li>Restreins-la à ton site (référents HTTP) avant de la mettre en ligne.</li>
+        </ol>
+        <p>La clé reste dans ton navigateur (localStorage), elle n'est envoyée qu'à Google.</p>
+      </details>
+      <label class="field" id="field-gemini">
+        <span>Clé Gemini <small class="muted">(facultatif : modèle exact et années)</small></span>
+        <input id="gemini-key" type="password" placeholder="AIza… depuis aistudio.google.com/apikey" autocomplete="off" spellcheck="false">
+      </label>
+      <label class="toggle sound-toggle"><input type="checkbox" class="opt-shutter" id="opt-shutter"> 🔊 Bruit de l'obturateur</label>
+    </div>
+    <p class="error" id="settings-error"></p>
+    <footer class="mode-foot"><button class="btn ghost" id="btn-settings-cancel" type="button">Fermer</button><button class="btn primary" id="btn-settings-save" type="button">Enregistrer</button></footer>
+  </div>
+</div>
+
+<script src="data.js?v=75" defer></script>
+<script src="cars.js?v=75" defer></script>
+<script src="progress.js?v=75" defer></script>
+<script src="game.js?v=75" defer></script>
+<script src="jury.js?v=75" defer></script>
+<script src="cardex-ui.js?v=75" defer></script>
+<script src="modes.js?v=75" defer></script>
+<script src="modes-ui.js?v=75" defer></script>
 </body>
 </html>
