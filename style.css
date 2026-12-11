@@ -90,6 +90,9 @@ details.rules { margin: 18px 0 0; }
 #viewfinder .mask { position: absolute; left: 0; right: 0; background: rgba(0, 0, 0, .45); }
 #viewfinder .mask-top { top: 0; }
 #viewfinder .mask-bottom { bottom: 0; }
+#viewfinder .mask-side { left: auto; right: auto; top: 0; bottom: 0; width: 0; }
+#viewfinder .mask-left { left: 0; }
+#viewfinder .mask-right { right: 0; }
 #viewfinder .frame { position: absolute; left: 0; right: 0; }
 .frame .c { position: absolute; width: 38px; height: 38px; border: 3px solid rgba(255, 255, 255, .9); }
 .frame .tl { top: 0; left: 24px; border-right: 0; border-bottom: 0; }
