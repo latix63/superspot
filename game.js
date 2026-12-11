@@ -280,6 +280,15 @@ function initMinimap() {
   if (state.demo || !window.google || !google.maps) { box.hidden = true; return; }
   box.hidden = false;
   if (state.minimap) return;
+  // sur mobile : bouton pour agrandir / réduire la mini-carte (le survol n'existe pas au doigt)
+  $('#btn-minimap-size').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const big = box.classList.toggle('big');
+    $('#btn-minimap-size').setAttribute('aria-pressed', big);
+    $('#btn-minimap-size').setAttribute('aria-label', big ? 'Réduire la mini-carte' : 'Agrandir la mini-carte');
+    $('#btn-minimap-size span').textContent = big ? '⤡' : '⤢';
+    setTimeout(() => { const pos = state.pano && state.pano.getPosition(); if (pos && state.minimap) state.minimap.panTo(pos); }, 230);
+  });
   state.minimap = new google.maps.Map($('#minimap-map'), {
     zoom: 16, disableDefaultUI: true, clickableIcons: false, keyboardShortcuts: false,
     gestureHandling: 'cooperative', backgroundColor: '#1d2027',
@@ -395,6 +404,13 @@ async function photonSuggest(q) {
 }
 const normTxt = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const LAST_WORLD = 'superspot.lastWorld';
+// Derniers lieux Open World choisis à la main : proposés en tête du menu Voyager
+const RECENT_WORLD = 'superspot.recentWorld';
+function recentWorld() { try { return (JSON.parse(localStorage.getItem(RECENT_WORLD) || '[]') || []).map(parseWorldId).filter(Boolean); } catch (e) { return []; } }
+function rememberWorld(spot) {
+  const ids = [spot.id, ...recentWorld().map((s) => s.id).filter((id) => id !== spot.id)].slice(0, 4);
+  try { localStorage.setItem(RECENT_WORLD, JSON.stringify(ids)); } catch (e) { /* rien */ }
+}
 function suggestBias() {
   try {
     if (state.spot && state.pano && document.body.dataset.screen === 'screen-game' && !state.demo) {
@@ -639,7 +655,7 @@ async function travelTo(spot) {
     return;
   }
   showPano(data.location.pano, heading);
-  if (spot.world) try { localStorage.setItem(LAST_WORLD, JSON.stringify({ lat: spot.points[0][0], lng: spot.points[0][1] })); } catch (e) { /* rien */ }
+  if (spot.world) try { localStorage.setItem(LAST_WORLD, JSON.stringify({ lat: spot.points[0][0], lng: spot.points[0][1] })); rememberWorld(spot); } catch (e) { /* rien */ }
   state.origin = { spot, pano: data.location.pano, heading };
   if (!state.start) state.start = { s: spot.id, p: data.location.pano, h: r1(heading) };
   toast(`Bienvenue à ${spot.name} !`);
@@ -1263,6 +1279,8 @@ async function identifyCar(shot) {
   if (state.demo || !state.key || shot.car) return;
   shot.car = { status: 'pending' };
   refreshCarTags(shot);
+  // l'aperçu ouvert reste affiché jusqu'au résultat final de la reconnaissance
+  if (state.previewId === shot.id) clearTimeout(showPreview._t);
   const t0 = performance.now();
   // Filet de sécurité : jamais plus de 60 s sur « Identification… »
   const guard = setTimeout(() => {
@@ -1283,8 +1301,7 @@ async function identifyCar(shot) {
         fast.then((r) => {
           if (!r || !shot.car || shot.car.status !== 'pending') return;
           shot.car = { status: 'ok', ...r, src: 'gemini', quick: true };
-          refreshCarTags(shot);
-          if (state.previewId === shot.id) armPreviewTimer(shot, 8000);
+          refreshCarTags(shot); // résultat rapide affiché, l'aperçu attend encore le modèle complet
         }, () => {});
         const [f, pr] = await Promise.allSettled([fast, precise]);
         if (pr.status === 'fulfilled' && pr.value) found = pr.value;
@@ -1406,7 +1423,7 @@ function showPreview(shot) {
 function armPreviewTimer(shot, ms) {
   clearTimeout(showPreview._t);
   if (state.previewId !== shot.id || $('#shot-preview').matches(':hover') || previewBig()) return;
-  if (shot.car && shot.car.status === 'pending') return;
+  if (shot.car && (shot.car.status === 'pending' || shot.car.quick)) return; // reconnaissance pas encore terminée
   showPreview._t = setTimeout(hidePreview, ms);
 }
 
@@ -1504,14 +1521,25 @@ function renderTravelMenu() {
     return b;
   };
   const canWorld = q && !state.demo;
-  if (!items.length && !canWorld) list.appendChild(el('p', 'muted small travel-empty', 'Aucune ville trouvée.'));
   if (!items.length && canWorld) list.appendChild(worldRow());
-  for (const s of items) {
+  // en tête : le lieu actuel (ville du jeu ou lieu choisi à la main), puis les derniers lieux Open World
+  const mine = [];
+  if (state.spot) mine.push(state.spot);
+  for (const w of recentWorld()) if (!mine.some((m) => m.id === w.id)) mine.push(w);
+  const top = mine.filter((s) => !q || norm(`${s.name} ${s.place}`).includes(q));
+  const row = (s, extra = '') => {
     const cur = state.spot && s.id === state.spot.id;
-    const b = el('button', 'travel-row' + (cur ? ' current' : ''), `<b>${esc(s.name)}</b><small>${esc(s.place)}</small>${cur ? '<i>ici</i>' : ''}`);
+    // lieu Open World : la ville en titre, la rue dessous (« Castelnau-le-Lez · 1560 Avenue de l'Europe »)
+    const title = s.world ? (s.place.split(',')[0].trim() || s.name) : s.name;
+    const sub = s.world ? s.name : s.place;
+    const b = el('button', 'travel-row' + (cur ? ' current' : '') + extra, `<b>${esc(title)}</b><small>${s.world ? '📍 ' : ''}${esc(sub)}</small>${cur ? '<i>ici</i>' : ''}`);
     b.addEventListener('click', () => { closeTravelMenu(); if (!cur) travelTo(s); });
-    list.appendChild(b);
-  }
+    return b;
+  };
+  for (const s of top) list.appendChild(row(s, ' mine'));
+  if (top.length && items.some((s) => !top.some((t) => t.id === s.id))) list.appendChild(el('p', 'suggest-title', 'Villes du jeu'));
+  for (const s of items) if (!top.some((t) => t.id === s.id)) list.appendChild(row(s));
+  if (!list.children.length && !canWorld) list.appendChild(el('p', 'muted small travel-empty', 'Aucune ville trouvée.'));
   const box = el('div', 'suggest-box');
   if (canWorld) {
     if (items.length) list.appendChild(box); else list.insertBefore(box, list.firstChild);
@@ -1858,6 +1886,7 @@ function renderContactSheet() {
   const btn = $('#btn-to-edit');
   btn.disabled = state.selected.length !== keep;
   btn.textContent = `Retoucher (${state.selected.length}/${keep})`;
+  $('#btn-skip-edit').disabled = btn.disabled;
 }
 
 const focalMm = (fov) => Math.round(18 / Math.tan((fov * Math.PI) / 360));
@@ -2037,23 +2066,42 @@ function renderPhoto(canvas, img, e, shot) {
     g.fillRect(0, H - band, W, band);
   }
   if (e.caption) {
-    const title = shot.place.toUpperCase();
-    const sub = `${shot.city.toUpperCase()}${shot.by ? ` · PHOTO ${shot.by.toUpperCase()}` : ''}`;
+    const { town, street } = captionParts(shot);
+    const title = town.toUpperCase();
+    const sub = [street.toUpperCase(), shot.by ? `PHOTO ${shot.by.toUpperCase()}` : ''].filter(Boolean).join(' · ');
+    const tSize = Math.round(W * 0.045), sSize = Math.round(W * 0.022), gap = Math.round(W * 0.016);
     const x = Math.round(W * 0.04);
-    const y = H - band - Math.round(H * 0.06);
+    const y = H - band - Math.round(H * 0.06); // ligne de base de l'adresse
+    const ty = sub ? y - sSize - gap : y;     // ligne de base de la ville, quelques pixels au-dessus de l'adresse
     g.save();
     g.shadowColor = 'rgba(0,0,0,.7)';
     g.shadowBlur = 8;
     g.fillStyle = '#e10600';
-    g.fillRect(x, y - 52, 6, 52);
+    const top = ty - Math.round(tSize * 0.8);
+    g.fillRect(x, top, 6, y - top + Math.round(sSize * 0.15));
     g.fillStyle = '#fff';
-    g.font = `italic 800 ${Math.round(W * 0.045)}px "Barlow Condensed", Impact, sans-serif`;
-    g.fillText(title, x + 16, y - 22, W * 0.9);
-    g.font = `500 ${Math.round(W * 0.022)}px Inter, sans-serif`;
-    g.fillStyle = 'rgba(255,255,255,.85)';
-    g.fillText(sub, x + 16, y, W * 0.9);
+    g.font = `italic 800 ${tSize}px "Barlow Condensed", Impact, sans-serif`;
+    g.fillText(title, x + 16, ty, W * 0.9);
+    if (sub) {
+      g.font = `500 ${sSize}px Inter, sans-serif`;
+      g.fillStyle = 'rgba(255,255,255,.85)';
+      g.fillText(sub, x + 16, y, W * 0.9);
+    }
     g.restore();
   }
+}
+
+// Légende Magazine : la ville et la rue de l'endroit où la photo a été prise (pas le point de départ)
+function captionParts(shot) {
+  const spot = spotById(shot.spotId);
+  const parts = String(shot.addr || '').split(',').map((t) => t.trim()).filter(Boolean);
+  const street = parts[0] || '';
+  // adresse complète (Geocoding) : « 1358 Bis Av. de l'Europe, 34170 Castelnau-le-Lez » → ville après la virgule
+  let town = parts.length > 1 ? parts[1].replace(/^\d[\d\s-]{2,}\s+/, '').replace(/\s+[A-Z]{1,3}\s*[\dA-Z\s-]{3,}$/, '').trim() : '';
+  if (!town) town = spot && spot.world ? (String(shot.place || '').split(',')[0].trim() || shot.city || '') : (shot.city || '');
+  // sans adresse de la photo : le lieu de la ville du jeu (jamais l'adresse de départ d'un lieu Open World)
+  const fallback = spot && spot.world ? '' : (shot.place || '');
+  return { town, street: street && normTxt(street) !== normTxt(town) ? street : fallback };
 }
 
 // Dessine une photo (avec ses retouches) dans une nouvelle carte
@@ -3579,6 +3627,7 @@ function bind() {
     goToSelection();
   });
   $('#btn-to-edit').addEventListener('click', goToEdit);
+  $('#btn-skip-edit').addEventListener('click', () => { if (!$('#btn-skip-edit').disabled) finishEditing(); }); // sans retouche : directement aux résultats (ou à l'envoi en duel)
   $('#btn-to-results').addEventListener('click', finishEditing);
   $('#btn-replay').addEventListener('click', goHome);
   $('#btn-duel-validate').addEventListener('click', validateRating);

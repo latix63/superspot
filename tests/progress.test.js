@@ -176,4 +176,25 @@ t('modèles ajoutés par l\'IA', () => {
   // un modèle du catalogue n'est jamais doublé par l'IA
   assert.strictEqual(P.registerShot(p, car(7, 'Ferrari', 'F40', { rarity: 'C' })).car.rarity, 'L');
 });
+
+// Générations : code Gemini, puis années
+t('générations (code Gemini, puis années)', () => {
+  const C = require('../cars.js');
+  const c3 = C.CARS.find((c) => c.id === 'citroen-c3');
+  assert.strictEqual(P.genOf(c3, { generation: 'II', years: '' }), 'II');
+  assert.strictEqual(P.genOf(c3, { generation: '', years: '2017-2020' }), 'III');
+  assert.strictEqual(P.genOf(c3, { generation: '', years: '2005' }), 'I');
+  assert.strictEqual(P.genOf(c3, { label: 'Citroën C3 (2010–2016)' }), 'II');
+  const golf = C.CARS.find((c) => c.id === 'vw-golf');
+  assert.strictEqual(P.genOf(golf, { generation: 'Mk7.5', years: '' }), 'Mk7');
+  assert.strictEqual(P.genOf(golf, { generation: 'Golf IV', years: '1998-2003' }), 'Mk4');
+  const m3 = C.CARS.find((c) => c.id === 'bmw-m3');
+  assert.strictEqual(P.genOf(m3, { generation: 'E92', years: '' }), 'E90/E92');
+  assert.strictEqual(P.genOf(C.CARS.find((c) => c.id === 'ferrari-f40'), { years: '1990' }), '');
+  const p = P.newProfile();
+  const ev = P.registerShot(p, { id: 'g1', car: { status: 'ok', src: 'gemini', brand: 'Citroën', model: 'C3', generation: '', years: '2017-2021', confidence: 0.9, label: 'Citroën C3 (2017–2021)' }, pano: 'x', ll: { lat: 1, lng: 2 }, city: 'Paris', t: 1 });
+  assert.strictEqual(ev.type, 'new');
+  assert.strictEqual(ev.gen, 'III');
+  assert.strictEqual(p.discoveries['citroen-c3'].history[0].gen, 'III');
+});
 console.log(`${n} groupes de tests OK`);

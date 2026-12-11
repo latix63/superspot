@@ -117,6 +117,25 @@
     return b ? { brand: b } : null;
   }
 
+  // Génération d'un modèle du catalogue (car.gens) d'après le code ou les années renvoyés par Gemini ; '' si inconnue
+  function genOf(car, { generation, years, label } = {}) {
+    if (!car || !car.gens || !car.gens.length) return '';
+    const toks = new Set(words(generation));
+    const flat = words(generation).join('');
+    for (const g of car.gens) {
+      if (/gén/.test(g.code)) continue;
+      const parts = g.code.split('/').map((x) => words(x).join('')).filter(Boolean);
+      if (parts.some((k) => toks.has(k) || k === flat)) return g.code;
+    }
+    const yr = parseYears(years) || parseYears((String(label || '').match(/\((\d{4}[^)]*)\)/) || [])[1]);
+    if (!yr) return '';
+    const span = (g) => parseYears(g.years);
+    const inside = car.gens.filter((g) => { const s = span(g); return s && yr[0] >= s[0] && yr[0] <= s[1]; });
+    const pool = inside.length ? inside : car.gens.filter((g) => { const s = span(g); return s && yr[0] >= s[0] - 1 && yr[0] <= s[1] + 1; });
+    pool.sort((a, b) => Math.abs(span(a)[0] - yr[0]) - Math.abs(span(b)[0] - yr[0]));
+    return pool.length ? pool[0].code : '';
+  }
+
   // ---------- Profil ----------
   function newProfile(now = Date.now()) {
     return {
@@ -219,11 +238,13 @@
     }
     if (m && m.car) {
       const id = m.car.id;
+      const gen = genOf(m.car, c);
+      if (gen) sight.gen = gen;
       let d = p.discoveries[id];
       if (!d) {
         d = p.discoveries[id] = { first: { ...sight, label: c.label || m.car.name }, count: 1, bestValue: +c.value || 0, last: t, sightings: [sight], history: [sight] };
         const xp = CONFIG.rarity[m.car.rarity].xp;
-        return { type: 'new', car: m.car, ai: !!added, xp, ...addXp(p, xp) };
+        return { type: 'new', car: m.car, gen, ai: !!added, xp, ...addXp(p, xp) };
       }
       if (sameCar(d, sight)) return { type: 'dup', car: m.car, xp: 0 };
       d.count++;
@@ -234,7 +255,7 @@
       if (d.sightings.length > CONFIG.caps.sightings) d.sightings.shift();
       if (d.history.length > CONFIG.caps.history) d.history.shift();
       const xp = CONFIG.xp.repeatSighting;
-      return { type: 'repeat', car: m.car, xp, ...addXp(p, xp) };
+      return { type: 'repeat', car: m.car, gen, xp, ...addXp(p, xp) };
     }
     // hors catalogue : gardé dans « Autres voitures repérées »
     const ok = CARDEX ? CARDEX.key(`${c.brand} ${c.model}`) : '';
@@ -417,7 +438,7 @@
     return migrate(p);
   }
 
-  const api = { CONFIG, levelFor, titleFor, levelInfo, matchCar, parseYears, adoptCustom, newProfile, migrate, registerShot, rewardGame, rewardBingo, rewardWanted, rewardDuel, addXp, recordScore, progress, TIER, TROPHIES, checkTrophies, trophyState, exportProfile, importProfile, meters };
+  const api = { CONFIG, levelFor, titleFor, levelInfo, matchCar, genOf, parseYears, adoptCustom, newProfile, migrate, registerShot, rewardGame, rewardBingo, rewardWanted, rewardDuel, addXp, recordScore, progress, TIER, TROPHIES, checkTrophies, trophyState, exportProfile, importProfile, meters };
   root.PROGRESS = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
