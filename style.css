@@ -1519,3 +1519,26 @@ select optgroup { color: var(--muted); font-style: normal; }
   .minimap-size { display: grid; }
   .minimap.big, .minimap.big:hover { width: min(72vw, 320px); height: min(46vh, 240px); }
 }
+
+/* Destination de départ : liste maison avec drapeaux, villes regroupées par pays */
+.cp { position: relative; }
+.cp .cp-native { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.cp span, .cp small { display: inline; margin: 0; text-transform: none; letter-spacing: 0; font-size: inherit; color: inherit; }
+.cp-btn { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; border: 1px solid #2f333d; cursor: pointer; text-align: left;
+  background: repeating-linear-gradient(45deg, #13151a 0 3px, #0c0e11 3px 6px); color: var(--text); font: inherit; }
+.cp-btn:focus-visible, .cp-btn[aria-expanded="true"] { outline: none; border-color: var(--neon-cyan); box-shadow: 0 0 0 1px var(--neon-cyan), 0 0 16px rgba(37, 230, 255, .35); }
+.cp-txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-caret { flex: none; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-2px) rotate(45deg); transition: transform .15s; }
+.cp-btn[aria-expanded="true"] .cp-caret { transform: translateY(2px) rotate(225deg); }
+.cp-panel { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30; max-height: min(60vh, 440px); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 14px 40px rgba(0, 0, 0, .6); padding: 6px; }
+.cp-panel[hidden] { display: none; }
+.cp-group { position: sticky; top: -6px; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 6px -6px 2px; padding: 7px 12px 5px; background: var(--panel);
+  font: 700 .72rem var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
+.cp .cp-group span { text-transform: uppercase; letter-spacing: .12em; }
+.cp-opt { width: 100%; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 8px 10px 8px 38px; border: 0; border-radius: 7px; background: none; color: var(--text); cursor: pointer; text-align: left; font: inherit; }
+.cp-opt:first-child { padding-left: 10px; align-items: center; }
+.cp-opt b { font-weight: 600; }
+.cp-opt small { color: var(--muted); font-size: .82rem; }
+.cp-opt:hover, .cp-opt:focus-visible { background: rgba(255, 255, 255, .07); outline: none; }
+.cp-opt.on { background: rgba(37, 230, 255, .12); box-shadow: inset 3px 0 0 var(--neon-cyan); }
