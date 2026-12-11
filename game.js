@@ -141,6 +141,11 @@ function cityPicker(sel) {
     render();
     panel.hidden = false;
     btn.setAttribute('aria-expanded', 'true');
+    // ouvre vers le haut si la place manque en dessous (colonne de l'accueil paysage, bas d'écran)
+    panel.classList.remove('up');
+    const box = wrap.closest('.home-col'), lim = box && getComputedStyle(box).overflowY !== 'visible' ? box.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+    const r = btn.getBoundingClientRect(), below = lim.bottom - r.bottom, above = r.top - lim.top;
+    if (below < panel.offsetHeight + 12 && above > below) panel.classList.add('up');
     const on = panel.querySelector('.cp-opt.on');
     if (on) { panel.scrollTop = on.offsetTop - panel.clientHeight / 2; on.focus({ preventScroll: true }); }
   };
