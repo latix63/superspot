@@ -120,7 +120,7 @@ function progressAfterGame(shots, gameKey) {
   const g = P.rewardGame(profile, gameKey || shots.map((s) => s.id).join('+'), { cityKey: cityKeyOf(shots[0]), cityName: shots[0].city, cityPlace: shots[0].place, world: !!spotById(shots[0].spotId).world });
   if (g) {
     queueReveal({ type: 'game', xp: g.xp, newCity: g.newCity, city: shots[0].city, levelUp: g.levelUp });
-    missionsOn({ type: 'game', city: cityKeyOf(shots[0]), kind: state.live ? 'duel' : state.bingo ? 'bingo' : state.wanted ? 'wanted' : state.gameTimed ? 'timed' : 'solo' });
+    missionsOn({ type: 'game', city: cityKeyOf(shots[0]), kind: state.live ? 'duel' : state.bingo ? 'bingo' : state.wanted ? 'wanted' : state.daily ? 'daily' : state.gameTimed ? 'timed' : 'solo' });
   }
   for (const s of shots) { s.kept = true; registerKept(s); }
   afterProgress();
@@ -229,6 +229,8 @@ function nextReveal() {
     html = `<div class="reveal-card small"><p class="reveal-kicker">Mission ${ev.scope === 'week' ? 'de la semaine' : 'du jour'} accomplie</p><h2>${esc(ev.title)}</h2><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   } else if (ev.type === 'wanted') {
     html = `<div class="reveal-card small"><p class="reveal-kicker">Wanted</p><h2>${ev.found ? 'Cible trouvée' : 'Cible manquée'}</h2><p class="muted small">${esc(ev.label)}</p>${ev.xp ? `<p class="reveal-xp">+${ev.xp} XP</p>` : ''}</div>`;
+  } else if (ev.type === 'daily') {
+    html = `<div class="reveal-card small"><p class="reveal-kicker">Défi du jour</p><h2>${ev.score} pts</h2><p class="muted small">${ev.record ? 'Nouveau record ! · ' : ''}Série : ${ev.streak} jour${ev.streak > 1 ? 's' : ''}</p><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   } else if (ev.type === 'duel') {
     html = `<div class="reveal-card small"><p class="reveal-kicker">${ev.won ? 'Duel gagné' : 'Duel terminé'}</p><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   }

@@ -378,7 +378,72 @@
     return out;
   }
 
-  const api = { COLORS, BODIES, COUNTRY_ADJ, facts, criterion, meets, rng, shuffle, BINGO_VARIANTS, BINGO_GOALS, bingoGrid, bingoLines, bingoState, bingoWon, bingoApply, WANTED, wantedPick, wantedHints, wantedMatch, MISSIONS, dayKey, weekKey, periodEnd, ensureMissions, missionEvent, missionState, DIFF, COLLECTIONS, collectionState, checkCollections };
+  // ---------- Défi du jour ----------
+  // Même destination, même point de départ, même thème et même durée pour tous les joueurs ce jour-là
+  // (tiré au sort à partir de la date). Une seule tentative officielle par jour, enregistrée sur l'appareil.
+  const DAILY_THEMES = ['color:rouge', 'color:jaune', 'color:bleu', 'color:blanc', 'color:noir', 'color:gris', 'country:it', 'country:de', 'country:jp', 'country:us', 'country:gb', 'country:fr', 'body:cabriolet', 'body:suv', 'body:coupe', 'body:break', 'era:old', 'era:new', 'cat:sport', 'cat:luxe', 'rarity:R', 'value:100000'];
+  const DAILY_MS = [180000, 240000, 300000];
+  const DAILY_POINTS = { C: 10, K: 20, U: 35, R: 60, E: 100, L: 200, M: 400 };
+  function dailyChallenge(day, spots) {
+    const r = rng(`daily|${day}`);
+    const list = (spots || []).filter((s) => s && !s.world && Array.isArray(s.points) && s.points.length);
+    const spot = list.length ? list[Math.floor(r() * list.length)] : null;
+    return {
+      day,
+      seed: `daily|${day}`,
+      spot: spot ? spot.id : '',
+      point: spot ? Math.floor(r() * spot.points.length) : 0,
+      heading: Math.round(r() * 360),
+      theme: DAILY_THEMES[Math.floor(r() * DAILY_THEMES.length)],
+      ms: DAILY_MS[Math.floor(r() * DAILY_MS.length)],
+    };
+  }
+  // Score des photos gardées : points selon la rareté, ×2 si la voiture colle au thème, un modèle ne compte qu'une fois
+  function dailyScore(cars, theme) {
+    const seen = new Set();
+    const rows = (cars || []).map((car) => {
+      const f = facts(car);
+      if (!f) return { label: car && car.label || '', pts: 0, why: 'non reconnue' };
+      const k = f.id || f.name.toLowerCase();
+      if (seen.has(k)) return { label: f.name, pts: 0, why: 'déjà comptée' };
+      seen.add(k);
+      const base = DAILY_POINTS[f.rarity] || DAILY_POINTS.C;
+      const bonus = meets(theme, f);
+      return { label: f.name, rarity: f.rarity, base, bonus, pts: bonus ? base * 2 : base };
+    });
+    return { total: rows.reduce((t, x) => t + x.pts, 0), rows };
+  }
+  function dailyOf(p) {
+    const d = p.daily && typeof p.daily === 'object' ? p.daily : (p.daily = {});
+    if (!d.days || typeof d.days !== 'object') d.days = {};
+    return d;
+  }
+  const dayBefore = (day) => { const [y, m, dd] = String(day).split('-').map(Number); return dayKey(new Date(y, m - 1, dd - 1)); };
+  // Lancement : la première partie du jour est la tentative officielle (même si on l'abandonne)
+  function dailyBegin(p, day, t = Date.now()) {
+    const d = dailyOf(p);
+    if (d.days[day]) return false;
+    d.days[day] = { score: null, started: t };
+    const keys = Object.keys(d.days).sort();
+    for (const k of keys.slice(0, Math.max(0, keys.length - 60))) delete d.days[k];
+    return true;
+  }
+  function dailyFinish(p, day, score, t = Date.now()) {
+    const d = dailyOf(p);
+    const e = d.days[day];
+    if (!e || e.score != null) return null;
+    e.score = Math.max(0, Math.round(+score || 0));
+    e.at = t;
+    const record = e.score > (d.best || 0);
+    d.best = Math.max(d.best || 0, e.score);
+    d.streak = d.last === dayBefore(day) ? (d.streak || 0) + 1 : 1;
+    d.bestStreak = Math.max(d.bestStreak || 0, d.streak);
+    d.last = day;
+    const xp = Math.min(200, 20 + Math.round(e.score / 10));
+    return { score: e.score, record, streak: d.streak, xp, ...(P ? P.addXp(p, xp) : {}) };
+  }
+
+  const api = { COLORS, BODIES, COUNTRY_ADJ, facts, criterion, meets, rng, shuffle, BINGO_VARIANTS, BINGO_GOALS, bingoGrid, bingoLines, bingoState, bingoWon, bingoApply, WANTED, wantedPick, wantedHints, wantedMatch, MISSIONS, dayKey, weekKey, periodEnd, ensureMissions, missionEvent, missionState, DIFF, COLLECTIONS, collectionState, checkCollections, DAILY_THEMES, DAILY_POINTS, dailyChallenge, dailyScore, dailyBegin, dailyFinish, dayBefore };
   root.MODES = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -162,4 +162,32 @@ t('collections thématiques', () => {
   const ids = P.checkTrophies(p).map((e) => e.trophy.id);
   assert.ok(ids.includes('collections-1'));
 });
+t('défi du jour', () => {
+  const spots = [{ id: 'monaco', points: [[1, 2], [3, 4]] }, { id: 'tokyo', points: [[5, 6]] }, { id: 'w|1|2|x|y', world: true, points: [[0, 0]] }];
+  const a = M.dailyChallenge('2026-12-11', spots), b = M.dailyChallenge('2026-12-11', spots);
+  assert.deepStrictEqual(a, b); // le même pour tout le monde
+  assert.ok(['monaco', 'tokyo'].includes(a.spot) && a.ms >= 180000 && M.criterion(a.theme));
+  for (const th of M.DAILY_THEMES) assert.ok(M.criterion(th), th);
+  const days = new Set(Array.from({ length: 20 }, (_, i) => M.dailyChallenge(`2026-12-${String(i + 1).padStart(2, '0')}`, spots).theme));
+  assert.ok(days.size > 5, 'le thème change selon le jour');
+  const car = (brand, model, color) => ({ status: 'ok', brand, model, color, confidence: 0.9 });
+  const sc = M.dailyScore([car('Ferrari', 'LaFerrari', 'rouge'), car('Ferrari', 'LaFerrari', 'rouge'), { status: 'ok', confidence: 0.2 }], 'color:rouge');
+  assert.ok(sc.rows[0].bonus); assert.strictEqual(sc.rows[0].pts, M.DAILY_POINTS[sc.rows[0].rarity] * 2);
+  assert.strictEqual(sc.rows[1].pts, 0); // même modèle
+  assert.strictEqual(sc.rows[2].pts, 0); // non reconnue
+  assert.strictEqual(sc.total, sc.rows[0].pts);
+  const p = P.newProfile();
+  assert.strictEqual(M.dailyBegin(p, '2026-12-10'), true);
+  assert.strictEqual(M.dailyBegin(p, '2026-12-10'), false); // une seule tentative officielle
+  const r = M.dailyFinish(p, '2026-12-10', 300);
+  assert.strictEqual(r.streak, 1); assert.ok(r.record); assert.strictEqual(r.xp, 50);
+  assert.strictEqual(M.dailyFinish(p, '2026-12-10', 999), null);
+  M.dailyBegin(p, '2026-12-11');
+  assert.strictEqual(M.dailyFinish(p, '2026-12-11', 100).streak, 2);
+  M.dailyBegin(p, '2026-12-13');
+  assert.strictEqual(M.dailyFinish(p, '2026-12-13', 0).streak, 1); // jour manqué
+  assert.strictEqual(p.daily.best, 300); assert.strictEqual(p.daily.bestStreak, 2);
+  assert.strictEqual(M.dayBefore('2027-01-01'), '2026-12-31');
+  assert.ok(P.checkTrophies(p).map((e) => e.trophy.id).includes('daily-1'));
+});
 console.log(`${n} groupes de tests OK`);

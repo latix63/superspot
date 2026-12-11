@@ -32,13 +32,14 @@ function initBingoUi() {
   $('#duel-bar').addEventListener('click', (e) => { if (e.target.closest('#bingo-chip')) bingoPanel(!bingoPanelOpen()); });
   $('#bingo-panel').addEventListener('click', (e) => { if (e.target.closest('.bingo-close')) bingoPanel(false); });
   initWantedUi();
+  initDailyUi();
 }
 
 // ---------- Aiguillage commun (appelé par game.js) ----------
-function modeStarted(resumed) { if (state.bingo) bingoStarted(resumed); else if (state.wanted) wantedStarted(resumed); }
-function modeChipHtml() { return state.bingo ? bingoChipHtml() : state.wanted ? wantedChipHtml() : ''; }
-function modeOnCar(shot) { if (state.bingo) bingoOnCar(shot); else if (state.wanted) wantedOnCar(shot); }
-function modeResults() { bingoResults(); wantedResults(); }
+function modeStarted(resumed) { if (state.bingo) bingoStarted(resumed); else if (state.wanted) wantedStarted(resumed); else if (state.daily) dailyStarted(resumed); }
+function modeChipHtml() { return state.bingo ? bingoChipHtml() : state.wanted ? wantedChipHtml() : state.daily ? dailyChipHtml() : ''; }
+function modeOnCar(shot) { if (state.bingo) bingoOnCar(shot); else if (state.wanted) wantedOnCar(shot); else if (state.daily) dailyOnCar(shot); }
+function modeResults() { bingoResults(); wantedResults(); dailyResults(); }
 const pendingShots = () => state.shots.filter((x) => x.car && x.car.status === 'pending').length;
 function needGemini(errSel) {
   readIdentity();
@@ -93,8 +94,8 @@ function bingoPanelOpen() { const p = $('#bingo-panel'); return !!p && !p.hidden
 function bingoPanel(on) {
   const p = $('#bingo-panel');
   if (!p) return;
-  p.hidden = !(on && (state.bingo || state.wanted) && $('#screen-game').classList.contains('active'));
-  if (!p.hidden) { if (state.bingo) renderBingoPanel(); else renderWantedPanel(); }
+  p.hidden = !(on && (state.bingo || state.wanted || state.daily) && $('#screen-game').classList.contains('active'));
+  if (!p.hidden) { if (state.bingo) renderBingoPanel(); else if (state.wanted) renderWantedPanel(); else renderDailyPanel(); }
   const chip = $('#bingo-chip');
   if (chip) chip.classList.toggle('on', !p.hidden);
 }
@@ -148,7 +149,7 @@ function bingoWin() {
 function bingoResults() {
   const box = $('#results-bingo');
   const b = state.bingo;
-  if (!b) { if (!state.wanted) box.hidden = true; return; }
+  if (!b) { if (!state.wanted && !state.daily) box.hidden = true; return; }
   box.hidden = false;
   bingoPanel(false);
   const s = MX.bingoState(b.grid);
@@ -250,7 +251,102 @@ function wantedResults() {
   if (r) { queueReveal({ type: 'wanted', xp: r.xp, found: !!w.found, label: c ? c.label : '', levelUp: r.levelUp }); missionsOn({ type: 'wanted', found: !!w.found }); afterProgress(); }
 }
 
+// =====================================================================
+//  Défi du jour : même destination, même départ, même thème pour tous
+// =====================================================================
+const todayKey = () => MX.dayKey(Date.now());
+function dailyToday() { return MX.dailyChallenge(todayKey(), SPOTS); }
+function dailyThemeLabel(theme) { const c = MX.criterion(theme); return c ? `${c.icon} ${c.label}` : theme; }
+function fmtDay(day) { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); }
+function initDailyUi() {
+  $('#btn-start-daily').addEventListener('click', () => { $('#home-error').textContent = ''; $('#daily-error').textContent = ''; renderDailyModal(); openModal('#modal-daily'); });
+  $('#btn-daily-cancel').addEventListener('click', () => closeModal('#modal-daily'));
+  $('#btn-daily-go').addEventListener('click', startDaily);
+  renderDailyButton();
+}
+function renderDailyButton() {
+  const b = $('#btn-start-daily');
+  if (!b) return;
+  const e = profile.daily && profile.daily.days && profile.daily.days[todayKey()];
+  b.classList.toggle('done', !!e);
+  b.innerHTML = e && e.score != null ? `📅 Défi du jour <span class="daily-badge">${e.score} pts</span>` : e ? '📅 Défi du jour <span class="daily-badge">joué</span>' : '📅 Défi du jour <span class="daily-badge new">nouveau</span>';
+}
+function renderDailyModal() {
+  const ch = dailyToday();
+  const spot = spotById(ch.spot);
+  const d = profile.daily || {};
+  const e = d.days && d.days[ch.day];
+  const P1 = MX.DAILY_POINTS;
+  $('#daily-body').innerHTML = `<p class="daily-date">${esc(fmtDay(ch.day))}</p>
+    <div class="daily-card">
+      <div class="daily-row"><span>Destination</span><b>${flagHtml((spot.country || '').toLowerCase())} ${esc(spot.name)}</b></div>
+      <div class="daily-row"><span>Durée</span><b>⏱ ${fmtClock(ch.ms)}</b></div>
+      <div class="daily-row"><span>Thème du jour</span><b>${esc(dailyThemeLabel(ch.theme))} · points ×2</b></div>
+    </div>
+    <p class="muted small">Tout le monde part du même endroit, dans la même direction. Seules tes 3 photos gardées comptent : points selon la rareté du modèle reconnu (${Object.entries(P1).map(([k, v]) => `${esc(P.CONFIG.rarity[k].name)} ${v}`).join(', ')}), doublés si la voiture colle au thème. Un même modèle ne compte qu'une fois.</p>
+    <p class="daily-status">${e && e.score != null ? `✅ Défi du jour terminé : <b>${e.score} pts</b>. Tu peux rejouer pour t'entraîner, sans changer ton score.` : e ? '⚠️ Tentative officielle déjà commencée aujourd\'hui. Tu peux rejouer pour t\'entraîner.' : '🎯 Ta première partie d\'aujourd\'hui est la tentative officielle. Si tu l\'abandonnes, elle compte quand même.'}</p>
+    <p class="muted small">Record : <b>${d.best || 0} pts</b> · série en cours : <b>${d.last === ch.day || d.last === MX.dayBefore(ch.day) ? d.streak || 0 : 0} jour(s)</b> · meilleure série : <b>${d.bestStreak || 0}</b></p>`;
+  $('#btn-daily-go').textContent = e ? 'Rejouer (entraînement)' : 'Relever le défi';
+}
+async function startDaily() {
+  if (!needGemini('#daily-error')) return;
+  const ch = dailyToday();
+  const base = spotById(ch.spot);
+  const spot = { ...base, points: [base.points[ch.point]], fixedHeading: ch.heading };
+  const official = MX.dailyBegin(profile, ch.day);
+  if (official) saveProfile();
+  closeModal('#modal-daily');
+  const ok = await startGame(ch.ms, { spot, daily: { ...ch, official } });
+  renderDailyButton();
+  return ok;
+}
+function dailyStarted(resumed) {
+  applyMoveMode();
+  renderTimedBar();
+  if (!resumed) toast(`📅 Défi du jour${state.daily.official ? '' : ' (entraînement)'} : ${fmtClock(state.daily.ms)}. Thème : ${MX.criterion(state.daily.theme).label.toLowerCase()} (points ×2) !`, 4000);
+}
+function dailyChipHtml() {
+  const pending = pendingShots();
+  return `<button class="bingo-chip${bingoPanelOpen() ? ' on' : ''}" id="bingo-chip" type="button" title="Voir le défi du jour">📅 <b>${esc(MX.criterion(state.daily.theme).label)}</b> ×2${state.daily.official ? '' : ' · entraînement'}${pending ? ` · <span class="bingo-pending">⏳ ${pending}</span>` : ''}</button>`;
+}
+function dailyLive() {
+  return MX.dailyScore(state.shots.filter((x) => x.car && x.car.status === 'ok').map((x) => x.car), state.daily.theme);
+}
+function renderDailyPanel() {
+  const dl = state.daily;
+  const rows = dailyLive().rows.filter((r) => r.pts).sort((a, b) => b.pts - a.pts);
+  $('#bingo-panel').innerHTML = `<div class="bingo-head"><b>📅 Défi du jour${dl.official ? '' : ' · entraînement'}</b><span class="muted small"></span><button class="bingo-close" type="button" aria-label="Ranger">✕</button></div>
+    <div class="wanted-card"><p class="wanted-kicker">Thème · points ×2</p><h3>${esc(dailyThemeLabel(dl.theme))}</h3></div>
+    ${rows.length ? `<ul class="daily-list">${rows.slice(0, 6).map((r) => `<li><span>${r.bonus ? '⭐ ' : ''}${esc(r.label)}</span><b>${r.pts}</b></li>`).join('')}</ul>` : ''}
+    <p class="bingo-foot muted small">Ce sont tes 3 photos gardées qui comptent à la fin. Garde les voitures les plus rares, et celles qui collent au thème.</p>`;
+}
+function dailyOnCar() {
+  renderTimedBar();
+  if (bingoPanelOpen()) renderDailyPanel();
+}
+// Résultats : on attend (20 s max) la reconnaissance des photos gardées encore en cours
+async function dailyResults() {
+  const dl = state.daily;
+  if (!dl) return;
+  const box = $('#results-bingo');
+  box.hidden = false;
+  const shots = (state.mine || []).slice();
+  const waitUntil = Date.now() + 20000;
+  box.innerHTML = '<div class="bingo-result"><h2>📅 Défi du jour</h2><p class="muted">Calcul du score…</p></div>';
+  while (shots.some((x) => x.car && x.car.status === 'pending') && Date.now() < waitUntil && state.daily === dl) await new Promise((r) => setTimeout(r, 500));
+  if (state.daily !== dl) return;
+  const sc = MX.dailyScore(shots.map((x) => x.car), dl.theme);
+  const r = !state.demo && dl.official ? MX.dailyFinish(profile, dl.day, sc.total) : null;
+  const d = profile.daily || {};
+  box.innerHTML = `<div class="bingo-result won"><h2>📅 Défi du jour : ${sc.total} pts</h2>
+    <p class="muted">${esc(fmtDay(dl.day))} · thème ${esc(MX.criterion(dl.theme).label.toLowerCase())} ×2 · ${dl.official ? (r ? `tentative officielle${r.record ? ' · nouveau record !' : ''} · série : ${r.streak} jour${r.streak > 1 ? 's' : ''}` : 'tentative officielle') : 'entraînement (score non enregistré)'}</p>
+    <ul class="daily-list">${sc.rows.map((x) => `<li><span>${x.bonus ? '⭐ ' : ''}${esc(x.label || 'Photo')}${x.why ? ` <i class="muted">(${esc(x.why)})</i>` : x.rarity ? ` <i class="muted">${esc(P.CONFIG.rarity[x.rarity].name)}</i>` : ''}</span><b>${x.pts}</b></li>`).join('')}</ul>
+    <p class="muted small">Record : ${d.best || 0} pts · meilleure série : ${d.bestStreak || 0} jour(s). Nouveau défi demain à minuit.</p></div>`;
+  renderDailyButton();
+  if (r) { queueReveal({ type: 'daily', xp: r.xp, score: r.score, record: r.record, streak: r.streak, levelUp: r.levelUp }); afterProgress(); }
+}
+
 initBingoUi();
 renderMissionStrip();
 // partie de Bingo reprise après F5 avant le chargement de ce fichier
-if ((state.bingo || state.wanted) && document.body.dataset.screen === 'screen-game') modeStarted(true);
+if ((state.bingo || state.wanted || state.daily) && document.body.dataset.screen === 'screen-game') modeStarted(true);

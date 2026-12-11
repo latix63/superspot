@@ -76,12 +76,13 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 | Wanted solo (Facile, Normal, Expert) | Implémentée, testée (Gemini simulé) | Cibles choisies pour être réalisables, avec destinations conseillées (`WANTED` dans `modes.js`). Facile : marque ou type, destination imposée, tous les indices, 5 min. Normal : modèle (toutes versions), un indice, destination au choix, 5 min. Expert : modèle rare, aucun indice, 3 min. Première photo reconnue qui correspond = cible trouvée (chrono arrêté, photo présélectionnée). XP 30/75/200 ; 3 trophées. Multijoueur : **À faire**. |
 | Missions quotidiennes (3) et hebdomadaires (3) | Implémentée, testée | Tirées au sort à partir de la date : les mêmes pour tous les joueurs. Renouvelées à minuit (heure locale) et le lundi. 16 modèles de missions du jour, 9 de la semaine (marques, pays, couleurs, découvertes, valeur, jury, destinations, contre la montre, Bingo, Wanted, duels). Seules les photos gardées et reconnues comptent ; chaque photo, partie ou duel ne compte qu'une fois. XP versée à l'accomplissement. Bandeau sur l'accueil et onglet « Missions » du CarDex. 2 trophées. |
 | Collections thématiques (22) | Implémentée, testée | `COLLECTIONS` dans `modes.js` : Tour de France, Muscle cars, Icônes italiennes, JDM, James Bond, BMW M, Porsche 911, Lamborghini V12, Ferrari, Sainte Trinité, électriques, supercars par décennie, millionnaires… Une découverte compte pour toutes les collections où elle a sa place. XP 100 à 1 500 à l'achèvement, animation, onglet « Collections » du CarDex (clic = fiche du modèle). 2 trophées. |
+| Défi du jour (local) | Implémentée, testée (Gemini simulé) | Tiré de la date (`dailyChallenge` dans `modes.js`) : même destination, même point et même orientation de départ, même thème et même durée (3 à 5 min) pour tous. Score = 3 photos gardées : points selon la rareté (10 à 400), ×2 si la voiture colle au thème, un modèle compté une fois. Une tentative officielle par jour (lancée = comptée), rejouable en entraînement. Record, série de jours, XP (20 + score/10, max 200), 2 trophées. Classement entre joueurs : **Backend**. |
 
 ### Phases suivantes
 | Phase | Fonctions | Statut |
 |---|---|---|
 | 2 · Gameplay | ~~Jury IA (note /100)~~, ~~règle de duel Jury IA~~, ~~Car Bingo solo~~, ~~Wanted solo~~ (voir ci-dessus), Car Bingo et Wanted multijoueur, Rarity Battle, Marathon, Expert automobile, combos, viseur (grille, niveau) | À faire |
-| 3 · Fidélisation | ~~Missions quotidiennes et hebdo~~ (voir ci-dessus), défi du jour (local), ~~collections thématiques~~, contrats, garage permanent, carte personnelle, Photo Mystère, Hot or Cold, exploration réaliste | À faire |
+| 3 · Fidélisation | ~~Missions quotidiennes et hebdo~~ (voir ci-dessus), ~~défi du jour (local)~~, ~~collections thématiques~~, contrats, garage permanent, carte personnelle, Photo Mystère, Hot or Cold, exploration réaliste | À faire |
 | 4 · Communauté | Comptes, cloud, amis, classements, duels asynchrones, rang, radar communautaire | Backend (Supabase ou Firebase à comparer) |
 | 5 · Compétition | Battle Royale, tournois, spectateur, événements, saisons | Backend (PeerJS insuffisant pour 4 à 8 joueurs fiables) |
 | 6 · Exploration | Mode historique | Bloquée : l'API officielle n'expose pas les anciennes images ; pas de contournement. |
@@ -105,3 +106,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 2026-12-11 · Mode Wanted solo (3 difficultés). Cache `?v=56`.
 - 2026-12-11 · Missions quotidiennes et hebdomadaires. Cache `?v=57`.
 - 2026-12-11 · Collections thématiques du CarDex (22). Cache `?v=58`.
+- 2026-12-11 · Défi du jour (local, une tentative officielle par jour). Cache `?v=59`.
