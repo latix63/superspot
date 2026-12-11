@@ -1584,7 +1584,7 @@ select optgroup { color: var(--muted); font-style: normal; }
   .col-hero .hero-badge { white-space: nowrap; font-size: clamp(.6rem, .62vw, .78rem); letter-spacing: .16em; }
   .col-hero .home-hero .logo.logo-img { width: min(440px, 96%); }
   .col-hero .hero-fan { width: 100%; max-width: 620px; margin: clamp(-26px, -2vh, -10px) 0 clamp(12px, 3vh, 30px); }
-  .col-hero .home-hero .tagline { font-size: clamp(.92rem, 1.6vh, 1.05rem); max-width: 34ch; margin: 0; }
+  .col-hero .home-hero .tagline { font-size: clamp(.92rem, 1.6vh, 1.05rem); max-width: 42ch; margin: 0; text-wrap: balance; }
 
   /* titres de section */
   .col-title {
