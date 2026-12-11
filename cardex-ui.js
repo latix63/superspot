@@ -132,7 +132,7 @@ function registerKept(shot) {
   if (c.status !== 'ok' || c.src !== 'gemini' || c.quick) return;
   const ev = P.registerShot(profile, { id: shot.id, car: c, pano: shot.pano, ll: shot.ll, city: shot.city, place: shot.place, t: Date.now() });
   if (ev.type === 'new' || ev.type === 'repeat' || ev.type === 'other') { if (ev.car) carImage(ev.car); queueReveal(ev); }
-  if (ev.type === 'new' || ev.type === 'repeat' || ev.type === 'other' || ev.type === 'other-repeat') missionsOn({ type: 'shot', car: c, isNew: ev.type === 'new' });
+  if (ev.type === 'new' || ev.type === 'repeat' || ev.type === 'other' || ev.type === 'other-repeat') missionsOn({ type: 'shot', car: c, isNew: ev.type === 'new', city: cityKeyOf(shot) });
   else if (ev.type === 'dup') toast(`${ev.car.name} : déjà photographiée ici, pas de nouvelle découverte.`, 3000);
   if (ev.type !== 'skip') afterProgress();
 }
@@ -143,7 +143,7 @@ function progressOnJury(shot, jury) {
   const r = P.recordScore(profile, shot.id, jury, c && c.car && profile.discoveries[c.car.id] ? c.car.id : null);
   if (!r) return null;
   if (r.xp) queueReveal({ type: 'photo', xp: r.xp, score: jury.total, levelUp: r.levelUp });
-  missionsOn({ type: 'jury', score: jury.total });
+  missionsOn({ type: 'jury', score: jury.total, car: shot.car && shot.car.status === 'ok' && shot.car.src === 'gemini' ? shot.car : null, city: cityKeyOf(shot) });
   afterProgress();
   return r;
 }
@@ -170,6 +170,13 @@ function missionsOn(ev) {
     profile.stats.missions++;
     queueReveal({ type: 'mission', title: m.title, scope: m.scope, xp: m.xp, levelUp: r.levelUp });
   }
+  // contrats acceptés : une photo gardée (ou notée par le jury) peut livrer la commande
+  for (const o of window.MODES.contractEvent(profile, ev)) {
+    const r = P.addXp(profile, o.xp);
+    profile.stats.contracts = (profile.stats.contracts || 0) + 1;
+    queueReveal({ type: 'contract', client: o.client, icon: o.icon, label: o.label, xp: o.xp, levelUp: r.levelUp });
+  }
+  if (typeof renderContractStrip === 'function') renderContractStrip();
 }
 
 // ---------------------------------------------------------------------
@@ -229,6 +236,8 @@ function nextReveal() {
     html = `<div class="reveal-card small"><p class="reveal-kicker">Mission ${ev.scope === 'week' ? 'de la semaine' : 'du jour'} accomplie</p><h2>${esc(ev.title)}</h2><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   } else if (ev.type === 'wanted') {
     html = `<div class="reveal-card small"><p class="reveal-kicker">Wanted</p><h2>${ev.found ? 'Cible trouvée' : 'Cible manquée'}</h2><p class="muted small">${esc(ev.label)}</p>${ev.xp ? `<p class="reveal-xp">+${ev.xp} XP</p>` : ''}</div>`;
+  } else if (ev.type === 'contract') {
+    html = `<div class="reveal-card small"><p class="reveal-kicker">Contrat livré</p><h2>${esc(ev.icon)} ${esc(ev.client)}</h2><p class="muted small">${esc(ev.label || '')}</p><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   } else if (ev.type === 'daily') {
     html = `<div class="reveal-card small"><p class="reveal-kicker">Défi du jour</p><h2>${ev.score} pts</h2><p class="muted small">${ev.record ? 'Nouveau record ! · ' : ''}Série : ${ev.streak} jour${ev.streak > 1 ? 's' : ''}</p><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   } else if (ev.type === 'duel') {

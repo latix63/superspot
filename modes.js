@@ -443,7 +443,105 @@
     return { score: e.score, record, streak: d.streak, xp, ...(P ? P.addXp(p, xp) : {}) };
   }
 
-  const api = { COLORS, BODIES, COUNTRY_ADJ, facts, criterion, meets, rng, shuffle, BINGO_VARIANTS, BINGO_GOALS, bingoGrid, bingoLines, bingoState, bingoWon, bingoApply, WANTED, wantedPick, wantedHints, wantedMatch, MISSIONS, dayKey, weekKey, periodEnd, ensureMissions, missionEvent, missionState, DIFF, COLLECTIONS, collectionState, checkCollections, DAILY_THEMES, DAILY_POINTS, dailyChallenge, dailyScore, dailyBegin, dailyFinish, dayBefore };
+  // ---------- Contrats ----------
+  // Des commandes de clients (fictifs) : une photo précise à livrer, parfois dans une ville donnée ou avec une note
+  // minimale du jury IA. 3 offres tous les 3 jours, les mêmes pour tous ; on en accepte 2 au plus à la fois.
+  const CONTRACT_DAYS = 3;
+  const CONTRACT_MAX = 2;
+  const CLIENTS = [
+    ['🏖️', 'Agence de location de luxe'], ['📰', 'Magazine automobile'], ['🧐', 'Collectionneur privé'], ['🏢', 'Concession premium'],
+    ['🗾', 'Blog JDM'], ['🎬', 'Société de production'], ['📸', 'Banque d\'images'], ['🏁', 'Club de passionnés'], ['🛞', 'Marque de pneus'],
+  ];
+  const CONTRACT_COMBOS = [
+    ['color:rouge', 'country:it'], ['color:jaune', 'cat:super'], ['color:noir', 'cat:suv'], ['color:blanc', 'country:de'], ['color:bleu', 'country:fr'],
+    ['color:vert', 'country:gb'], ['body:cabriolet', 'country:de'], ['body:cabriolet', 'country:it'], ['body:coupe', 'country:jp'], ['body:pickup', 'country:us'],
+    ['era:old', 'country:de'], ['era:old', 'country:it'], ['color:orange', 'cat:sport'], ['color:gris', 'country:gb'], ['cat:muscle', 'color:noir'],
+  ];
+  const CONTRACT_REPORTS = [
+    ['rarity:R', 'monaco'], ['rarity:R', 'dubai'], ['rarity:R', 'london'], ['rarity:E', 'monaco'], ['rarity:E', 'dubai'], ['rarity:R', 'tokyo'],
+    ['value:200000', 'geneve'], ['value:200000', 'cannes'], ['value:150000', 'miami'], ['value:150000', 'losangeles'], ['rarity:R', 'munich'],
+  ];
+  const CONTRACT_COVERS = ['brand:ferrari', 'brand:porsche', 'brand:lamborghini', 'brand:mercedes', 'brand:bmw', 'brand:audi', 'cat:jdm', 'cat:super', 'cat:gt', 'cat:luxe', 'cat:classic', 'body:cabriolet'];
+  const DAY = 86400000;
+  const localDays = (t) => { const d = new Date(t); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY); };
+  function contractPeriod(t = Date.now()) {
+    const n = Math.floor(localDays(t) / CONTRACT_DAYS);
+    const e = new Date((n + 1) * CONTRACT_DAYS * DAY); // minuit local du premier jour de la période suivante
+    return { key: `c${n}`, end: new Date(e.getUTCFullYear(), e.getUTCMonth(), e.getUTCDate()).getTime() };
+  }
+  function contractOffers(key) {
+    const r = rng(`contracts|${key}`);
+    const at = (list) => list[Math.floor(r() * list.length)];
+    const clients = shuffle(CLIENTS, r);
+    const out = [];
+    // 1. commande précise : un modèle dans une ville
+    const diff = r() < 0.65 ? 'normal' : 'expert';
+    const [target, spots] = at(WANTED[diff].targets.filter(([id]) => criterion(id)));
+    out.push({ kind: 'model', req: [target], spot: at(spots), xp: diff === 'expert' ? 400 : 250 });
+    // 2. shooting thématique (deux critères, où tu veux) ou reportage (rareté dans une ville)
+    if (r() < 0.5) out.push({ kind: 'combo', req: at(CONTRACT_COMBOS), xp: 150 });
+    else { const [c, sp] = at(CONTRACT_REPORTS); out.push({ kind: 'report', req: [c], spot: sp, xp: 200 }); }
+    // 3. couverture : une marque ou un type, avec une belle note du jury IA
+    out.push({ kind: 'cover', req: [at(CONTRACT_COVERS)], jury: at([70, 75, 80]), xp: 250 });
+    return out.map((o, i) => ({ ...o, id: `${key}-${i}`, client: clients[i][1], icon: clients[i][0], req: o.req.filter((x) => criterion(x)) }));
+  }
+  function contractsOf(p, t) {
+    const per = contractPeriod(t);
+    const c = p.contracts && typeof p.contracts === 'object' ? p.contracts : (p.contracts = {});
+    if (c.key !== per.key) { c.key = per.key; c.active = []; c.done = {}; }
+    if (!Array.isArray(c.active)) c.active = [];
+    if (!c.done || typeof c.done !== 'object') c.done = {};
+    return { c, per };
+  }
+  function contractState(p, t = Date.now()) {
+    const { c, per } = contractsOf(p, t);
+    const offers = contractOffers(per.key).map((o) => ({ ...o, status: c.done[o.id] ? 'done' : c.active.includes(o.id) ? 'active' : 'open' }));
+    return { key: per.key, end: per.end, offers, active: c.active.length, max: CONTRACT_MAX };
+  }
+  function contractAccept(p, id, t = Date.now()) {
+    const { c, per } = contractsOf(p, t);
+    if (!contractOffers(per.key).some((o) => o.id === id) || c.done[id] || c.active.includes(id) || c.active.length >= CONTRACT_MAX) return false;
+    c.active.push(id);
+    return true;
+  }
+  function contractDrop(p, id, t = Date.now()) {
+    const { c } = contractsOf(p, t);
+    const n = c.active.length;
+    c.active = c.active.filter((x) => x !== id);
+    return c.active.length < n;
+  }
+  // Une photo gardée et reconnue (ev.type 'shot') ou notée par le jury (ev.type 'jury', avec ev.score) peut livrer un contrat accepté
+  function contractEvent(p, ev, t = Date.now()) {
+    if (!ev || (ev.type !== 'shot' && ev.type !== 'jury')) return [];
+    const { c, per } = contractsOf(p, t);
+    const f = ev.f || facts(ev.car);
+    if (!f) return [];
+    const done = [];
+    for (const o of contractOffers(per.key)) {
+      if (!c.active.includes(o.id) || c.done[o.id]) continue;
+      if (o.spot && ev.city !== o.spot) continue;
+      if (!o.req.every((x) => meets(x, f))) continue;
+      if (o.jury ? !(ev.type === 'jury' && +ev.score >= o.jury) : ev.type !== 'shot') continue;
+      c.done[o.id] = t;
+      c.active = c.active.filter((x) => x !== o.id);
+      done.push({ ...o, label: f.name });
+    }
+    return done;
+  }
+
+  // ---------- Bingo et Wanted en duel ----------
+  // Même grille / même cible pour les deux joueurs (graine = code du salon + manche)
+  const DUEL_BROAD = ['country:de', 'country:jp', 'country:it', 'body:suv', 'body:cabriolet', 'color:rouge', 'color:bleu', 'cat:sport', 'value:100000', 'rarity:U'];
+  function duelWantedPick(spotId, seed) {
+    const near = [...WANTED.easy.targets, ...WANTED.normal.targets].filter(([id, spots]) => spots.includes(spotId) && criterion(id)).map(([id]) => id);
+    const list = near.length >= 2 ? near : [...near, ...DUEL_BROAD];
+    const r = rng(`duel-wanted|${seed}`);
+    return list[Math.floor(r() * list.length)];
+  }
+  const duelBingoScore = (grid) => { const st = bingoState(grid); return st.filled * 10 + st.lines * 30; };
+  const duelWantedScore = (foundLeftMs) => (foundLeftMs == null ? 0 : 100 + Math.max(0, Math.floor(foundLeftMs / 1000)));
+
+  const api = { COLORS, BODIES, COUNTRY_ADJ, facts, criterion, meets, rng, shuffle, BINGO_VARIANTS, BINGO_GOALS, bingoGrid, bingoLines, bingoState, bingoWon, bingoApply, WANTED, wantedPick, wantedHints, wantedMatch, MISSIONS, dayKey, weekKey, periodEnd, ensureMissions, missionEvent, missionState, DIFF, COLLECTIONS, collectionState, checkCollections, DAILY_THEMES, DAILY_POINTS, dailyChallenge, dailyScore, dailyBegin, dailyFinish, dayBefore, CONTRACT_MAX, contractPeriod, contractOffers, contractState, contractAccept, contractDrop, contractEvent, duelWantedPick, duelBingoScore, duelWantedScore };
   root.MODES = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

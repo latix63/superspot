@@ -190,4 +190,48 @@ t('défi du jour', () => {
   assert.strictEqual(M.dayBefore('2027-01-01'), '2026-12-31');
   assert.ok(P.checkTrophies(p).map((e) => e.trophy.id).includes('daily-1'));
 });
+t('contrats', () => {
+  const t0 = new Date(2026, 11, 11, 15).getTime();
+  const per = M.contractPeriod(t0);
+  assert.ok(per.end > t0 && per.end - t0 <= 3 * 86400000);
+  assert.strictEqual(new Date(per.end).getHours(), 0);
+  assert.strictEqual(M.contractPeriod(per.end - 1).key, per.key);
+  assert.notStrictEqual(M.contractPeriod(per.end).key, per.key);
+  for (let k = 0; k < 60; k++) {
+    const offers = M.contractOffers(`c${k}`);
+    assert.strictEqual(offers.length, 3);
+    for (const o of offers) { assert.ok(o.req.length >= 1, o.id); assert.ok(o.xp > 0 && o.client); }
+  }
+  assert.deepStrictEqual(M.contractOffers('c7'), M.contractOffers('c7'));
+  const p = P.newProfile();
+  const st = M.contractState(p, t0);
+  const [model, second, cover] = st.offers;
+  assert.ok(st.offers.every((o) => o.status === 'open'));
+  assert.ok(M.contractAccept(p, model.id, t0));
+  assert.ok(M.contractAccept(p, cover.id, t0));
+  assert.ok(!M.contractAccept(p, second.id, t0)); // 2 au plus
+  // une photo qui ne remplit pas les conditions ne livre rien
+  assert.deepStrictEqual(M.contractEvent(p, { type: 'shot', city: 'nowhere', f: { id: 'x', name: 'X', brand: 'x' } }, t0), []);
+  // fausse photo qui remplit la commande « modèle » dans la bonne ville
+  const crit = M.criterion(model.req[0]);
+  const car = crit.car;
+  const f = { id: car.id, name: car.name, brand: car.brand, country: car.country, cat: car.cat, rarity: car.rarity, value: 0, color: '', body: '', year: 2020 };
+  assert.deepStrictEqual(M.contractEvent(p, { type: 'shot', city: 'ailleurs', f }, t0), []); // mauvaise ville
+  const d = M.contractEvent(p, { type: 'shot', city: model.spot, f }, t0);
+  assert.deepStrictEqual(d.map((x) => x.id), [model.id]);
+  assert.strictEqual(M.contractState(p, t0).offers[0].status, 'done');
+  assert.ok(M.contractAccept(p, second.id, t0)); // une place s'est libérée
+  assert.ok(M.contractDrop(p, second.id, t0));
+  // période suivante : nouvelles offres, rien d'actif
+  assert.strictEqual(M.contractState(p, per.end + 1000).active, 0);
+});
+t('Bingo et Wanted en duel', () => {
+  assert.strictEqual(M.duelWantedPick('monaco', 'AB|1'), M.duelWantedPick('monaco', 'AB|1')); // même cible pour les deux joueurs
+  for (const sp of ['monaco', 'tokyo', 'xyz']) assert.ok(M.criterion(M.duelWantedPick(sp, 's')), sp);
+  assert.strictEqual(M.duelWantedScore(null), 0);
+  assert.strictEqual(M.duelWantedScore(61500), 161);
+  const g = M.bingoGrid('classic', 3, 'AB|1');
+  assert.deepStrictEqual(g, M.bingoGrid('classic', 3, 'AB|1'));
+  assert.strictEqual(M.duelBingoScore(g), 0);
+});
 console.log(`${n} groupes de tests OK`);
