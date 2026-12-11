@@ -1043,8 +1043,21 @@ function shutterSound() {
 }
 
 // Mode visée : le viseur n'apparaît que quand on lève l'appareil.
+// Ouvre la connexion vers Gemini pendant qu'on vise : la requête d'identification part sans attendre la poignée de main TLS
+let warmT = 0;
+function warmGemini() {
+  if (state.demo || geminiState === 'off' || Date.now() - warmT < 8000) return;
+  warmT = Date.now();
+  for (const href of ['https://generativelanguage.googleapis.com', 'https://maps.googleapis.com']) {
+    const l = document.createElement('link');
+    l.rel = 'preconnect'; l.href = href; l.crossOrigin = 'anonymous';
+    document.head.appendChild(l);
+    setTimeout(() => l.remove(), 9000);
+  }
+}
 function setAiming(on) {
   state.aiming = !!on;
+  if (state.aiming) warmGemini();
   $('#viewfinder').classList.toggle('aiming', state.aiming);
   $('#btn-shutter').classList.toggle('aiming', state.aiming);
   $('#shutter-hint').textContent = state.aiming ? 'Espace : déclencher · Échap : ranger' : 'Espace : viser';
@@ -1258,15 +1271,26 @@ S'il n'y a aucune voiture nette, réponds {"found": false}.`;
 let geminiState = 'unknown'; // 'ok' | 'off' (API non activée) | 'unknown'
 let geminiWarned = false;
 
-async function shotJpeg(shot, maxW = 1024) {
-  const { img, cors, failed } = await getShotImage(shot);
+// Prompt court pour le modèle léger : pas de raisonnement écrit, juste l'identification (réponse quasi instantanée)
+const GEMINI_FAST_PROMPT = `Identifie la voiture principale de cette photo Street View (celle au centre, sinon la plus grande). Logos et plaques souvent floutés : fie-toi à la forme des feux, de la calandre, de la carrosserie. Donne la marque commerciale (Land Rover, pas Tata).
+Réponds uniquement en JSON : {"found": true|false, "brand": "marque", "model": "modèle précis", "generation": "code de génération ou vide", "years": "années de production de cette génération ou vide", "confidence": 0 à 1, "couleur": "rouge|noir|blanc|gris|bleu|jaune|orange|vert|marron|violet|rose", "carrosserie": "citadine|berline|break|coupe|cabriolet|suv|pickup|monospace|utilitaire"}.
+S'il n'y a aucune voiture nette : {"found": false}.`;
+
+// plain : image simple de 640 px (une seule requête, prête tout de suite) au lieu de la photo HD recollée
+async function shotJpeg(shot, maxW = 1024, plain = false) {
+  if (plain && !(shot.pano && shot.seed == null)) plain = false;
+  if (plain) {
+    state.plainCache = state.plainCache || new Map();
+    if (!state.plainCache.has(shot.id)) state.plainCache.set(shot.id, loadPlainShot(shot));
+  }
+  const { img, cors, failed } = await (plain ? state.plainCache.get(shot.id) : getShotImage(shot));
   if (!cors || failed) throw new Error('image');
   const c = document.createElement('canvas');
   const w = Math.min(maxW, img.naturalWidth || img.width);
   c.width = w;
   c.height = Math.round(w * (img.naturalHeight || img.height) / (img.naturalWidth || img.width));
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-  return c.toDataURL('image/jpeg', 0.92).split(',')[1];
+  return c.toDataURL('image/jpeg', 0.88).split(',')[1];
 }
 
 async function googleJson(url, body, timeoutMs = 18000) {
@@ -1331,17 +1355,21 @@ function geminiLabel(j) {
   };
 }
 
-async function identifyWithGemini(content, models = GEMINI_MODELS, timeoutMs = 35000) {
+const thinkRefused = new Set(); // « modèle|niveau » refusé une fois : on ne le redemande plus
+async function identifyWithGemini(content, models = GEMINI_MODELS, timeoutMs = 35000, fast = false) {
   let lastErr;
+  // réflexion réduite au minimum pour le modèle léger, « low » pour le complet ; si un réglage est refusé, on essaie le suivant
+  const levels = fast ? ['minimal', 'low', null] : ['low', null];
   for (const m of models) {
-    // réflexion « low » : bien plus rapide, et le raisonnement est déjà demandé dans le JSON (indices, candidats)
-    for (const thinking of [true, false]) {
+    for (const level of levels) {
+      if (level && thinkRefused.has(`${m}|${level}`)) continue;
       const t0 = performance.now();
       try {
         const generationConfig = { responseMimeType: 'application/json' }; // température par défaut : recommandée pour Gemini 3
-        if (thinking) generationConfig.thinkingConfig = { thinkingLevel: 'low' };
+        if (level) generationConfig.thinkingConfig = { thinkingLevel: level };
+        if (fast) generationConfig.maxOutputTokens = 400;
         const data = await googleJson(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(state.geminiKey || state.key)}`, {
-          contents: [{ parts: [{ text: GEMINI_PROMPT }, { inline_data: { mime_type: 'image/jpeg', data: content } }] }],
+          contents: [{ parts: [{ text: fast ? GEMINI_FAST_PROMPT : GEMINI_PROMPT }, { inline_data: { mime_type: 'image/jpeg', data: content } }] }],
           generationConfig,
         }, timeoutMs);
         const txt = (((data.candidates || [])[0] || {}).content || {}).parts?.filter((p) => !p.thought).map((p) => p.text || '').join('') || '';
@@ -1349,15 +1377,15 @@ async function identifyWithGemini(content, models = GEMINI_MODELS, timeoutMs = 3
         if (!json) throw new Error(`réponse vide de ${m}`);
         geminiState = 'ok';
         const res = geminiLabel(JSON.parse(json[0]));
-        console.info(`Gemini ${m} (réflexion ${thinking ? 'low' : 'par défaut'}) : ${Math.round(performance.now() - t0)} ms`, res);
+        console.info(`Gemini ${m} (réflexion ${level || 'par défaut'}) : ${Math.round(performance.now() - t0)} ms`, res);
         return res;
       } catch (e) {
-        console.warn(`Gemini ${m} (réflexion ${thinking ? 'low' : 'par défaut'}) a échoué après ${Math.round(performance.now() - t0)} ms`, e);
+        console.warn(`Gemini ${m} (réflexion ${level || 'par défaut'}) a échoué après ${Math.round(performance.now() - t0)} ms`, e);
         // une erreur de délai (DOMException) a un message en lecture seule : on en crée une nouvelle
         lastErr = e.name === 'TimeoutError' ? Object.assign(new Error(`pas de réponse en ${Math.round(timeoutMs / 1000)} s`), { timeout: true }) : e;
         if (e.setup || e.name === 'TimeoutError') throw lastErr;
-        // réglage de réflexion refusé par ce modèle : on réessaie sans
-        if (thinking && e.status === 400 && /think/i.test(e.message)) continue;
+        // réglage de réflexion refusé par ce modèle : on essaie le suivant
+        if (level && e.status === 400 && /think/i.test(e.message)) { thinkRefused.add(`${m}|${level}`); continue; }
         break;
       }
     }
@@ -1391,13 +1419,18 @@ async function identifyCar(shot) {
     }
   }, 60000);
   try {
-    const content = await shotJpeg(shot, 1280);
+    // le modèle léger part tout de suite avec l'image simple (640 px), le complet avec la photo HD dès qu'elle est prête
+    const hdContent = shotJpeg(shot, 1024);
+    const quickContent = shotJpeg(shot, 640, true).catch(() => hdContent);
+    hdContent.catch(() => {});
+    const visionContent = () => hdContent.catch(() => quickContent);
     let found = null, src = 'vision';
     if (geminiState !== 'off') {
       try {
         // deux Gemini en parallèle : le léger répond vite (affiché tout de suite), le complet le remplace s'il arrive
-        const fast = identifyWithGemini(content, GEMINI_FAST_MODELS, 20000);
-        const precise = identifyWithGemini(content, GEMINI_MODELS, 45000);
+        const fast = quickContent.then((c) => identifyWithGemini(c, GEMINI_FAST_MODELS, 20000, true));
+        const precise = hdContent.then((c) => identifyWithGemini(c, GEMINI_MODELS, 45000));
+        fast.catch(() => {}); precise.catch(() => {});
         fast.then((r) => {
           if (!r || !shot.car || shot.car.status !== 'pending') return;
           shot.car = { status: 'ok', ...r, src: 'gemini', quick: true };
@@ -1408,7 +1441,7 @@ async function identifyCar(shot) {
         else if (f.status === 'fulfilled' && f.value) found = f.value;
         else if (pr.status === 'rejected' && f.status === 'rejected') throw (pr.reason.setup ? pr.reason : f.reason.setup ? f.reason : pr.reason);
         if (found) src = 'gemini';
-        else found = await identifyWithVision(content).catch(() => null);
+        else found = await identifyWithVision(await visionContent()).catch(() => null);
       } catch (e) {
         console.warn('Gemini indisponible, repli sur Cloud Vision', e);
         if (!e.setup && !geminiWarned) {
@@ -1422,10 +1455,10 @@ async function identifyCar(shot) {
             toast(state.geminiKey ? `Ta clé Gemini est refusée par Google (${String(e.message || '').slice(0, 120)}). Vérifie-la sur aistudio.google.com/apikey.` : 'Pour avoir le modèle exact et les années, ajoute une clé Gemini sur l\'écran d\'accueil (aistudio.google.com/apikey).', 6500);
           }
         }
-        found = await identifyWithVision(content);
+        found = await identifyWithVision(await visionContent());
       }
     } else {
-      found = await identifyWithVision(content);
+      found = await identifyWithVision(await visionContent());
     }
     shot.car = found ? { status: 'ok', ...found, src } : { status: 'none' };
   } catch (e) {

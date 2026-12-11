@@ -119,3 +119,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 2026-12-11 · Bandeau jaune de l’ccueil (Carspotting · Supercars · Street View) : ombre de contour blanche au lieu de rouge. Cache `?v=67`.
 - 2026-12-11 · Bandeau jaune de l’ccueil sans contour, à la demande de l’utilisateur. Cache `?v=68`.
 - 2026-12-11 · Menu Voyager (Chercher une ville) : villes du jeu regroupées par pays, drapeau en intertitre, recherche aussi par pays. Cache `?v=69`.
+- 2026-12-11 · Identification plus rapide : le modèle léger part avec l’image simple 640 px (sans attendre la photo HD), prompt court, réflexion « minimal » (repli « low » mémorisé), sortie limitée ; le modèle complet garde la photo HD 1024 px ; connexion Gemini ouverte dès qu’on vise. Cache `?v=70`.
