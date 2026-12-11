@@ -505,14 +505,32 @@
   const key = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '');
   const brandIndex = {};
   for (const [k, [name, , aliases]] of Object.entries(BRANDS)) for (const a of [k, key(name), ...aliases]) brandIndex[a] = k;
-  for (const c of CARS) {
+  const index = (c) => {
     const b = BRANDS[c.brand];
     c.brandName = b[0];
     c.country = b[1];
     c.name = `${b[0]} ${c.model}`;
     c.keys = [...new Set([key(c.model), ...c.alias.map(key)])].filter(Boolean);
+    return c;
+  };
+  for (const c of CARS) index(c);
+
+  // Modèle ajouté par l'IA (voiture hors catalogue reconnue par Gemini) : il rejoint le catalogue du joueur.
+  // def = { id, brand (clé), brandName, country, model, cat, rarity, years }
+  function addCar(def) {
+    const have = CARS.find((c) => c.id === def.id);
+    if (have) return have;
+    if (!BRANDS[def.brand]) {
+      BRANDS[def.brand] = [def.brandName || def.brand, def.country || '', []];
+      brandIndex[def.brand] = def.brand;
+      const k2 = key(def.brandName);
+      if (k2 && !brandIndex[k2]) brandIndex[k2] = def.brand;
+    }
+    const c = { id: def.id, brand: def.brand, model: def.model, alias: [], cat: CATEGORIES[def.cat] ? def.cat : 'daily', rarity: def.rarity, years: def.years || '', ai: true };
+    CARS.push(index(c));
+    return c;
   }
 
-  root.CARDEX = { BRANDS, CATEGORIES, CARS, key, brandIndex };
+  root.CARDEX = { BRANDS, CATEGORIES, CARS, key, brandIndex, addCar };
   if (typeof module !== 'undefined') module.exports = root.CARDEX;
 })(typeof window !== 'undefined' ? window : globalThis);

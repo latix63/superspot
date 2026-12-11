@@ -1097,6 +1097,8 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .dex-card.missing .dex-model, .dex-card.missing .dex-brand { opacity: .6; }
 .dex-rar { font: 700 .62rem var(--ui); text-transform: uppercase; letter-spacing: .08em; color: var(--rar); }
 .dex-fav { position: absolute; top: 7px; right: 9px; color: var(--gold); }
+.dex-ai { position: absolute; top: 7px; right: 26px; font: 800 .62rem/1 system-ui, sans-serif; letter-spacing: .04em; padding: 3px 5px; border-radius: 4px; background: rgba(255,255,255,.12); color: #dfe6ee; }
+.reveal-rar small { font-size: .7em; opacity: .75; font-weight: 600; }
 .dex-sil { display: block; width: 100%; margin: 4px 0 2px; }
 .dex-sil svg { width: 100%; height: 44px; fill: #2b2f38; }
 .dex-card.found .dex-sil svg { fill: var(--rar); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--rar) 60%, transparent)); }

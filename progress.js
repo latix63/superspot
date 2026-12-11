@@ -27,6 +27,8 @@
       photo80: 10,         // photo notée 80/100 ou plus par le jury IA
       photo90: 25,         // photo notée 90/100 ou plus
     },
+    aiMinConfidence: 0.6,     // rareté proposée par l'IA pour un modèle hors catalogue
+    aiMinConfidenceTop: 0.8,  // en dessous, une rareté Légendaire ou Mythique proposée devient Épique
     minConfidence: 0.5,    // en dessous, l'identification est jugée incertaine : pas de découverte
     dupMeters: 30,         // même modèle à moins de 30 m d'une découverte précédente = même voiture
     maxLevel: 100,
@@ -117,7 +119,8 @@
     return {
       v: CONFIG.version, created: now, xp: 0,
       discoveries: {},   // id du catalogue → fiche de découverte
-      others: {},        // voitures reconnues hors catalogue
+      others: {},        // voitures reconnues hors catalogue, sans rareté
+      custom: {},        // modèles ajoutés au CarDex par l'IA (id → définition), propres à ce joueur
       favorites: [],
       cities: {},        // destinations où une partie a été terminée
       stats: { games: 0, kept: 0, duels: 0, duelWins: 0, shots: 0, worldGames: 0, nightGames: 0, duelStreak: 0, bestStreak: 0, judged: 0, bestScore: 0, scores90: 0, perfectFrames: 0 },
@@ -131,7 +134,7 @@
     if (!p || typeof p !== 'object') return newProfile();
     const base = newProfile(p.created || Date.now());
     const out = { ...base, ...p };
-    for (const k of ['discoveries', 'others', 'cities', 'opponents', 'trophies']) if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
+    for (const k of ['discoveries', 'others', 'custom', 'cities', 'opponents', 'trophies']) if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
     for (const k of ['favorites', 'rewarded']) if (!Array.isArray(out[k])) out[k] = [];
     out.stats = { ...base.stats, ...(p.stats || {}) };
     out.xp = Math.max(0, Math.round(+out.xp || 0));
@@ -159,6 +162,29 @@
     return (entry.sightings || []).some((x) => (sh.pano && x.pano === sh.pano) || meters(x.ll, sh.ll) < CONFIG.dupMeters);
   }
 
+  // Les modèles ajoutés par l'IA rejoignent le catalogue en mémoire (à refaire à chaque chargement du profil)
+  function adoptCustom(p) {
+    if (!CARDEX || !CARDEX.addCar || !p || !p.custom) return;
+    for (const d of Object.values(p.custom)) if (d && d.id && CONFIG.rarity[d.rarity] && d.brand && d.model) CARDEX.addCar(d);
+  }
+  // Voiture hors catalogue avec une rareté estimée par l'IA → nouvelle fiche du CarDex
+  function customFrom(c, ok) {
+    let r = String(c.rarity || '').toUpperCase();
+    if (!CONFIG.rarity[r] || !c.brand || !c.model || (+c.confidence || 0) < CONFIG.aiMinConfidence) return null;
+    // garde-fou : Légendaire et Mythique seulement si l'IA est très sûre du modèle
+    if ((r === 'L' || r === 'M') && (+c.confidence || 0) < CONFIG.aiMinConfidenceTop) r = 'E';
+    const bk = brandKey(c.brand) || CARDEX.key(c.brand);
+    if (!bk) return null;
+    const known = CARDEX.BRANDS[bk];
+    const country = String(c.country || '').toLowerCase();
+    return {
+      id: `ai-${ok}`.slice(0, 60), brand: bk, brandName: known ? known[0] : String(c.brand).trim().slice(0, 30),
+      country: known ? known[1] : /^[a-z]{2}$/.test(country) ? country : '',
+      model: String(c.model).trim().slice(0, 40), cat: CARDEX.CATEGORIES[c.cat] ? c.cat : 'daily', rarity: r,
+      years: String(c.years || '').slice(0, 12), t: Date.now(),
+    };
+  }
+
   // Enregistre une photo gardée. info = { id, car: {brand, model, generation, years, confidence, value, label}, pano, ll, city, place, t }
   // Renvoie un événement : new | repeat | dup | other | other-repeat | uncertain | skip
   function registerShot(p, info) {
@@ -170,14 +196,27 @@
     p.stats.kept++;
     const t = info.t || Date.now();
     const sight = { t, pano: info.pano || '', ll: info.ll || null, city: info.city || '', place: info.place || '' };
-    const m = matchCar(c);
+    adoptCustom(p);
+    let m = matchCar(c);
+    let added = null;
+    if (!(m && m.car) && CARDEX && CARDEX.addCar) {
+      // jamais vue et hors catalogue : l'IA lui a donné une rareté, elle entre dans le CarDex
+      const def = customFrom(c, CARDEX.key(`${c.brand} ${c.model}`));
+      if (def) {
+        p.custom[def.id] = def;
+        const car = CARDEX.addCar(def);
+        delete p.others[CARDEX.key(`${c.brand} ${c.model}`)];
+        m = { car };
+        added = car;
+      }
+    }
     if (m && m.car) {
       const id = m.car.id;
       let d = p.discoveries[id];
       if (!d) {
         d = p.discoveries[id] = { first: { ...sight, label: c.label || m.car.name }, count: 1, bestValue: +c.value || 0, last: t, sightings: [sight], history: [sight] };
         const xp = CONFIG.rarity[m.car.rarity].xp;
-        return { type: 'new', car: m.car, xp, ...addXp(p, xp) };
+        return { type: 'new', car: m.car, ai: !!added, xp, ...addXp(p, xp) };
       }
       if (sameCar(d, sight)) return { type: 'dup', car: m.car, xp: 0 };
       d.count++;
@@ -333,7 +372,7 @@
     return migrate(p);
   }
 
-  const api = { CONFIG, levelFor, titleFor, levelInfo, matchCar, parseYears, newProfile, migrate, registerShot, rewardGame, rewardDuel, recordScore, progress, TIER, TROPHIES, checkTrophies, trophyState, exportProfile, importProfile, meters };
+  const api = { CONFIG, levelFor, titleFor, levelInfo, matchCar, parseYears, adoptCustom, newProfile, migrate, registerShot, rewardGame, rewardDuel, recordScore, progress, TIER, TROPHIES, checkTrophies, trophyState, exportProfile, importProfile, meters };
   root.PROGRESS = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

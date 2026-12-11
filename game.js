@@ -1103,6 +1103,17 @@ Les logos et les plaques sont souvent floutés par Google : ne t'arrête pas à 
 Donne toujours la marque commerciale du véhicule, jamais le groupe propriétaire ni la plateforme partagée (ex. Land Rover et non Ford ou Tata, Audi et non Volkswagen, Lamborghini et non Audi, Cupra et non Seat si le badge Cupra est visible).
 Réponds uniquement en JSON, dans cet ordre : {"indices": "phrase courte", "candidats": ["…", "…"], "found": true|false, "brand": "marque", "model": "modèle précis (ex. Freelander 2, Range Rover Sport, 911 Carrera 4S, Vito)", "generation": "code ou nom de génération si connu (ex. L359, L494, 992), sinon vide", "years": "années de production de cette génération (ex. 2006-2014), sinon vide", "cote_eur": cote actuelle estimée en euros (entier), "confidence": nombre entre 0 et 1}.
 Pour "cote_eur" : prix moyen actuel sur le marché de l'occasion en Europe pour ce modèle et cette génération, version la plus probable d'après la photo, en bon état. Modèle encore vendu neuf et récent : prix catalogue. Voiture de collection ou série limitée : cote collectionneur. Donne un entier en euros, sans texte.
+Ajoute aussi au JSON "rarete", "categorie" et "pays", pour classer le modèle dans le CarDex du jeu :
+- "rarete" : une seule lettre, rareté de ce modèle dans la rue (pas son prix) :
+  C commune = voiture du quotidien très répandue (Clio, 208, Golf, Corolla, Sandero, F-150, Hilux) ;
+  K courante = sportive ou premium répandue (Golf GTI, Mustang, Cayenne, Classe G, Range Rover, MX-5) ;
+  U peu commune = sportive ou luxe peu fréquente (911 Carrera, M3, Portofino, Rolls Ghost, Lotus Elise, Jimny) ;
+  R rare = supercar récente ou GT exclusive (Huracán, 458 Italia, AMG GT, McLaren Artura, DBS) ;
+  E épique = supercar haut de gamme ou classique recherchée (Testarossa, Diablo, 911 GT3 RS, SLS, RX-7) ;
+  L légendaire = icône produite en petite série (F40, Chiron, Senna, 918 Spyder, Carrera GT) ;
+  M mythique = quelques exemplaires ou pièce de musée (250 GTO, Jesko, MC12, Nevera).
+- "categorie" : une clé parmi hyper, super, sport, gt, luxe, daily, young, classic, jdm, muscle, track, homolog, ev, suv (daily = voiture du quotidien).
+- "pays" : code ISO à 2 lettres du pays d'origine de la marque (ex. fr, de, jp, us).
 S'il n'y a aucune voiture nette, réponds {"found": false}.`;
 let geminiState = 'unknown'; // 'ok' | 'off' (API non activée) | 'unknown'
 let geminiWarned = false;
@@ -1171,6 +1182,10 @@ function geminiLabel(j) {
     value: parseEuro(j.cote_eur),
     // champs bruts pour le CarDex (normalisés par progress.js)
     brand, model, years,
+    // classement proposé par l'IA, utilisé seulement si le modèle n'est pas encore dans le CarDex
+    rarity: String(j.rarete || '').trim().toUpperCase().slice(0, 1),
+    cat: String(j.categorie || '').trim().toLowerCase().slice(0, 12),
+    country: String(j.pays || '').trim().toLowerCase().slice(0, 2),
   };
 }
 

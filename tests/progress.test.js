@@ -145,4 +145,35 @@ t('catalogue cohérent', () => {
   }
   console.log('   ', C.CARS.length, 'modèles,', Object.keys(C.BRANDS).length, 'marques');
 });
+t('modèles ajoutés par l\'IA', () => {
+  const C = require('../cars.js');
+  const n0 = C.CARS.length;
+  const p = P.newProfile();
+  const car = (id, brand, model, extra) => ({ id, car: { brand, model, confidence: 0.85, label: `${brand} ${model}`, ...extra }, pano: 'Z' + id, ll: [10 + id, 10] });
+  // modèle hors catalogue avec rareté proposée : nouvelle fiche
+  const a = P.registerShot(p, car(1, 'Peugeot', 'RCZ', { rarity: 'U', cat: 'sport', country: 'fr', years: '2010-2015' }));
+  assert.strictEqual(a.type, 'new'); assert.ok(a.ai); assert.strictEqual(a.car.rarity, 'U'); assert.strictEqual(a.xp, 25);
+  assert.strictEqual(a.car.brandName, 'Peugeot'); assert.strictEqual(a.car.country, 'fr');
+  assert.strictEqual(C.CARS.length, n0 + 1);
+  assert.ok(p.custom['ai-peugeotrcz']);
+  // la même voiture ailleurs : nouvel exemplaire, pas une deuxième fiche
+  const b = P.registerShot(p, car(2, 'Peugeot', 'RCZ', { rarity: 'R' }));
+  assert.strictEqual(b.type, 'repeat'); assert.strictEqual(C.CARS.length, n0 + 1);
+  // marque inconnue : créée, avec son pays
+  const c = P.registerShot(p, car(3, 'Hongqi', 'H9', { rarity: 'K', cat: 'luxe', country: 'cn' }));
+  assert.strictEqual(c.type, 'new'); assert.strictEqual(c.car.brandName, 'Hongqi'); assert.strictEqual(c.car.country, 'cn');
+  // Mythique proposé sans certitude : ramené à Épique
+  const d = P.registerShot(p, car(4, 'Ferrari', 'Monza SP2', { rarity: 'M', confidence: 0.7, cat: 'hyper' }));
+  assert.strictEqual(d.car.rarity, 'E');
+  // rareté invalide ou absente : reste dans « autres voitures »
+  assert.strictEqual(P.registerShot(p, car(5, 'Renault', 'Espace', { rarity: 'Z' })).type, 'other');
+  assert.strictEqual(P.registerShot(p, car(6, 'Renault', 'Laguna', {})).type, 'other');
+  // rechargement du profil : les fiches IA reviennent dans le catalogue, une seule fois
+  const q = P.migrate(JSON.parse(JSON.stringify(p)));
+  P.adoptCustom(q); P.adoptCustom(q);
+  assert.strictEqual(C.CARS.filter((x) => x.ai).length, 3);
+  assert.strictEqual(P.matchCar({ brand: 'Peugeot', model: 'RCZ' }).car.id, 'ai-peugeotrcz');
+  // un modèle du catalogue n'est jamais doublé par l'IA
+  assert.strictEqual(P.registerShot(p, car(7, 'Ferrari', 'F40', { rarity: 'C' })).car.rarity, 'L');
+});
 console.log(`${n} groupes de tests OK`);
