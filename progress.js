@@ -126,7 +126,7 @@
       custom: {},        // modèles ajoutés au CarDex par l'IA (id → définition), propres à ce joueur
       favorites: [],
       cities: {},        // destinations où une partie a été terminée
-      stats: { games: 0, kept: 0, duels: 0, duelWins: 0, shots: 0, worldGames: 0, nightGames: 0, duelStreak: 0, bestStreak: 0, judged: 0, bestScore: 0, scores90: 0, perfectFrames: 0, bingoGames: 0, bingos: 0, bingoFull: 0, bingoCells: 0 },
+      stats: { games: 0, kept: 0, duels: 0, duelWins: 0, shots: 0, worldGames: 0, nightGames: 0, duelStreak: 0, bestStreak: 0, judged: 0, bestScore: 0, scores90: 0, perfectFrames: 0, bingoGames: 0, bingos: 0, bingoFull: 0, bingoCells: 0, wantedGames: 0, wantedFound: 0, wantedExpert: 0 },
       opponents: {},     // pseudo de l'adversaire → nombre de duels
       trophies: {},      // id du trophée → date de déblocage
       rewarded: [],      // clés déjà récompensées (photos, parties, duels) : pas de double XP après F5
@@ -275,6 +275,17 @@
     const xp = filled * CONFIG.xp.bingoCell + (won ? CONFIG.xp.bingoWin : 0) + (full ? CONFIG.xp.bingoFull : 0);
     return { xp, ...addXp(p, xp) };
   }
+  // Fin d'une partie Wanted : XP si la cible a été trouvée (une fois par partie)
+  function rewardWanted(p, gameKey, { found = false, diff = 'easy', xp: gain = 0 } = {}) {
+    const key = `wanted:${gameKey}`;
+    if (wasRewarded(p, key)) return null;
+    markRewarded(p, key);
+    p.stats.wantedGames++;
+    if (found) p.stats.wantedFound++;
+    if (found && diff === 'expert') p.stats.wantedExpert++;
+    const xp = found ? Math.max(0, Math.round(+gain || 0)) : 0;
+    return { xp, ...addXp(p, xp) };
+  }
   function rewardDuel(p, duelKey, won, opponent) {
     const key = `duel:${duelKey}`;
     if (wasRewarded(p, key)) return null;
@@ -356,6 +367,9 @@
     // Modes de jeu
     { id: 'bingo-1', cat: 'Modes de jeu', name: 'Bingo !', desc: 'Gagner une partie de Car Bingo.', tier: 'bronze', goal: 1, value: (p) => p.stats.bingos },
     { id: 'bingo-10', cat: 'Modes de jeu', name: 'Habitué du Bingo', desc: 'Gagner 10 parties de Car Bingo.', tier: 'argent', goal: 10, value: (p) => p.stats.bingos },
+    { id: 'wanted-1', cat: 'Modes de jeu', name: 'Avis de recherche', desc: 'Retrouver une cible Wanted.', tier: 'bronze', goal: 1, value: (p) => p.stats.wantedFound },
+    { id: 'wanted-10', cat: 'Modes de jeu', name: 'Chasseur de primes', desc: 'Retrouver 10 cibles Wanted.', tier: 'argent', goal: 10, value: (p) => p.stats.wantedFound },
+    { id: 'wanted-expert', cat: 'Modes de jeu', name: 'Most Wanted', desc: 'Retrouver une cible Wanted en difficulté Expert.', tier: 'or', goal: 1, value: (p) => p.stats.wantedExpert },
     { id: 'bingo-full', cat: 'Modes de jeu', name: 'Carton plein', desc: 'Remplir une grille de Car Bingo en entier.', tier: 'or', goal: 1, value: (p) => p.stats.bingoFull },
     // Secrets (objectif caché tant qu'ils ne sont pas débloqués)
     { id: 'night', cat: 'Secret', name: 'Oiseau de nuit', desc: 'Terminer une partie entre minuit et 5 h.', tier: 'bronze', secret: true, goal: 1, value: (p) => p.stats.nightGames },
@@ -391,7 +405,7 @@
     return migrate(p);
   }
 
-  const api = { CONFIG, levelFor, titleFor, levelInfo, matchCar, parseYears, adoptCustom, newProfile, migrate, registerShot, rewardGame, rewardBingo, rewardDuel, recordScore, progress, TIER, TROPHIES, checkTrophies, trophyState, exportProfile, importProfile, meters };
+  const api = { CONFIG, levelFor, titleFor, levelInfo, matchCar, parseYears, adoptCustom, newProfile, migrate, registerShot, rewardGame, rewardBingo, rewardWanted, rewardDuel, recordScore, progress, TIER, TROPHIES, checkTrophies, trophyState, exportProfile, importProfile, meters };
   root.PROGRESS = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

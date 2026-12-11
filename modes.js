@@ -88,6 +88,11 @@
         const c = CARDEX && CARDEX.CARS.find((x) => x.id === v);
         return c && { id, type, label: c.name, icon: '🎯', test: (f) => f.id === v };
       }
+      case 'family': { // un modèle et ses versions (porsche-911 accepte la 911 GT3 RS)
+        const c = CARDEX && CARDEX.CARS.find((x) => x.id === v);
+        const more = c && CARDEX.CARS.some((x) => x.id.startsWith(v + '-'));
+        return c && { id, type, label: more ? `${c.brandName} ${c.model.replace(/ (Carrera|Italia|GTB)$/, '')} (toutes versions)` : c.name, icon: '🎯', car: c, test: (f) => f.id === v || f.id.startsWith(v + '-') };
+      }
       default: return null;
     }
   }
@@ -179,7 +184,57 @@
     return hits;
   }
 
-  const api = { COLORS, BODIES, COUNTRY_ADJ, facts, criterion, meets, rng, shuffle, BINGO_VARIANTS, BINGO_GOALS, bingoGrid, bingoLines, bingoState, bingoWon, bingoApply };
+  // ---------- Wanted : retrouver un véhicule précis ----------
+  // Cibles choisies pour être réalisables, avec les destinations où on a le plus de chances de les croiser.
+  const WANTED = {
+    easy: { name: 'Facile', ms: 300000, xp: 30, desc: 'Une marque ou un type de voiture, la destination conseillée est choisie pour toi, tous les indices.', targets: [
+      ['brand:ferrari', ['maranello', 'monaco', 'modena']], ['brand:lamborghini', ['santagata', 'dubai', 'monaco']], ['brand:porsche', ['stuttgart', 'zurich', 'geneve', 'munich']],
+      ['brand:mclaren', ['woking', 'london']], ['brand:rollsroyce', ['london', 'dubai', 'monaco']], ['brand:bentley', ['london', 'geneve', 'monaco']],
+      ['brand:mercedes', ['stuttgart', 'dusseldorf', 'munich']], ['brand:bmw', ['munich']], ['brand:tesla', ['losangeles', 'newyork', 'newport']],
+      ['cat:jdm', ['tokyo', 'osaka', 'roppongi']], ['body:pickup', ['detroit', 'scottsdale', 'aspen']], ['cat:muscle', ['detroit', 'losangeles', 'lasvegas']],
+      ['body:cabriolet', ['miami', 'malibu', 'cannes', 'sttropez']], ['value:200000', ['monaco', 'dubai', 'london']], ['brand:landrover', ['london', 'courchevel']]] },
+    normal: { name: 'Normal', ms: 300000, xp: 75, desc: 'Un modèle précis, à toi de choisir où chercher. Un seul indice.', targets: [
+      ['family:porsche-911', ['stuttgart', 'geneve', 'monaco']], ['family:porsche-cayenne', ['munich', 'zurich']], ['family:mercedes-g63', ['dubai', 'monaco', 'london']],
+      ['family:landrover-range-rover', ['london', 'courchevel']], ['family:mercedes-classe-s', ['dubai', 'munich']], ['family:tesla-model-3', ['losangeles', 'newyork']],
+      ['family:bentley-continental-gt', ['london', 'monaco']], ['family:rolls-cullinan', ['dubai', 'london']], ['family:lamborghini-urus', ['dubai', 'monaco']],
+      ['family:ford-mustang', ['losangeles', 'miami']], ['family:ford-f150', ['detroit', 'scottsdale']], ['family:jeep-wrangler', ['malibu', 'miami']],
+      ['family:toyota-prius', ['tokyo', 'osaka']], ['family:mini-cooper', ['london']], ['family:fiat-500', ['milan', 'paris']], ['family:ferrari-roma', ['monaco', 'maranello']]] },
+    expert: { name: 'Expert', ms: 180000, xp: 200, desc: 'Un modèle rare, 3 minutes, aucun indice.', targets: [
+      ['family:lamborghini-huracan', ['monaco', 'dubai']], ['family:lamborghini-aventador', ['dubai', 'monaco']], ['family:ferrari-488', ['monaco', 'maranello']],
+      ['family:ferrari-f8', ['monaco', 'dubai']], ['family:ferrari-sf90', ['monaco', 'dubai']], ['family:ferrari-812', ['monaco', 'london']],
+      ['family:mclaren-720s', ['london', 'dubai']], ['family:nissan-gtr-r35', ['tokyo', 'dubai']], ['family:porsche-911-gt3', ['stuttgart', 'nurburg']],
+      ['family:rolls-phantom', ['london', 'monaco']], ['family:mercedes-amg-gt', ['stuttgart', 'monaco']], ['family:bugatti-chiron', ['monaco', 'molsheim']]] },
+  };
+  function wantedPick(diff, seed) {
+    const d = WANTED[diff] || WANTED.easy;
+    const list = d.targets.filter(([id]) => criterion(id));
+    const r = rng(`wanted|${diff}|${seed}`);
+    const [target, spots] = list[Math.floor(r() * list.length)];
+    return { diff: WANTED[diff] ? diff : 'easy', target, spots, spot: spots[Math.floor(r() * spots.length)], ms: d.ms, seed: String(seed), found: null };
+  }
+  // Indices selon la difficulté : tous en Facile, un seul en Normal, aucun en Expert
+  function wantedHints(w) {
+    const c = criterion(w.target);
+    if (!c || w.diff === 'expert') return [];
+    const car = c.car;
+    const hints = [];
+    if (car) {
+      hints.push(`Catégorie : ${CARDEX.CATEGORIES[car.cat]}`);
+      if (w.diff === 'easy') {
+        hints.push(`Pays : ${COUNTRY_ADJ[car.country] ? `marque ${COUNTRY_ADJ[car.country]}` : car.country.toUpperCase()}`);
+        if (car.years) hints.push(`Production : ${car.years.replace('-', ' – ').replace(/ – $/, ' – aujourd\'hui')}`);
+        if (P) hints.push(`Rareté : ${P.CONFIG.rarity[car.rarity].name}`);
+      }
+    } else if (w.diff === 'easy') {
+      const t = w.target.split(':')[0];
+      hints.push(t === 'brand' ? 'Tous les modèles de la marque comptent.' : t === 'value' ? 'N\'importe quelle voiture dont la cote estimée par Gemini dépasse ce montant.' : 'Toutes les marques et tous les modèles de ce type comptent.');
+    }
+    return w.diff === 'normal' ? hints.slice(0, 1) : hints;
+  }
+  // La photo correspond-elle à la cible ?
+  const wantedMatch = (w, car) => meets(w.target, facts(car));
+
+  const api = { COLORS, BODIES, COUNTRY_ADJ, facts, criterion, meets, rng, shuffle, BINGO_VARIANTS, BINGO_GOALS, bingoGrid, bingoLines, bingoState, bingoWon, bingoApply, WANTED, wantedPick, wantedHints, wantedMatch };
   root.MODES = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
