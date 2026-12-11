@@ -320,7 +320,65 @@
     return { daily: m.daily.map(view), weekly: m.weekly.map(view), dayEnds: periodEnd('day', t), weekEnds: periodEnd('week', t) };
   }
 
-  const api = { COLORS, BODIES, COUNTRY_ADJ, facts, criterion, meets, rng, shuffle, BINGO_VARIANTS, BINGO_GOALS, bingoGrid, bingoLines, bingoState, bingoWon, bingoApply, WANTED, wantedPick, wantedHints, wantedMatch, MISSIONS, dayKey, weekKey, periodEnd, ensureMissions, missionEvent, missionState };
+  // ---------- Collections thématiques ----------
+  // slots : chaque case accepte un ou plusieurs modèles (ex. Supra A80 ou A90).
+  // rule : N modèles différents découverts qui respectent un test (pays, catégorie, décennie, valeur…).
+  const DIFF = { easy: 'Facile', medium: 'Moyenne', hard: 'Difficile', legend: 'Légendaire' };
+  // « supercar » d'une décennie : rareté Rare ou plus, sortie pendant cette décennie
+  const decade = (from) => (c) => P.CONFIG.rarity[c.rarity].order >= P.CONFIG.rarity.R.order && (() => { const y = P.parseYears(c.years); return y && y[0] >= from && y[0] < from + 10; })();
+  const COLLECTIONS = [
+    { id: 'tour-de-france', icon: '🥖', name: 'Tour de France', desc: 'Les voitures qu\'on croise partout en France.', diff: 'easy', xp: 100, slots: [['renault-clio-2', 'renault-clio-3', 'renault-clio-4', 'renault-clio-5'], ['peugeot-206', 'peugeot-207', 'peugeot-208'], ['citroen-c3'], ['renault-twingo'], ['dacia-sandero'], ['peugeot-3008', 'peugeot-2008']] },
+    { id: 'american-muscle', icon: '💪', name: 'American Muscle', desc: 'Les quatre muscle cars incontournables.', diff: 'medium', xp: 250, slots: [['ford-mustang', 'ford-mustang-shelby'], ['chevrolet-camaro'], ['dodge-challenger'], ['chevrolet-corvette', 'chevrolet-corvette-c8']] },
+    { id: 'italian-icons', icon: '🇮🇹', name: 'Italian Icons', desc: '10 modèles italiens différents.', diff: 'medium', xp: 300, rule: { count: 10, test: (c) => c.country === 'it' } },
+    { id: 'german-engineering', icon: '🇩🇪', name: 'German Engineering', desc: '15 modèles allemands différents.', diff: 'medium', xp: 300, rule: { count: 15, test: (c) => c.country === 'de' } },
+    { id: 'british-luxury', icon: '🇬🇧', name: 'British Luxury', desc: '5 modèles Rolls-Royce, Bentley ou Aston Martin.', diff: 'medium', xp: 300, rule: { count: 5, test: (c) => ['rollsroyce', 'bentley', 'astonmartin'].includes(c.brand) } },
+    { id: 'japanese-heroes', icon: '🗾', name: 'Japanese Heroes', desc: '6 sportives JDM différentes.', diff: 'hard', xp: 400, rule: { count: 6, test: (c) => c.cat === 'jdm' } },
+    { id: 'jdm-legends', icon: '⛩️', name: 'JDM Legends', desc: 'Supra, Skyline GT-R, RX-7 et NSX.', diff: 'hard', xp: 500, slots: [['toyota-supra-mk4', 'toyota-gr-supra'], ['nissan-skyline-gtr'], ['mazda-rx7'], ['honda-nsx-na1', 'honda-nsx-nc1', 'acura-nsx']] },
+    { id: 'french-performance', icon: '🇫🇷', name: 'French Performance', desc: 'Les sportives françaises de légende.', diff: 'hard', xp: 400, slots: [['alpine-a110', 'alpine-a110-berlinette'], ['renault-megane-rs'], ['peugeot-205-gti', 'peugeot-205-t16'], ['renault-5-turbo'], ['renault-clio-v6']] },
+    { id: 'james-bond', icon: '🍸', name: 'James Bond', desc: 'Les Aston Martin de 007.', diff: 'hard', xp: 500, slots: [['aston-db5'], ['aston-dbs'], ['aston-vantage']] },
+    { id: 'bmw-m-legends', icon: 'Ⓜ️', name: 'BMW M Legends', desc: 'M1, M3 E30, M3 et M5.', diff: 'hard', xp: 500, slots: [['bmw-m1'], ['bmw-m3-e30'], ['bmw-m3'], ['bmw-m5']] },
+    { id: 'porsche-evolution', icon: '🏁', name: 'Porsche Evolution', desc: 'Six visages de la 911.', diff: 'hard', xp: 600, slots: [['porsche-911-classic'], ['porsche-911'], ['porsche-911-turbo'], ['porsche-911-gt3'], ['porsche-911-gt3-rs'], ['porsche-911-gt2-rs']] },
+    { id: 'lamborghini-v12', icon: '🐂', name: 'Lamborghini V12', desc: 'Countach, Diablo, Murciélago, Aventador et Revuelto.', diff: 'legend', xp: 800, slots: [['lamborghini-countach'], ['lamborghini-diablo'], ['lamborghini-murcielago'], ['lamborghini-aventador', 'lamborghini-aventador-svj'], ['lamborghini-revuelto']] },
+    { id: 'ferrari-legends', icon: '🐎', name: 'Ferrari Legends', desc: 'F40, F50, Enzo et LaFerrari.', diff: 'legend', xp: 1000, slots: [['ferrari-f40'], ['ferrari-f50'], ['ferrari-enzo'], ['ferrari-laferrari', 'ferrari-laferrari-aperta']] },
+    { id: 'holy-trinity', icon: '👑', name: 'La Sainte Trinité', desc: 'LaFerrari, McLaren P1 et Porsche 918 Spyder.', diff: 'legend', xp: 1000, slots: [['ferrari-laferrari', 'ferrari-laferrari-aperta'], ['mclaren-p1'], ['porsche-918']] },
+    { id: 'mclaren-ultimate', icon: '🧡', name: 'McLaren Ultimate Series', desc: 'F1, P1, Senna et Speedtail.', diff: 'legend', xp: 1000, slots: [['mclaren-f1'], ['mclaren-p1'], ['mclaren-senna'], ['mclaren-speedtail']] },
+    { id: 'electric', icon: '⚡', name: 'Électriques sportives', desc: '4 électriques sportives différentes.', diff: 'hard', xp: 400, rule: { count: 4, test: (c) => c.cat === 'ev' } },
+    { id: 'super-80s', icon: '📼', name: 'Supercars des années 1980', desc: '3 voitures rares (ou mieux) sorties dans les années 1980.', diff: 'legend', xp: 600, rule: { count: 3, test: decade(1980) } },
+    { id: 'super-90s', icon: '💿', name: 'Supercars des années 1990', desc: '3 voitures rares (ou mieux) sorties dans les années 1990.', diff: 'legend', xp: 600, rule: { count: 3, test: decade(1990) } },
+    { id: 'super-00s', icon: '📱', name: 'Supercars des années 2000', desc: '3 voitures rares (ou mieux) sorties dans les années 2000.', diff: 'hard', xp: 400, rule: { count: 3, test: decade(2000) } },
+    { id: 'super-10s', icon: '🏎️', name: 'Supercars des années 2010', desc: '5 voitures rares (ou mieux) sorties dans les années 2010.', diff: 'hard', xp: 400, rule: { count: 5, test: decade(2010) } },
+    { id: 'super-20s', icon: '🚀', name: 'Supercars des années 2020', desc: '5 voitures rares (ou mieux) sorties depuis 2020.', diff: 'hard', xp: 400, rule: { count: 5, test: decade(2020) } },
+    { id: 'millionaires', icon: '💎', name: 'Le club des millionnaires', desc: '10 modèles différents estimés à plus d\'un million d\'euros.', diff: 'legend', xp: 1500, rule: { count: 10, test: (c, d) => (d.bestValue || 0) >= 1e6 } },
+  ];
+  // Avancement de chaque collection d'après les découvertes du profil
+  function collectionState(p) {
+    const byId = (id) => CARDEX.CARS.find((c) => c.id === id);
+    return COLLECTIONS.map((col) => {
+      let n, goal, items;
+      if (col.slots) {
+        items = col.slots.map((ids) => { const hit = ids.find((id) => p.discoveries[id]); const c = byId(hit || ids[0]); return { id: c ? c.id : ids[0], name: c ? c.name : ids[0], found: !!hit }; });
+        n = items.filter((x) => x.found).length; goal = items.length;
+      } else {
+        const got = CARDEX.CARS.filter((c) => p.discoveries[c.id] && col.rule.test(c, p.discoveries[c.id]));
+        n = Math.min(got.length, col.rule.count); goal = col.rule.count;
+        items = got.slice(0, 12).map((c) => ({ id: c.id, name: c.name, found: true }));
+      }
+      return { ...col, n, goal, items, done: (p.collections || {})[col.id] || 0, complete: n >= goal };
+    });
+  }
+  // Collections terminées depuis le dernier passage : une seule récompense chacune
+  function checkCollections(p, t = Date.now()) {
+    if (!p.collections || typeof p.collections !== 'object') p.collections = {};
+    const out = [];
+    for (const c of collectionState(p)) {
+      if (!c.complete || p.collections[c.id]) continue;
+      p.collections[c.id] = t;
+      out.push({ type: 'collection', id: c.id, name: c.name, icon: c.icon, xp: c.xp, ...P.addXp(p, c.xp) });
+    }
+    return out;
+  }
+
+  const api = { COLORS, BODIES, COUNTRY_ADJ, facts, criterion, meets, rng, shuffle, BINGO_VARIANTS, BINGO_GOALS, bingoGrid, bingoLines, bingoState, bingoWon, bingoApply, WANTED, wantedPick, wantedHints, wantedMatch, MISSIONS, dayKey, weekKey, periodEnd, ensureMissions, missionEvent, missionState, DIFF, COLLECTIONS, collectionState, checkCollections };
   root.MODES = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

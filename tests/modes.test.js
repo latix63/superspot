@@ -134,4 +134,32 @@ t('missions du jour et de la semaine', () => {
   // le profil survit à la migration
   assert.deepStrictEqual(P.migrate(JSON.parse(JSON.stringify(p))).missions, p.missions);
 });
+t('collections thématiques', () => {
+  const C = require('../cars.js');
+  for (const col of M.COLLECTIONS) {
+    if (col.slots) for (const ids of col.slots) for (const id of ids) assert.ok(C.CARS.find((c) => c.id === id), `${col.id} : ${id}`);
+    else assert.ok(C.CARS.filter((c) => col.rule.test(c, { bestValue: 2e6 })).length >= col.rule.count, `${col.id} faisable`);
+    assert.ok(M.DIFF[col.diff], col.id);
+  }
+  const p = P.newProfile();
+  const find = (id, value = 0) => { p.discoveries[id] = { count: 1, bestValue: value, first: {}, sightings: [], history: [] }; };
+  ['ferrari-laferrari', 'mclaren-p1'].forEach((id) => find(id));
+  let st = M.collectionState(p).find((c) => c.id === 'holy-trinity');
+  assert.strictEqual(st.n, 2); assert.ok(!st.complete);
+  assert.deepStrictEqual(M.checkCollections(p), []);
+  find('porsche-918');
+  const done = M.checkCollections(p);
+  assert.deepStrictEqual(done.map((d) => d.id), ['holy-trinity']);
+  assert.strictEqual(p.xp, 1000);
+  assert.deepStrictEqual(M.checkCollections(p), []); // une seule fois
+  // une case accepte plusieurs modèles ; une découverte compte pour plusieurs collections
+  find('toyota-gr-supra'); find('nissan-skyline-gtr'); find('mazda-rx7'); find('acura-nsx');
+  assert.ok(M.collectionState(p).find((c) => c.id === 'jdm-legends').complete);
+  assert.strictEqual(M.collectionState(p).find((c) => c.id === 'super-10s').n, 3); // LaFerrari, P1 et 918
+  // règle sur la valeur
+  for (const id of ['ferrari-f40', 'ferrari-f50', 'ferrari-enzo']) find(id, 2e6);
+  assert.strictEqual(M.collectionState(p).find((c) => c.id === 'millionaires').n, 3);
+  const ids = P.checkTrophies(p).map((e) => e.trophy.id);
+  assert.ok(ids.includes('collections-1'));
+});
 console.log(`${n} groupes de tests OK`);

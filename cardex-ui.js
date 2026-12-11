@@ -16,6 +16,7 @@ function loadProfile() {
 }
 // Après chaque progrès : trophées éventuellement débloqués, puis sauvegarde
 function afterProgress() {
+  if (!state.demo && window.MODES) for (const ev of window.MODES.checkCollections(profile)) queueReveal(ev);
   for (const ev of P.checkTrophies(profile)) queueReveal(ev);
   saveProfile();
 }
@@ -220,6 +221,10 @@ function nextReveal() {
     html = `<div class="reveal-card small"><p class="reveal-kicker">Jury IA</p><h2>${ev.score}/100</h2><p class="muted small">${ev.score >= 90 ? 'Photo exceptionnelle' : 'Très belle photo'}</p><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   } else if (ev.type === 'bingo') {
     html = `<div class="reveal-card small"><p class="reveal-kicker">Car Bingo</p><h2>${ev.won ? (ev.full ? 'Carton plein !' : 'BINGO !') : `${ev.filled}/${ev.total} cases`}</h2><p class="reveal-xp">+${ev.xp} XP</p></div>`;
+  } else if (ev.type === 'collection') {
+    cls += ' trophy';
+    ms = 2600;
+    html = `<div class="reveal-card" style="--rar:#ffc21a"><div class="reveal-flash"></div><p class="reveal-kicker">Collection terminée</p><div class="col-big">${esc(ev.icon)}</div><h2>${esc(ev.name)}</h2><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   } else if (ev.type === 'mission') {
     html = `<div class="reveal-card small"><p class="reveal-kicker">Mission ${ev.scope === 'week' ? 'de la semaine' : 'du jour'} accomplie</p><h2>${esc(ev.title)}</h2><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   } else if (ev.type === 'wanted') {
@@ -263,6 +268,7 @@ const dexUi = { q: '', filter: 'all', rarity: '', cat: '', country: '', brand: '
 function openCardex() {
   fillDexSelects();
   renderMissions();
+  renderCollections();
   show('screen-cardex');
   renderCardex();
 }
@@ -386,11 +392,31 @@ function renderTrophies() {
   }).join('')}</div>`).join('');
 }
 function setDexTab(tab) {
-  for (const k of ['cars', 'trophies', 'missions']) {
+  for (const k of ['cars', 'trophies', 'missions', 'collections']) {
     $(`#dex-pane-${k}`).hidden = tab !== k;
     $(`#dex-tab-${k}`).classList.toggle('on', tab === k);
   }
   if (tab === 'missions') renderMissions();
+  if (tab === 'collections') renderCollections();
+}
+
+// Onglet Collections
+function renderCollections() {
+  if (!window.MODES) return;
+  const list = window.MODES.collectionState(profile);
+  const done = list.filter((c) => c.done).length;
+  $('#dex-tab-collections b').textContent = `${done}/${list.length}`;
+  const D = window.MODES.DIFF;
+  $('#dex-collections').innerHTML = `<p class="muted small">Des séries de modèles à réunir. Une même découverte compte pour toutes les collections où elle a sa place.</p>
+    <div class="col-grid">${list.slice().sort((a, b) => (!!b.done - !!a.done) || (b.n / b.goal - a.n / a.goal)).map((c) => `
+    <div class="col${c.done ? ' on' : ''}">
+      <div class="col-head"><span class="col-icon">${esc(c.icon)}</span><div><b>${esc(c.name)}</b><small>${esc(D[c.diff])} · +${c.xp} XP</small></div><span class="col-n">${c.n}/${c.goal}</span></div>
+      <p>${esc(c.desc)}</p>
+      <i class="tro-bar"><u style="width:${Math.round(c.n / c.goal * 100)}%"></u></i>
+      ${c.slots ? `<div class="col-items">${c.items.map((x) => `<span class="${x.found ? 'got' : ''}" data-car="${x.id}">${x.found ? '✓ ' : ''}${esc(x.found ? x.name : '???')}</span>`).join('')}</div>`
+        : c.items.length ? `<div class="col-items">${c.items.map((x) => `<span class="got" data-car="${x.id}">✓ ${esc(x.name)}</span>`).join('')}</div>` : ''}
+      ${c.done ? `<small class="tro-date">Terminée le ${fmtDate(c.done)}</small>` : ''}
+    </div>`).join('')}</div>`;
 }
 
 // Onglet Missions
@@ -523,6 +549,8 @@ function initProgress() {
   $('#dex-tab-cars').addEventListener('click', () => setDexTab('cars'));
   $('#dex-tab-trophies').addEventListener('click', () => setDexTab('trophies'));
   $('#dex-tab-missions').addEventListener('click', () => setDexTab('missions'));
+  $('#dex-tab-collections').addEventListener('click', () => setDexTab('collections'));
+  $('#dex-collections').addEventListener('click', (e) => { const x = e.target.closest('.col-items .got[data-car]'); if (x) openCarSheet(x.dataset.car); });
   $('#missions-strip').addEventListener('click', () => { openCardex(); setDexTab('missions'); });
   $('#btn-dex-export').addEventListener('click', exportSave);
   $('#btn-dex-import').addEventListener('click', () => $('#dex-import-file').click());

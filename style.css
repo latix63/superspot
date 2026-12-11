@@ -1349,3 +1349,22 @@ select optgroup { color: #9aa0ab; font-style: normal; }
 .mis-main p { margin: 2px 0 6px; font-size: .84rem; color: #c5c9d1; }
 .mis-xp { font-weight: 800; color: var(--gold); white-space: nowrap; }
 .mis.on .mis-xp { font-size: 1.3rem; }
+
+/* ---------- Collections ---------- */
+.dex-tabs { display: grid; grid-template-columns: repeat(4, 1fr); }
+.dex-tab { min-width: 0; padding-left: 4px; padding-right: 4px; }
+@media (max-width: 520px) { .dex-tabs { grid-template-columns: repeat(2, 1fr); } }
+.col-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.col { padding: 12px; border-radius: 10px; background: #111318; border: 1px solid #262a33; border-left: 4px solid #3a3f4a; --tier: var(--gold); }
+.col.on { border-left-color: var(--gold); background: linear-gradient(90deg, rgba(255, 196, 61, .1), #111318 60%); }
+.col-head { display: flex; align-items: center; gap: 10px; }
+.col-head > div { flex: 1; min-width: 0; }
+.col-head b { display: block; }
+.col-head small { color: var(--muted); }
+.col-icon { font-size: 1.6rem; width: 36px; text-align: center; }
+.col-n { font-family: var(--display); font-weight: 800; color: var(--gold); font-size: 1.2rem; }
+.col p { margin: 6px 0 8px; font-size: .84rem; color: #c5c9d1; }
+.col-items { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.col-items span { font-size: .74rem; padding: 3px 8px; border-radius: 999px; background: #0b0c0f; border: 1px solid #262a33; color: var(--muted); }
+.col-items span.got { color: #fff; border-color: rgba(255, 196, 61, .6); cursor: pointer; }
+.col-big { font-size: 3rem; line-height: 1.2; }
