@@ -1466,3 +1466,11 @@ select optgroup { color: var(--muted); font-style: normal; }
 #duel-bar .opp { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #duel-bar .clock, #duel-bar .bingo-chip { flex-shrink: 0; }
 .mode-box.timed-box { text-align: left; }
+/* Planche-contact : « Passer » (sans retouche) à côté de « Retoucher » */
+#screen-select .head-actions #btn-skip-edit { flex: 0 0 34%; }
+@media (max-width: 760px) {
+  .page-head > .head-actions .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .page-head > .head-actions .btn.primary:disabled { opacity: 1; background: #3d0f0d; border-color: #5a1512; color: rgba(255, 255, 255, .5); box-shadow: none; }
+  .page-head > .head-actions .btn:not(.primary) { background: var(--panel-2); }
+  .page-head > .head-actions .btn:not(.primary):disabled { opacity: 1; color: rgba(255, 255, 255, .4); }
+}

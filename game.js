@@ -1858,6 +1858,7 @@ function renderContactSheet() {
   const btn = $('#btn-to-edit');
   btn.disabled = state.selected.length !== keep;
   btn.textContent = `Retoucher (${state.selected.length}/${keep})`;
+  $('#btn-skip-edit').disabled = btn.disabled;
 }
 
 const focalMm = (fov) => Math.round(18 / Math.tan((fov * Math.PI) / 360));
@@ -3579,6 +3580,7 @@ function bind() {
     goToSelection();
   });
   $('#btn-to-edit').addEventListener('click', goToEdit);
+  $('#btn-skip-edit').addEventListener('click', () => { if (!$('#btn-skip-edit').disabled) finishEditing(); }); // sans retouche : directement aux résultats (ou à l'envoi en duel)
   $('#btn-to-results').addEventListener('click', finishEditing);
   $('#btn-replay').addEventListener('click', goHome);
   $('#btn-duel-validate').addEventListener('click', validateRating);
