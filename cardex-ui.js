@@ -35,6 +35,79 @@ const CAR_SVG = '<svg viewBox="0 0 120 44" aria-hidden="true"><path d="M6 32c0-5
 const CUP_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 6h28v6h10v6c0 8-6 14-13 15a14 14 0 0 1-8 7v7h9v7H20v-7h9v-7a14 14 0 0 1-8-7C14 32 8 26 8 18v-6h10zm-4 12c0 4 3 8 6 9V18zm36 0h-6v9c3-1 6-5 6-9z"/></svg>';
 
 // ---------------------------------------------------------------------
+//  Photos des modèles : Wikipédia (images sous licence libre uniquement), chargées à l'affichage et gardées en cache
+// ---------------------------------------------------------------------
+const CARIMG_STORAGE = 'superspot.carimg';
+const carImgCache = (() => { try { return JSON.parse(localStorage.getItem(CARIMG_STORAGE) || '{}'); } catch (e) { return {}; } })();
+const carImgPending = new Map();
+let carImgActive = 0;
+const carImgQueue = [];
+function saveCarImgCache() { try { localStorage.setItem(CARIMG_STORAGE, JSON.stringify(carImgCache)); } catch (e) { /* plein : tant pis */ } }
+// Recherche de l'article Wikipédia du modèle ; pageimages ne renvoie que des images libres (pilicense=free par défaut)
+function carImage(car) {
+  const c = carImgCache[car.id];
+  if (c && (c.u || Date.now() - c.t < 7 * 864e5)) return Promise.resolve(c.u ? c : null); // échec : on réessaie après 7 jours
+  if (carImgPending.has(car.id)) return carImgPending.get(car.id);
+  const p = new Promise((resolve) => carImgQueue.push({ car, resolve }));
+  carImgPending.set(car.id, p);
+  pumpCarImg();
+  return p;
+}
+function pumpCarImg() {
+  while (carImgActive < 4 && carImgQueue.length) {
+    const { car, resolve } = carImgQueue.shift();
+    carImgActive++;
+    const q = car.wiki || `${car.brandName} ${car.model.replace(/\(.*?\)/g, '')}`.trim();
+    const url = `https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=1&gsrnamespace=0&prop=pageimages&piprop=thumbnail%7Cname&pithumbsize=480`;
+    fetch(url).then((r) => r.json()).then((d) => {
+      const page = Object.values((d.query && d.query.pages) || {})[0];
+      const res = page && page.thumbnail ? { u: page.thumbnail.source, p: page.title, f: page.pageimage, t: Date.now() } : { t: Date.now() };
+      carImgCache[car.id] = res;
+      saveCarImgCache();
+      resolve(res.u ? res : null);
+    }).catch(() => resolve(null)).finally(() => { carImgActive--; carImgPending.delete(car.id); pumpCarImg(); });
+  }
+}
+// Remplace la silhouette d'une carte par la photo quand la carte devient visible
+const carImgObserver = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (!e.isIntersecting) continue;
+    carImgObserver.unobserve(e.target);
+    fillCarImg(e.target);
+  }
+}, { rootMargin: '200px' }) : null;
+function fillCarImg(slot) {
+  const car = CX.CARS.find((c) => c.id === slot.dataset.car);
+  if (!car) return;
+  carImage(car).then((r) => {
+    if (!r || !slot.isConnected) return;
+    const img = new Image();
+    img.alt = car.name;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.referrerPolicy = 'no-referrer';
+    img.onload = () => slot.classList.add('has-photo');
+    img.src = r.u;
+    slot.prepend(img);
+  });
+}
+function watchCarImg(slot) { if (carImgObserver) carImgObserver.observe(slot); else fillCarImg(slot); }
+// Crédit de la photo (auteur et licence lus sur Wikimedia Commons)
+async function carImgCredit(car, box) {
+  const r = await carImage(car);
+  if (!r || !r.f) return;
+  const file = `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(r.f)}`;
+  box.innerHTML = `Photo : <a href="${file}" target="_blank" rel="noopener">Wikimedia Commons</a> · article <a href="https://en.wikipedia.org/wiki/${encodeURIComponent(r.p)}" target="_blank" rel="noopener">${esc(r.p)}</a>`;
+  try {
+    const d = await (await fetch(`https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&titles=File:${encodeURIComponent(r.f)}&prop=imageinfo&iiprop=extmetadata`)).json();
+    const meta = ((Object.values(d.query.pages)[0].imageinfo || [])[0] || {}).extmetadata || {};
+    const strip = (h) => { const t = document.createElement('div'); t.innerHTML = h || ''; return t.textContent.trim().slice(0, 80); };
+    const who = strip(meta.Artist && meta.Artist.value), lic = strip(meta.LicenseShortName && meta.LicenseShortName.value);
+    if (who || lic) box.innerHTML = `Photo : ${esc(who || 'auteur inconnu')}${lic ? `, <a href="${file}" target="_blank" rel="noopener">${esc(lic)}</a>` : ''} (Wikimedia Commons)`;
+  } catch (e) { /* le lien vers Commons suffit */ }
+}
+
+// ---------------------------------------------------------------------
 //  Récompenses de fin de partie
 // ---------------------------------------------------------------------
 function cityKeyOf(shot) {
@@ -54,7 +127,7 @@ function registerKept(shot) {
   const c = shot.car;
   if (c.status !== 'ok' || c.src !== 'gemini' || c.quick) return;
   const ev = P.registerShot(profile, { id: shot.id, car: c, pano: shot.pano, ll: shot.ll, city: shot.city, place: shot.place, t: Date.now() });
-  if (ev.type === 'new' || ev.type === 'repeat' || ev.type === 'other') queueReveal(ev);
+  if (ev.type === 'new' || ev.type === 'repeat' || ev.type === 'other') { if (ev.car) carImage(ev.car); queueReveal(ev); }
   else if (ev.type === 'dup') toast(`${ev.car.name} : déjà photographiée ici, pas de nouvelle découverte.`, 3000);
   if (ev.type !== 'skip') afterProgress();
 }
@@ -107,7 +180,7 @@ function nextReveal() {
     html = `<div class="reveal-card" style="--rar:${r.color}">
       <div class="reveal-flash"></div>${ev.car.rarity === 'L' || ev.car.rarity === 'M' ? '<div class="reveal-rays"></div><div class="reveal-sparks">' + '<i></i>'.repeat(14) + '</div>' : ''}
       <p class="reveal-kicker">Nouvelle découverte</p>
-      <div class="reveal-car">${CAR_SVG}</div>
+      <div class="reveal-car">${carImgCache[ev.car.id] && carImgCache[ev.car.id].u ? `<img src="${esc(carImgCache[ev.car.id].u)}" alt="" referrerpolicy="no-referrer">` : CAR_SVG}</div>
       <h2>${esc(ev.car.name)}</h2>
       <p class="reveal-rar">${esc(r.name)}</p>
       <p class="reveal-xp">+${ev.xp} XP</p>
@@ -243,13 +316,14 @@ function renderDexGrid() {
     const fav = profile.favorites.includes(c.id);
     const b = el('button', `dex-card${d ? ' found' : ' missing'} rar-${c.rarity}`, `
       <span class="dex-rar">${esc(r.name)}</span>${fav ? '<span class="dex-fav">★</span>' : ''}
-      <span class="dex-sil">${CAR_SVG}</span>
+      <span class="dex-sil" data-car="${c.id}">${CAR_SVG}</span>
       <span class="dex-brand">${flagHtml(c.country)}${esc(c.brandName)}</span>
       <b class="dex-model">${esc(c.model)}</b>
       <small>${d ? `×${d.count} · ${esc(d.first.city || '')}` : esc(CX.CATEGORIES[c.cat])}</small>`);
     b.style.setProperty('--rar', r.color);
     b.type = 'button';
     b.addEventListener('click', () => openCarSheet(c.id));
+    watchCarImg(b.querySelector('.dex-sil'));
     frag.appendChild(b);
   }
   grid.appendChild(frag);
@@ -304,7 +378,7 @@ function openCarSheet(id) {
   $('#car-sheet').style.setProperty('--rar', r.color);
   $('#car-sheet').innerHTML = `
     <div class="sheet-head rar-${c.rarity}">
-      <span class="dex-sil big${d ? '' : ' missing'}">${CAR_SVG}</span>
+      <span class="dex-sil big${d ? '' : ' missing'}" data-car="${c.id}">${CAR_SVG}</span>
       <div><p class="dex-brand">${flagHtml(c.country)}${esc(c.brandName)}</p><h2>${esc(c.model)}</h2><p class="sheet-rar">${esc(r.name)} · ${r.xp} XP à la découverte</p></div>
     </div>
     <table class="sheet-table">
@@ -322,6 +396,7 @@ function openCarSheet(id) {
     </table>
     <ol class="sheet-history">${d.history.slice().reverse().map((h) => `<li>${fmtDate(h.t)} · ${esc(h.city || '')}${panoLink(h) ? ` · <a href="${panoLink(h)}" target="_blank" rel="noopener">voir le lieu</a>` : ''}</li>`).join('')}</ol>`
       : '<p class="muted">Pas encore découverte. Photographie-la et garde la photo dans ta sélection pour la débloquer.</p>'}
+    <p class="sheet-credit muted small" id="sheet-credit"></p>
     <div class="sheet-actions">
       <button class="btn" id="btn-sheet-fav" type="button">${fav ? '★ Retirer des favoris' : '☆ Ajouter aux favoris'}</button>
       <button class="btn primary" id="btn-sheet-close" type="button">Fermer</button>
@@ -334,6 +409,8 @@ function openCarSheet(id) {
     renderDexGrid();
   });
   $('#btn-sheet-close').addEventListener('click', () => closeModal('#modal-car'));
+  fillCarImg($('#car-sheet .dex-sil'));
+  carImgCredit(c, $('#sheet-credit'));
   openModal('#modal-car');
 }
 

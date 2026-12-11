@@ -274,6 +274,24 @@
   // ---------- SUV de prestige courants ----------
   car('landrover-range-rover', 'landrover', 'Range Rover', ['rangerover', 'rangeroversport', 'svautobiography'], 'suv', 'C', '');
 
+  // ---------- Titres Wikipédia (anglais) quand le nom français ne suffit pas à trouver la photo ----------
+  const WIKI = {
+    'porsche-911-classic': 'Porsche 964', 'mercedes-g63': 'Mercedes-Benz G-Class', 'mercedes-maybach-s': 'Mercedes-Maybach S-Class',
+    'mercedes-300sl': 'Mercedes-Benz 300 SL', 'mercedes-c63': 'Mercedes-AMG C 63', 'mercedes-e63': 'Mercedes-AMG E 63', 'mercedes-sl': 'Mercedes-Benz SL-Class',
+    'mercedes-amg-gt': 'Mercedes-AMG GT', 'mercedes-amg-gt-black': 'Mercedes-AMG GT Black Series', 'mercedes-amg-one': 'Mercedes-AMG One', 'mercedes-sls': 'Mercedes-Benz SLS AMG', 'mercedes-slr': 'Mercedes-Benz SLR McLaren',
+    'jaguar-etype': 'Jaguar E-Type', 'alpine-a110-berlinette': 'Alpine A110 (1961)', 'alpine-a110': 'Alpine A110 (2017)',
+    'chevrolet-corvette': 'Chevrolet Corvette', 'chevrolet-corvette-c8': 'Chevrolet Corvette (C8)', 'nissan-370z': 'Nissan 370Z', 'nissan-z': 'Nissan Z (RZ34)',
+    'nissan-skyline-gtr': 'Nissan Skyline GT-R', 'nissan-gtr-r35': 'Nissan GT-R', 'toyota-supra-mk4': 'Toyota Supra (A80)', 'toyota-gr-supra': 'Toyota Supra (J29/DB)',
+    'honda-nsx-na1': 'Honda NSX (first generation)', 'honda-nsx-nc1': 'Honda NSX (second generation)', 'acura-nsx': 'Honda NSX (second generation)',
+    'ford-gt-2005': 'Ford GT (first generation)', 'ford-gt-2017': 'Ford GT (second generation)', 'ford-mustang-shelby': 'Shelby Mustang',
+    'renault-megane-rs': 'Renault Mégane RS', 'renault-5-turbo': 'Renault 5 Turbo', 'audi-quattro': 'Audi Quattro', 'tesla-roadster': 'Tesla Roadster (first generation)',
+    'tesla-model-s-plaid': 'Tesla Model S', 'toyota-gr86': 'Toyota 86', 'mitsubishi-evo': 'Mitsubishi Lancer Evolution', 'subaru-impreza-sti': 'Subaru Impreza WRX STI',
+    'mclaren-gt': 'McLaren GT', 'mclaren-f1': 'McLaren F1', 'bmw-m3-e30': 'BMW M3 (E30)', 'bmw-m4-csl': 'BMW M4', 'porsche-911': 'Porsche 911',
+    'landrover-range-rover': 'Range Rover', 'bugatti-voiture-noire': 'Bugatti La Voiture Noire', 'gma-t50': 'Gordon Murray Automotive T.50',
+    'lamborghini-murcielago': 'Lamborghini Murciélago', 'lamborghini-huracan': 'Lamborghini Huracán', 'lamborghini-huracan-sto': 'Lamborghini Huracán', 'vw-golf-gti': 'Volkswagen Golf GTI', 'vw-golf-r': 'Volkswagen Golf R',
+  };
+  for (const c of CARS) if (WIKI[c.id]) c.wiki = WIKI[c.id];
+
   // ---------- Index de recherche ----------
   const key = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '');
   const brandIndex = {};

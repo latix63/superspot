@@ -37,7 +37,7 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - Les conditions Google Maps Platform (version EEE pour la France : <https://cloud.google.com/terms/maps-platform/eea/maps-service-terms>) encadrent la mise en cache et la conservation du contenu Street View. **Le CarDex ne conserve aucune image** : seulement des métadonnées (modèle, date, ville, identifiant de panorama, coordonnées) et un lien vers Google Maps. Statut : **CGU**, à confirmer pour la conservation des identifiants de panorama et des coordonnées.
 - L'envoi des photos Street View à Gemini et Cloud Vision pour analyse existait déjà avant la V2. Statut : **CGU**, à vérifier.
 - Les fiches techniques (puissance, couple, etc.) restent vides tant qu'une source vérifiée n'est pas choisie. Aucune donnée inventée.
-- Silhouettes : dessin vectoriel maison, pas d'images sous droits.
+- Photos des modèles du CarDex : chargées depuis Wikipédia (API pageimages, qui ne renvoie que des images sous licence libre), affichées sans copie dans le dépôt, avec auteur et licence Wikimedia Commons sur la fiche. Silhouette vectorielle maison en attendant ou si aucune photo n'est trouvée. La recherche peut tomber sur une génération voisine du modèle : titres corrigés dans `WIKI` (cars.js).
 
 ## 3. État des fonctionnalités
 
@@ -93,3 +93,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 2026-12-10 · V2.0 étape 2 : trophées (25), statistiques de clichés et de duels. Cache `?v=46`.
 - 2026-12-10 · V2.1 étape 1 : Jury IA en solo, contre la montre et Open World. Cache `?v=47`.
 - 2026-12-10 · V2.1 étape 2 : règle de duel Jury IA. Cache `?v=48`.
+- 2026-12-11 · Photos Wikipédia dans le CarDex. Cache `?v=51`.
