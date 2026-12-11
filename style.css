@@ -60,11 +60,11 @@ button { font: inherit; color: inherit; }
 .tagline b { color: var(--text); }
 .field { display: block; margin-bottom: 14px; }
 .field span { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .08em; }
-.field input, .field select, #car-search {
+.field input, .field select, .mode-field select, #car-search {
   width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line);
   background: #0f1115; color: var(--text); font: inherit; outline: none;
 }
-.field input:focus, .field select:focus, #car-search:focus { border-color: var(--accent); }
+.field input:focus, .field select:focus, .mode-field select:focus, #car-search:focus { border-color: var(--accent); }
 details { font-size: .88rem; color: var(--muted); margin: -4px 0 16px; }
 details summary { cursor: pointer; color: var(--text); opacity: .8; }
 details ol, details ul { padding-left: 20px; line-height: 1.6; }
@@ -1407,3 +1407,41 @@ select optgroup { color: #9aa0ab; font-style: normal; }
 .contract-done { margin: 0; font-weight: 700; color: #3ecf6e; }
 .contract-card .btn.small { margin: 0; }
 .contract-actions .btn.small { width: auto; }
+
+/* ---------- Fenêtres de lancement des modes (Car Bingo, Wanted) : même présentation ---------- */
+.mode-box { width: min(480px, 100%); max-height: calc(100dvh - 32px); padding: 0; gap: 0; overflow: hidden; }
+.mode-head { display: flex; align-items: center; gap: 12px; padding: 18px 20px 12px; border-bottom: 1px solid var(--line); }
+.mode-ico { font-size: 2rem; line-height: 1; }
+.mode-head h2 { line-height: 1; }
+.mode-pitch { margin: 4px 0 0; color: var(--muted); font-size: .88rem; line-height: 1.35; }
+.mode-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 20px 6px; display: flex; flex-direction: column; gap: 14px; }
+.mode-field { display: flex; flex-direction: column; gap: 7px; }
+.mode-label { font-size: .74rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.mode-field select { width: 100%; }
+.mode-hint { margin: 0; font-size: .84rem; color: var(--muted); line-height: 1.35; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: #111318; border: 1px solid var(--line); }
+.seg-btn { font: inherit; font-size: .9rem; font-weight: 700; color: #cfd3da; background: transparent; border: 0; border-radius: 9px; padding: 9px 4px; cursor: pointer; line-height: 1.15; }
+.seg-btn:hover { background: rgba(255, 255, 255, .06); }
+.seg-btn.on { background: #e10600; color: #fff; box-shadow: 0 2px 10px rgba(225, 6, 0, .35); }
+#bingo-goal { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+.mode-card { margin: 0; padding: 12px; border-radius: 12px; text-align: center; }
+.mode-card.wanted-card { margin: 0; }
+.bingo-preview { background: #14161b; border: 1px solid rgba(255, 196, 61, .35); }
+.mode-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.mode-reroll { font: inherit; font-size: .8rem; font-weight: 700; color: var(--gold); background: rgba(255, 196, 61, .1); border: 1px solid rgba(255, 196, 61, .45); border-radius: 999px; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
+.mode-reroll:hover { background: rgba(255, 196, 61, .22); }
+.bingo-preview .bingo-cell { min-height: 54px; }
+.bingo-preview .bingo-grid.s4 .bingo-cell { min-height: 46px; }
+.bingo-preview .wanted-meta, .mode-card .wanted-meta { margin-top: 8px; }
+.mode-box .error:empty { display: none; }
+.mode-box .error { margin: 0; padding: 0 20px; }
+.mode-foot { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; padding: 12px 20px 16px; border-top: 1px solid var(--line); background: var(--panel); }
+.mode-foot .btn { width: 100%; margin: 0; }
+@media (max-width: 520px) {
+  .modal:has(.mode-box) { padding: 10px; }
+  .mode-box { max-height: calc(100dvh - 20px); }
+  .mode-head { padding: 14px 16px 10px; }
+  .mode-body { padding: 12px 16px 4px; gap: 12px; }
+  .mode-foot { padding: 10px 16px 12px; }
+  .mode-box .error { padding: 0 16px; }
+}

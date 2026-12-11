@@ -111,3 +111,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 2026-12-11 · Collections thématiques du CarDex (22). Cache `?v=58`.
 - 2026-12-11 · Défi du jour (local, une tentative officielle par jour). Cache `?v=59`.
 - 2026-12-11 · Rarity Battle, Car Bingo et Wanted en duel, contrats. Cache `?v=60`.
+- 2026-12-11 · Fenêtres Car Bingo et Wanted harmonisées (réglages en boutons, aperçu de la grille ou de la cible avec tirage, destination dans les deux, boutons fixés en bas). Cache `?v=61`.
