@@ -176,7 +176,7 @@ function nextReveal() {
   if (ev.type === 'new') {
     const r = rarityOf(ev.car.rarity);
     cls += ` rar-${ev.car.rarity}`;
-    ms = { C: 1800, U: 1900, R: 2200, E: 2600, L: 3400, M: 4000 }[ev.car.rarity];
+    ms = { C: 1600, K: 1800, U: 1900, R: 2200, E: 2600, L: 3400, M: 4000 }[ev.car.rarity];
     html = `<div class="reveal-card" style="--rar:${r.color}">
       <div class="reveal-flash"></div>${ev.car.rarity === 'L' || ev.car.rarity === 'M' ? '<div class="reveal-rays"></div><div class="reveal-sparks">' + '<i></i>'.repeat(14) + '</div>' : ''}
       <p class="reveal-kicker">Nouvelle découverte</p>

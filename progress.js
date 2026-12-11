@@ -9,12 +9,13 @@
   const CONFIG = {
     version: 1,
     rarity: {
-      C: { name: 'Commune', color: '#9aa0a6', xp: 10, order: 0 },
-      U: { name: 'Peu commune', color: '#3ecf6e', xp: 25, order: 1 },
-      R: { name: 'Rare', color: '#2f8cff', xp: 75, order: 2 },
-      E: { name: 'Épique', color: '#a64dff', xp: 150, order: 3 },
-      L: { name: 'Légendaire', color: '#ffc21a', xp: 500, order: 4 },
-      M: { name: 'Mythique', color: '#ff2a3d', xp: 1500, order: 5 },
+      C: { name: 'Commune', color: '#9aa0a6', xp: 5, order: 0 },
+      K: { name: 'Courante', color: '#c8d3e0', xp: 15, order: 1 },
+      U: { name: 'Peu commune', color: '#3ecf6e', xp: 25, order: 2 },
+      R: { name: 'Rare', color: '#2f8cff', xp: 75, order: 3 },
+      E: { name: 'Épique', color: '#a64dff', xp: 150, order: 4 },
+      L: { name: 'Légendaire', color: '#ffc21a', xp: 500, order: 5 },
+      M: { name: 'Mythique', color: '#ff2a3d', xp: 1500, order: 6 },
     },
     xp: {
       gameDone: 20,        // partie terminée (résultats atteints), une fois par partie
@@ -99,6 +100,13 @@
         if (score > bestLen) { best = c; bestLen = score; tie = false; }
         else if (score === bestLen && best !== c) tie = true;
       }
+    }
+    if (best && tie && yr) {
+      // égalité : le modèle dont la génération commence le plus près des années données par Gemini, s'il se démarque
+      const cands = CARDEX.CARS.filter((c) => c.brand === b && c.keys.some((k) => g.has(k) && k.length + (gen.has(k) ? 100 : 0) === bestLen));
+      const dist = (c) => { const cy = parseYears(c.years); return cy ? Math.abs(cy[0] - yr[0]) : 99; };
+      cands.sort((x, y) => dist(x) - dist(y));
+      if (cands.length && (cands.length === 1 || dist(cands[1]) - dist(cands[0]) >= 3)) return { car: cands[0] };
     }
     if (best && !tie) return { car: best };
     return b ? { brand: b } : null;

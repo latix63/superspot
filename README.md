@@ -21,7 +21,7 @@ puis tu défies un adversaire en **1 vs 1**.
 ## CarDex et progression
 
 Chaque voiture reconnue par Gemini dans une photo que tu **gardes** rejoint ton **CarDex** (bouton sur l'accueil) :
-187 modèles classés par rareté (commune → mythique). Une première découverte rapporte de l'XP selon sa rareté,
+263 modèles classés par rareté (commune, courante, peu commune, rare, épique, légendaire, mythique). Une première découverte rapporte de l'XP selon sa rareté,
 les parties terminées, les nouvelles destinations et les duels aussi. Ta progression reste dans ton navigateur ;
 exporte-la depuis le CarDex pour la garder. Le suivi du développement est dans [docs/SUIVI.md](docs/SUIVI.md).
 

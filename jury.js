@@ -13,7 +13,7 @@
     { k: 'composition', name: 'Composition et environnement', max: 15 },
     { k: 'interet', name: 'Intérêt et rareté du véhicule', max: 20 },
   ];
-  const RARITY_POINTS = { C: 5, U: 8, R: 12, E: 15, L: 18, M: 20 };
+  const RARITY_POINTS = { C: 3, K: 6, U: 8, R: 12, E: 15, L: 18, M: 20 };
 
   const PROMPT = `Tu es le jury photo d'un jeu de carspotting. La photo vient de Google Street View, recadrée et retouchée par le joueur.
 Évalue la qualité photographique de la voiture principale. N'enlève pas de points pour les limites de Street View : compression, flou léger, coutures du panorama, logo Google, plaques et visages floutés, lumière imposée.
@@ -23,7 +23,7 @@ Barème :
 - angle (0-20) : trois-quarts avant flatteur > profil > face/arrière > vue gênée.
 - visibilite (0-20) : voiture entière, nette, sans obstacle, éléments caractéristiques visibles.
 - composition (0-15) : équilibre, arrière-plan qui met en valeur, lumière, absence d'éléments parasites.
-- interet (0-20) : caractère exceptionnel de la voiture (citadine banale 2, sportive 8, supercar 14, hypercar ou voiture de collection rarissime 20).
+- interet (0-20) : caractère exceptionnel de la voiture (citadine banale 2, berline premium ou sportive répandue 6, sportive 8, supercar 14, hypercar ou voiture de collection rarissime 20).
 Si aucune voiture n'est le sujet de la photo, mets vehicule_eligible à false, donne la raison et des notes basses.
 Réponds uniquement en JSON : {"vehicule_eligible": true|false, "raison_rejet": "", "cadrage": entier, "angle": entier, "visibilite": entier, "composition": entier, "interet": entier, "commentaire": "1 ou 2 phrases positives et précises, en français, tutoiement", "ameliorations": "1 phrase concrète pour progresser, en français, tutoiement"}`;
 
