@@ -3726,8 +3726,6 @@ function quitGame() {
 function bind() {
   initHeroFan();
   $('#btn-shutter').addEventListener('click', pressShutter);
-  $('#btn-zoom-in').addEventListener('click', () => setZoom(getZoom() + 0.5));
-  $('#btn-zoom-out').addEventListener('click', () => setZoom(getZoom() - 0.5));
   $('#hud-loc').addEventListener('click', toggleTravelMenu);
   $('#travel-search').addEventListener('input', renderTravelMenu);
   $('#travel-search').addEventListener('keydown', (e) => {
