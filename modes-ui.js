@@ -158,7 +158,7 @@ function bingoResults() {
     <div class="bingo-grid s${b.grid.size}">${bingoCellsHtml(b)}</div></div>`;
   if (state.demo) return;
   const r = P.rewardBingo(profile, b.grid.seed, { filled: s.filled, won, full: s.full });
-  if (r) { queueReveal({ type: 'bingo', xp: r.xp, won, full: s.full, filled: s.filled, total: s.total, levelUp: r.levelUp }); afterProgress(); }
+  if (r) { queueReveal({ type: 'bingo', xp: r.xp, won, full: s.full, filled: s.filled, total: s.total, levelUp: r.levelUp }); missionsOn({ type: 'bingo', won }); afterProgress(); }
 }
 
 // =====================================================================
@@ -247,9 +247,10 @@ function wantedResults() {
     <p class="muted">Wanted ${esc(D.name)} · ${esc(c ? c.label : '?')}${w.found ? ` · photographiée : ${esc(w.found.label || '')}` : ' · elle t\'a échappé cette fois'}</p></div>`;
   if (state.demo) return;
   const r = P.rewardWanted(profile, w.seed, { found: !!w.found, diff: w.diff, xp: D.xp });
-  if (r) { queueReveal({ type: 'wanted', xp: r.xp, found: !!w.found, label: c ? c.label : '', levelUp: r.levelUp }); afterProgress(); }
+  if (r) { queueReveal({ type: 'wanted', xp: r.xp, found: !!w.found, label: c ? c.label : '', levelUp: r.levelUp }); missionsOn({ type: 'wanted', found: !!w.found }); afterProgress(); }
 }
 
 initBingoUi();
+renderMissionStrip();
 // partie de Bingo reprise après F5 avant le chargement de ce fichier
 if ((state.bingo || state.wanted) && document.body.dataset.screen === 'screen-game') modeStarted(true);
