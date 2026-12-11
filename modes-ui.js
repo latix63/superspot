@@ -34,10 +34,7 @@ function fillDest(sel, recommended = [], imposed = false) {
   const homeTxt = home.value === 'random' ? 'aléatoire' : home.value === 'world' ? 'aléatoire' : home.options[home.selectedIndex].text;
   box.appendChild(new Option(`🏠 Destination de l'accueil (${homeTxt})`, 'home'));
   box.appendChild(new Option('🎲 Aléatoire', 'random'));
-  const all = document.createElement('optgroup');
-  all.label = 'Toutes les villes';
-  for (const sp of [...SPOTS].sort((a, b) => a.name.localeCompare(b.name, 'fr'))) all.appendChild(new Option(`${sp.name} — ${sp.place}`, sp.id));
-  box.appendChild(all);
+  appendSpotGroups(box);
   box.value = 'home';
 }
 function destSpot(v) {

@@ -79,10 +79,94 @@ function setLoading(on, text) {
 // ---------------------------------------------------------------------
 //  Accueil
 // ---------------------------------------------------------------------
+// Villes du jeu regroupées par pays : pays par ordre alphabétique, puis villes par ordre alphabétique
+const spotCountry = (cc) => { try { return new Intl.DisplayNames(['fr'], { type: 'region' }).of(String(cc).toUpperCase()); } catch (e) { return String(cc).toUpperCase(); } };
+function spotsByCountry() {
+  const m = new Map();
+  for (const s of SPOTS) { const cc = String(s.country || '').toLowerCase(); if (!m.has(cc)) m.set(cc, []); m.get(cc).push(s); }
+  return [...m].map(([cc, spots]) => ({ cc, name: cc ? spotCountry(cc) : 'Autres', spots: spots.sort((a, b) => a.name.localeCompare(b.name, 'fr')) }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+}
+function appendSpotGroups(sel, cls = 'og-cities') {
+  for (const g of spotsByCountry()) {
+    const og = document.createElement('optgroup');
+    og.label = g.name;
+    og.className = cls;
+    for (const s of g.spots) og.appendChild(new Option(`${s.name} — ${s.place}`, s.id));
+    sel.appendChild(og);
+  }
+}
+// Liste déroulante maison (le <select> natif ne sait pas afficher d'images) : drapeaux et pays en intertitres.
+// Le <select> reste la source de vérité (valeur, événement change), il est seulement masqué.
+function cityPicker(sel) {
+  const wrap = el('div', 'cp');
+  sel.parentNode.insertBefore(wrap, sel);
+  wrap.appendChild(sel);
+  sel.classList.add('cp-native');
+  sel.tabIndex = -1;
+  sel.setAttribute('aria-hidden', 'true');
+  const btn = el('button', 'cp-btn');
+  btn.type = 'button';
+  btn.setAttribute('aria-haspopup', 'listbox');
+  btn.setAttribute('aria-expanded', 'false');
+  const panel = el('div', 'cp-panel');
+  panel.setAttribute('role', 'listbox');
+  panel.hidden = true;
+  wrap.append(btn, panel);
+  const spotFlag = (id) => { const sp = SPOTS.find((s) => s.id === id); return sp ? flagHtml(String(sp.country || '').toLowerCase()) : '<span class="flag flag-none">🎲</span>'; };
+  const label = () => {
+    const o = sel.options[sel.selectedIndex];
+    btn.innerHTML = `${spotFlag(sel.value)}<span class="cp-txt">${esc(o ? o.text.replace(/^🎲\s*/, '') : '')}</span><i class="cp-caret" aria-hidden="true"></i>`;
+  };
+  const render = () => {
+    panel.innerHTML = '';
+    for (const node of sel.children) {
+      if (node.tagName === 'OPTION') { panel.appendChild(row(node, '<span class="flag flag-none">🎲</span>')); continue; }
+      const sp = SPOTS.find((s) => s.id === (node.querySelector('option') || {}).value);
+      const cc = sp ? String(sp.country || '').toLowerCase() : '';
+      panel.appendChild(el('div', 'cp-group', `${flagHtml(cc)}<span>${esc(node.label)}</span>`));
+      for (const o of node.querySelectorAll('option')) panel.appendChild(row(o, ''));
+    }
+  };
+  const row = (o, ico) => {
+    const sp = SPOTS.find((s) => s.id === o.value);
+    const b = el('button', 'cp-opt' + (o.value === sel.value ? ' on' : ''), `${ico}<b>${esc(sp ? sp.name : o.text.replace(/^🎲\s*/, ''))}</b>${sp ? `<small>${esc(sp.place)}</small>` : ''}`);
+    b.type = 'button';
+    b.setAttribute('role', 'option');
+    b.setAttribute('aria-selected', o.value === sel.value);
+    b.addEventListener('click', () => { sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true })); close(); btn.focus(); });
+    return b;
+  };
+  const open = () => {
+    render();
+    panel.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    const on = panel.querySelector('.cp-opt.on');
+    if (on) { panel.scrollTop = on.offsetTop - panel.clientHeight / 2; on.focus({ preventScroll: true }); }
+  };
+  const close = () => { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+  btn.addEventListener('click', () => (panel.hidden ? open() : close()));
+  document.addEventListener('pointerdown', (e) => { if (!panel.hidden && !wrap.contains(e.target)) close(); });
+  wrap.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !panel.hidden) { e.stopPropagation(); close(); btn.focus(); }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !panel.hidden) {
+      e.preventDefault();
+      const opts = [...panel.querySelectorAll('.cp-opt')];
+      const i = opts.indexOf(document.activeElement);
+      const n = opts[Math.max(0, Math.min(opts.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
+      if (n) n.focus();
+    }
+  });
+  sel.addEventListener('change', label);
+  label();
+  return { refresh: label };
+}
+
 function initHome() {
   const sel = $('#dest');
-  sel.appendChild(new Option('Aléatoire', 'random'));
-  SPOTS.forEach((s) => sel.appendChild(new Option(`${s.name} — ${s.place}`, s.id)));
+  sel.appendChild(new Option('🎲 Aléatoire', 'random'));
+  appendSpotGroups(sel);
+  cityPicker(sel);
 
   $('#api-key').value = localStorage.getItem(KEY_STORAGE) || '';
   $('#gemini-key').value = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
@@ -3657,11 +3741,7 @@ function bind() {
   const dest = $('#lobby-dest');
   dest.appendChild(new Option('🎲 Aléatoire', 'random'));
   if (!state.demo) dest.appendChild(new Option('🌍 Open World : choisir un lieu…', 'world'));
-  const cities = document.createElement('optgroup');
-  cities.className = 'og-cities';
-  cities.label = 'Villes du jeu';
-  SPOTS.forEach((s) => cities.appendChild(new Option(`${s.name} — ${s.place}`, s.id)));
-  dest.appendChild(cities);
+  appendSpotGroups(dest);
   dest.addEventListener('change', onLobbyDest);
   lobbyWorld = worldSearchBox($('#lobby-world-search'), $('#lobby-world-list'), pickLobbyWorld);
   $('#btn-lobby-world-go').addEventListener('click', () => lobbyWorld.run());
