@@ -202,6 +202,8 @@ function nextReveal() {
       <h2>${esc(ev.trophy.name)}</h2><p class="muted small">${esc(ev.trophy.desc)}</p><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   } else if (ev.type === 'photo') {
     html = `<div class="reveal-card small"><p class="reveal-kicker">Jury IA</p><h2>${ev.score}/100</h2><p class="muted small">${ev.score >= 90 ? 'Photo exceptionnelle' : 'Très belle photo'}</p><p class="reveal-xp">+${ev.xp} XP</p></div>`;
+  } else if (ev.type === 'bingo') {
+    html = `<div class="reveal-card small"><p class="reveal-kicker">Car Bingo</p><h2>${ev.won ? (ev.full ? 'Carton plein !' : 'BINGO !') : `${ev.filled}/${ev.total} cases`}</h2><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   } else if (ev.type === 'duel') {
     html = `<div class="reveal-card small"><p class="reveal-kicker">${ev.won ? 'Duel gagné' : 'Duel terminé'}</p><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   }

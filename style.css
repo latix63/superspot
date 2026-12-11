@@ -1253,3 +1253,57 @@ select optgroup { color: #9aa0ab; font-style: normal; }
 .reveal-car img { width: 80%; max-height: 150px; object-fit: cover; border-radius: 8px; border: 2px solid var(--rar); box-shadow: 0 0 18px var(--rar); animation: reveal-car 1s ease-out both; }
 .sheet-credit { margin: 0 0 10px; font-size: .72rem; }
 .sheet-credit a { color: #25e6ff; }
+
+/* ---------- Car Bingo ---------- */
+.home-actions .bingo-btn {
+  grid-column: 1 / -1; color: #fff4d6; border: 1px solid rgba(255, 196, 61, .65);
+  background: radial-gradient(120% 140% at 100% 0%, rgba(255, 196, 61, .26), transparent 60%), linear-gradient(180deg, #2a2210, #18140a);
+  box-shadow: 0 0 18px rgba(255, 196, 61, .18);
+}
+.home-actions .bingo-btn:hover:not(:disabled) { border-color: var(--gold); }
+.bingo-box { width: min(460px, 100%); }
+.bingo-box .btn { width: 100%; margin-top: 8px; }
+.bingo-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#bingo-variant-desc { margin: -6px 0 12px; }
+.bingo-chip { font: inherit; color: var(--text); background: rgba(255, 196, 61, .14); border: 1px solid rgba(255, 196, 61, .6); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.bingo-chip.on, .bingo-chip:hover { background: rgba(255, 196, 61, .28); }
+.bingo-chip b { color: var(--gold); }
+.bingo-pending { color: var(--muted); }
+.bingo-panel {
+  position: fixed; z-index: 9; right: 12px; top: 128px; width: min(360px, calc(100vw - 24px));
+  background: rgba(15, 16, 20, .94); border: 1px solid rgba(255, 196, 61, .45); border-radius: 14px; padding: 10px;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, .5);
+}
+.bingo-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.bingo-head b { font-family: var(--display); font-style: italic; text-transform: uppercase; color: var(--gold); }
+.bingo-head .muted { flex: 1; }
+.bingo-close { background: none; border: 0; color: var(--muted); font-size: 1.1rem; cursor: pointer; padding: 2px 6px; }
+.bingo-grid { display: grid; gap: 6px; }
+.bingo-grid.s3 { grid-template-columns: repeat(3, 1fr); }
+.bingo-grid.s4 { grid-template-columns: repeat(4, 1fr); }
+.bingo-cell {
+  position: relative; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  text-align: center; padding: 6px 4px; border-radius: 10px; background: var(--panel-2, #1b1d23); border: 1px solid var(--line);
+  font-size: .74rem; line-height: 1.15; color: #d9dce2;
+}
+.bingo-grid.s4 .bingo-cell { min-height: 54px; font-size: .66rem; }
+.bc-icon { font-size: 1.2rem; line-height: 1; }
+.bingo-cell.done { background: rgba(255, 196, 61, .16); border-color: rgba(255, 196, 61, .7); color: #fff; }
+.bingo-cell.line { background: rgba(255, 196, 61, .3); border-color: var(--gold); box-shadow: 0 0 12px rgba(255, 196, 61, .35); }
+.bc-check { position: absolute; top: 3px; right: 6px; color: var(--gold); font-weight: 800; }
+.bingo-cell.flash { animation: bingo-pop .7s ease-out; }
+@keyframes bingo-pop { 0% { transform: scale(.7); background: var(--gold); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+.bingo-foot { margin: 8px 2px 0; }
+.bingo-burst { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; pointer-events: none; }
+.bingo-burst[hidden] { display: none; }
+.bingo-burst-card { position: relative; text-align: center; animation: bingo-in .6s cubic-bezier(.2, 1.4, .4, 1); }
+.bingo-burst-card h1 { margin: 0; font-family: var(--display); font-style: italic; font-weight: 800; font-size: clamp(3.4rem, 14vw, 7rem); color: var(--gold); text-shadow: 0 0 30px rgba(255, 196, 61, .8), 0 6px 0 #000; }
+.bingo-burst-card p { margin: 0; font-weight: 800; text-transform: uppercase; letter-spacing: .2em; color: #fff; text-shadow: 0 2px 8px #000; }
+@keyframes bingo-in { from { transform: scale(.3) rotate(-8deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+#results-bingo { margin: 14px 0 4px; }
+.bingo-result { max-width: 520px; margin: 0 auto; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(15, 16, 20, .7); }
+.bingo-result.won { border-color: var(--gold); box-shadow: 0 0 22px rgba(255, 196, 61, .25); }
+.bingo-result h2 { margin: 0 0 4px; font-family: var(--display); font-style: italic; text-transform: uppercase; color: var(--gold); }
+.bingo-result p { margin: 0 0 10px; }
+@media (max-width: 760px) { .bingo-panel { top: 120px; right: 50%; transform: translateX(50%); } }
+@media (prefers-reduced-motion: reduce) { .bingo-cell.flash, .bingo-burst-card { animation: none; } }

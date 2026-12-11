@@ -1,0 +1,185 @@
+// =====================================================================
+//  SUPERSPOT — Objectifs automobiles (Car Bingo, Wanted, missions)
+//  Partie pure, testable avec Node : ce qu'on sait d'une voiture reconnue,
+//  les critères (marque, couleur, catégorie…), les grilles de Bingo et les cibles Wanted.
+//  L'interface est dans modes-ui.js.
+// =====================================================================
+(function (root) {
+  const CARDEX = root.CARDEX || (typeof require !== 'undefined' ? require('./cars.js') : null);
+  const P = root.PROGRESS || (typeof require !== 'undefined' ? require('./progress.js') : null);
+
+  // Couleurs et carrosseries demandées à Gemini (mêmes valeurs que dans le prompt de game.js)
+  const COLORS = {
+    rouge: 'rouge', noir: 'noire', blanc: 'blanche', gris: 'grise ou argent', bleu: 'bleue', jaune: 'jaune',
+    orange: 'orange', vert: 'verte', marron: 'marron ou beige', violet: 'violette', rose: 'rose',
+  };
+  const COLOR_ICONS = { rouge: '🟥', noir: '⬛', blanc: '⬜', gris: '🩶', bleu: '🟦', jaune: '🟨', orange: '🟧', vert: '🟩', marron: '🟫', violet: '🟪', rose: '🩷' };
+  const BODIES = {
+    cabriolet: 'Décapotable', coupe: 'Coupé', suv: 'SUV ou 4×4', pickup: 'Pick-up', break: 'Break',
+    berline: 'Berline', citadine: 'Citadine', monospace: 'Monospace', utilitaire: 'Utilitaire',
+  };
+  const COUNTRY_ADJ = {
+    it: 'italienne', de: 'allemande', jp: 'japonaise', us: 'américaine', gb: 'britannique', fr: 'française',
+    kr: 'coréenne', se: 'suédoise', es: 'espagnole', cn: 'chinoise', cz: 'tchèque', ro: 'roumaine',
+  };
+  const COUNTRY_FLAG = { it: '🇮🇹', de: '🇩🇪', jp: '🇯🇵', us: '🇺🇸', gb: '🇬🇧', fr: '🇫🇷', kr: '🇰🇷', se: '🇸🇪', es: '🇪🇸', cn: '🇨🇳', cz: '🇨🇿', ro: '🇷🇴' };
+
+  // ---------- Ce qu'on sait d'une voiture reconnue ----------
+  // car = résultat Gemini (brand, model, years, value, rarity, cat, country, color, body, confidence)
+  function facts(car) {
+    if (!car || car.status && car.status !== 'ok') return null;
+    if ((+car.confidence || 0) < 0.5 || !car.brand) return null;
+    const m = P ? P.matchCar(car) : null;
+    const known = m && m.car;
+    const brand = known ? known.brand : m && m.brand ? m.brand : CARDEX ? CARDEX.key(car.brand) : '';
+    const b = CARDEX && CARDEX.BRANDS[brand];
+    const ai = (x, list) => (list[x] ? x : '');
+    const SYN = { noire: 'noir', blanche: 'blanc', grise: 'gris', argent: 'gris', argente: 'gris', verte: 'vert', bleue: 'bleu', violette: 'violet', beige: 'marron', bordeaux: 'rouge', doree: 'jaune', roadster: 'cabriolet', spider: 'cabriolet', decapotable: 'cabriolet', '4x4': 'suv', crossover: 'suv', van: 'utilitaire', hatchback: 'citadine', sedan: 'berline', wagon: 'break' };
+    const norm = (x) => { const k = String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''); return SYN[k] || k; };
+    const y = P ? P.parseYears(car.years || (known && known.years)) : null;
+    return {
+      id: known ? known.id : '',
+      name: known ? known.name : `${car.brand} ${car.model || ''}`.trim(),
+      brand,
+      country: (known && known.country) || (b && b[1]) || (/^[a-z]{2}$/.test(car.country || '') ? car.country : ''),
+      cat: known ? known.cat : CARDEX && CARDEX.CATEGORIES[car.cat] ? car.cat : '',
+      rarity: known ? known.rarity : P && P.CONFIG.rarity[car.rarity] ? car.rarity : '',
+      value: +car.value || 0,
+      color: ai(norm(car.color), COLORS),
+      body: ai(norm(car.body), BODIES),
+      year: y ? y[0] : 0,
+    };
+  }
+
+  // ---------- Critères ----------
+  // id : « type:valeur ». Chaque critère a un libellé, une icône et un test sur facts().
+  const rarOrder = (r) => (P && P.CONFIG.rarity[r] ? P.CONFIG.rarity[r].order : -1);
+  const fmtK = (n) => (n >= 1e6 ? `${n / 1e6} M€` : `${Math.round(n / 1000)} k€`);
+  function criterion(id) {
+    const [type, v] = String(id).split(':');
+    switch (type) {
+      case 'brand': {
+        const b = CARDEX && CARDEX.BRANDS[v];
+        return b && { id, type, label: b[0], icon: '🏷️', test: (f) => f.brand === v };
+      }
+      case 'country':
+        return COUNTRY_ADJ[v] && { id, type, label: `Voiture ${COUNTRY_ADJ[v]}`, icon: COUNTRY_FLAG[v] || '🌍', test: (f) => f.country === v };
+      case 'cat': {
+        const c = CARDEX && CARDEX.CATEGORIES[v];
+        return c && { id, type, label: c, icon: { hyper: '🚀', super: '🏎️', sport: '🏁', gt: '🛣️', luxe: '💎', daily: '🚗', young: '📼', classic: '🕰️', jdm: '🗾', muscle: '💪', track: '🏁', homolog: '🏆', ev: '⚡', suv: '🚙' }[v] || '🚗', test: (f) => f.cat === v };
+      }
+      case 'rarity': {
+        const r = P && P.CONFIG.rarity[v];
+        return r && { id, type, label: `${r.name} ou mieux`, icon: '✨', test: (f) => rarOrder(f.rarity) >= r.order };
+      }
+      case 'value': {
+        const n = +v;
+        return n > 0 && { id, type, label: `Plus de ${fmtK(n)}`, icon: '💰', test: (f) => f.value >= n };
+      }
+      case 'color':
+        return COLORS[v] && { id, type, label: `Voiture ${COLORS[v]}`, icon: COLOR_ICONS[v] || '🎨', test: (f) => f.color === v };
+      case 'body':
+        return BODIES[v] && { id, type, label: BODIES[v], icon: { cabriolet: '☀️', coupe: '🏎️', suv: '🚙', pickup: '🛻', break: '🚗', berline: '🚘', citadine: '🚗', monospace: '🚐', utilitaire: '🚐' }[v], test: (f) => f.body === v };
+      case 'era':
+        if (v === 'old') return { id, type, label: 'Sortie avant 2000', icon: '🕰️', test: (f) => f.year > 0 && f.year < 2000 };
+        if (v === 'new') return { id, type, label: 'Sortie après 2020', icon: '🆕', test: (f) => f.year >= 2020 };
+        return null;
+      case 'model': {
+        const c = CARDEX && CARDEX.CARS.find((x) => x.id === v);
+        return c && { id, type, label: c.name, icon: '🎯', test: (f) => f.id === v };
+      }
+      default: return null;
+    }
+  }
+  const meets = (id, f) => { const c = criterion(id); return !!(c && f && c.test(f)); };
+
+  // ---------- Hasard reproductible (même graine = même grille, pour le multijoueur plus tard) ----------
+  function rng(seed) {
+    let s = 0;
+    for (const ch of String(seed)) s = (s * 31 + ch.charCodeAt(0)) >>> 0;
+    return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function shuffle(list, r) { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  // ---------- Car Bingo ----------
+  const BINGO_VARIANTS = {
+    classic: { name: 'Classique', desc: 'Un peu de tout : marques, couleurs, carrosseries, valeur.', pool: [
+      'brand:ferrari', 'brand:porsche', 'brand:mercedes', 'brand:bmw', 'brand:audi', 'brand:landrover', 'brand:tesla', 'brand:volkswagen', 'brand:mini',
+      'color:rouge', 'color:noir', 'color:blanc', 'color:bleu', 'color:jaune', 'color:gris',
+      'body:cabriolet', 'body:suv', 'body:coupe', 'body:break',
+      'value:100000', 'value:200000', 'era:old', 'era:new',
+      'country:it', 'country:jp', 'country:us', 'country:gb', 'country:de', 'rarity:U', 'rarity:R', 'cat:super', 'cat:luxe'] },
+    supercars: { name: 'Supercars', desc: 'Pour les quartiers chics : Monaco, Dubaï, Londres…', pool: [
+      'brand:ferrari', 'brand:lamborghini', 'brand:porsche', 'brand:mclaren', 'brand:rollsroyce', 'brand:bentley', 'brand:astonmartin', 'brand:mercedes', 'brand:maserati',
+      'cat:super', 'cat:gt', 'cat:luxe', 'cat:sport', 'value:200000', 'value:300000', 'value:500000', 'rarity:R', 'rarity:E',
+      'color:rouge', 'color:jaune', 'color:noir', 'color:blanc', 'color:orange', 'color:vert', 'body:cabriolet', 'body:coupe', 'country:it', 'country:gb'] },
+    jdm: { name: 'JDM', desc: 'Japonaises : Tokyo, Osaka… ou partout ailleurs avec de la chance.', pool: [
+      'brand:toyota', 'brand:nissan', 'brand:honda', 'brand:mazda', 'brand:subaru', 'brand:mitsubishi', 'brand:lexus', 'brand:suzuki', 'brand:daihatsu',
+      'country:jp', 'cat:jdm', 'cat:daily', 'body:citadine', 'body:monospace', 'body:suv', 'body:coupe', 'era:old', 'era:new',
+      'color:blanc', 'color:noir', 'color:gris', 'color:rouge', 'color:bleu', 'rarity:K', 'rarity:U'] },
+    muscle: { name: 'Américaines', desc: 'Muscle cars, pick-up et gros SUV : Detroit, Los Angeles, Miami…', pool: [
+      'brand:ford', 'brand:chevrolet', 'brand:dodge', 'brand:jeep', 'brand:ram', 'brand:gmc', 'brand:cadillac', 'brand:tesla',
+      'country:us', 'cat:muscle', 'body:pickup', 'body:suv', 'body:coupe', 'body:cabriolet', 'era:old', 'era:new',
+      'color:noir', 'color:blanc', 'color:rouge', 'color:gris', 'color:bleu', 'value:100000', 'rarity:K', 'rarity:U'] },
+    colors: { name: 'Couleurs', desc: 'Que des couleurs : ouvre l\'œil, la marque ne compte pas.', pool: Object.keys(COLORS).map((c) => `color:${c}`).concat(['body:cabriolet', 'body:suv', 'body:break', 'body:citadine', 'body:coupe']) },
+    brands: { name: 'Marques', desc: 'Que des marques, des plus courantes aux plus exclusives.', pool: [
+      'brand:renault', 'brand:peugeot', 'brand:citroen', 'brand:volkswagen', 'brand:toyota', 'brand:bmw', 'brand:mercedes', 'brand:audi', 'brand:ford',
+      'brand:porsche', 'brand:tesla', 'brand:fiat', 'brand:kia', 'brand:hyundai', 'brand:landrover', 'brand:mini', 'brand:volvo', 'brand:ferrari', 'brand:dacia', 'brand:nissan'] },
+    countries: { name: 'Pays', desc: 'Une voiture de chaque pays.', pool: Object.keys(COUNTRY_ADJ).map((c) => `country:${c}`).concat(['era:old', 'era:new', 'value:100000', 'rarity:U']) },
+  };
+  // Règles de victoire
+  const BINGO_GOALS = {
+    line: { name: '1 ligne', desc: 'une ligne, une colonne ou une diagonale' },
+    lines2: { name: '2 lignes', desc: 'deux lignes, colonnes ou diagonales' },
+    full: { name: 'Grille complète', desc: 'toutes les cases' },
+    max: { name: 'Maximum de cases', desc: 'le plus de cases avant la fin du chrono' },
+  };
+  function bingoGrid(variant, size, seed) {
+    const v = BINGO_VARIANTS[variant] || BINGO_VARIANTS.classic;
+    const n = size === 4 ? 4 : 3;
+    const pool = shuffle(v.pool.filter((id) => criterion(id)), rng(`${variant}|${n}|${seed}`));
+    // pas deux cases du même type côte à côte en trop grand nombre : on alterne un peu les types
+    const out = [], byType = {};
+    for (const id of pool) {
+      const t = id.split(':')[0];
+      if ((byType[t] || 0) >= Math.ceil((n * n) / 2) && pool.length - out.length > n * n - out.length) continue;
+      out.push(id); byType[t] = (byType[t] || 0) + 1;
+      if (out.length === n * n) break;
+    }
+    for (const id of pool) { if (out.length === n * n) break; if (!out.includes(id)) out.push(id); }
+    return { variant, size: n, seed: String(seed), cells: out.map((id) => ({ id, shot: null })) };
+  }
+  // Lignes, colonnes et diagonales (indices des cases)
+  function bingoLines(n) {
+    const L = [];
+    for (let i = 0; i < n; i++) { L.push([...Array(n)].map((_, j) => i * n + j)); L.push([...Array(n)].map((_, j) => j * n + i)); }
+    L.push([...Array(n)].map((_, i) => i * n + i));
+    L.push([...Array(n)].map((_, i) => i * n + (n - 1 - i)));
+    return L;
+  }
+  function bingoState(grid) {
+    const done = grid.cells.map((c) => !!c.shot);
+    const lines = bingoLines(grid.size).filter((l) => l.every((i) => done[i]));
+    return { filled: done.filter(Boolean).length, total: done.length, lines: lines.length, lineCells: [...new Set(lines.flat())], full: done.every(Boolean) };
+  }
+  function bingoWon(grid, goal) {
+    const s = bingoState(grid);
+    if (goal === 'line') return s.lines >= 1;
+    if (goal === 'lines2') return s.lines >= 2;
+    return s.full; // « full » et « max » : la grille complète termine la partie
+  }
+  // Une photo reconnue remplit toutes les cases libres qu'elle valide (ou une seule si multi = false).
+  // Renvoie les indices des cases remplies.
+  function bingoApply(grid, shotId, car, multi = true) {
+    const f = facts(car);
+    if (!f) return [];
+    if (grid.cells.some((c) => c.shot === shotId)) return []; // déjà comptée
+    const hits = [];
+    grid.cells.forEach((c, i) => { if (!c.shot && meets(c.id, f) && (multi || !hits.length)) { c.shot = shotId; hits.push(i); } });
+    return hits;
+  }
+
+  const api = { COLORS, BODIES, COUNTRY_ADJ, facts, criterion, meets, rng, shuffle, BINGO_VARIANTS, BINGO_GOALS, bingoGrid, bingoLines, bingoState, bingoWon, bingoApply };
+  root.MODES = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
