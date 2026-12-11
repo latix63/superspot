@@ -20,7 +20,17 @@ t('alias et normalisation', () => {
   assert.strictEqual(m('Toyota', 'Supra', 'A80'), 'toyota-supra-mk4');
   assert.strictEqual(m('Toyota', 'GR Supra', 'A90'), 'toyota-gr-supra');
   assert.strictEqual(m('Mazda', 'MX-5', 'ND'), 'mazda-mx5');
-  assert.strictEqual(m('Volkswagen', 'T-Roc'), 'brand:volkswagen');
+  assert.strictEqual(m('Volkswagen', 'T-Roc'), 'vw-troc');
+  assert.strictEqual(m('Volkswagen', 'Up!'), 'brand:volkswagen');
+  assert.strictEqual(m('Renault', 'Clio', '', '2007'), 'renault-clio-3');
+  assert.strictEqual(m('Renault', 'Clio', '', '2021-2024'), 'renault-clio-5');
+  assert.strictEqual(m('Renault', 'Clio III'), 'renault-clio-3');
+  assert.strictEqual(m('Renault', 'Clio'), 'brand:renault');
+  assert.strictEqual(m('Volkswagen', 'Golf GTI', '', '2018'), 'vw-golf-gti');
+  assert.strictEqual(m('Renault', 'Megane RS', '', '2019'), 'renault-megane-rs');
+  assert.strictEqual(m('Peugeot', '208', '', '2020'), 'peugeot-208');
+  assert.strictEqual(m('Citroën', 'C3'), 'citroen-c3');
+  assert.strictEqual(m('Mercedes-Benz', 'C 220 d'), 'mercedes-classe-c');
   assert.strictEqual(m('Inconnue', 'Truc'), null);
 });
 t('pas de version rare par défaut', () => {
@@ -59,7 +69,7 @@ t('découverte, doublons et anti-F5', () => {
   assert.strictEqual(p.discoveries['ferrari-458-italia'].count, 2);
   assert.strictEqual(P.registerShot(p, shot(4, 'F40', { car: { brand: 'Ferrari', model: 'F40', confidence: 0.3 } })).type, 'uncertain');
   assert.ok(!p.discoveries['ferrari-f40']);
-  const o = P.registerShot(p, { id: 5, car: { brand: 'Volkswagen', model: 'T-Roc', confidence: 0.8, label: 'Volkswagen T-Roc' }, pano: 'X' });
+  const o = P.registerShot(p, { id: 5, car: { brand: 'Volkswagen', model: 'Up!', confidence: 0.8, label: 'Volkswagen Up!' }, pano: 'X' });
   assert.strictEqual(o.type, 'other'); assert.strictEqual(o.xp, 5);
 });
 t('récompenses de partie et duel une seule fois', () => {

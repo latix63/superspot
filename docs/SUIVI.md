@@ -51,7 +51,7 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 ### Phase 1 : V2.0 Collection
 | Fonction | Statut | Notes |
 |---|---|---|
-| Catalogue (187 modèles, 39 marques, 13 catégories) | Implémentée, testée | `cars.js`. À enrichir vers plusieurs centaines. |
+| Catalogue (263 modèles, 49 marques, 14 catégories) | Implémentée, testée | `cars.js`. « Commune » = voitures du quotidien (Clio, 206, C3…), « Courante » = sportives et premium répandues. La Centrale n'a pas d'API publique et son scraping est exclu : la liste vient des modèles les plus vendus en France. |
 | Normalisation et alias | Implémentée, testée | Le plus long alias gagne ; un code de génération exact (964, R34…) est prioritaire ; années incompatibles écartées ; égalité = pas de découverte (jamais une version rare par défaut). |
 | Raretés (6 niveaux) | Implémentée, testée | Réglages dans `PROGRESS.CONFIG.rarity`. Ajustement communautaire : **Backend**. |
 | XP, niveaux 1 à 100, titres | Implémentée, testée | Courbe `40 × (L−1)^1.6`. |
@@ -94,3 +94,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 2026-12-10 · V2.1 étape 1 : Jury IA en solo, contre la montre et Open World. Cache `?v=47`.
 - 2026-12-10 · V2.1 étape 2 : règle de duel Jury IA. Cache `?v=48`.
 - 2026-12-11 · Photos Wikipédia dans le CarDex. Cache `?v=51`.
+- 2026-12-11 · Nouvelle rareté « Courante » (17 sportives et premium répandues) ; « Commune » = 72 voitures du quotidien (Clio II à V, 206, 207, C3…), départage par années. Cache `?v=52`.
