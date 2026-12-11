@@ -349,7 +349,11 @@ function renderDexGrid() {
   const grid = $('#dex-grid');
   const list = dexCars();
   grid.innerHTML = '';
-  $('#dex-count').textContent = `${list.length} modèle${list.length > 1 ? 's' : ''}`;
+  $('#dex-count').textContent = `${list.length} modèle${list.length > 1 ? 's' : ''}${list.length < CX.CARS.length ? ` sur ${CX.CARS.length}` : ''}`;
+  const active = ['rarity', 'cat', 'country', 'brand'].filter((k) => dexUi[k]).length + (dexUi.filter !== 'all' ? 1 : 0);
+  $('#dex-filter-n').hidden = !active;
+  $('#dex-filter-n').textContent = active;
+  $('#dex-reset').hidden = !(active || dexUi.q);
   if (!list.length) { grid.appendChild(el('p', 'muted small dex-empty', 'Aucun modèle ne correspond à ces filtres.')); return; }
   const frag = document.createDocumentFragment();
   for (const c of list) {
@@ -361,7 +365,7 @@ function renderDexGrid() {
       <span class="dex-sil" data-car="${c.id}">${CAR_SVG}</span>
       <span class="dex-brand">${flagHtml(c.country)}${esc(c.brandName)}</span>
       <b class="dex-model">${esc(c.model)}</b>
-      <small>${d ? `×${d.count} · ${esc(d.first.city || '')}` : esc(CX.CATEGORIES[c.cat])}</small>`);
+      <small>${d ? `×${d.count} · ${esc(d.first.city || '')}` : esc(CX.CATEGORIES[c.cat])}</small>${c.gens ? `<span class="dex-gens" title="Générations photographiées">${d ? `${gensSeen(c, d).size}/` : ''}${c.gens.length} gén.</span>` : ''}`);
     b.style.setProperty('--rar', r.color);
     b.type = 'button';
     b.addEventListener('click', () => openCarSheet(c.id));
@@ -460,24 +464,54 @@ function renderMissionStrip() {
 }
 
 // Fiche détaillée d'un modèle
-function openCarSheet(id) {
+// Générations déjà photographiées d'un modèle (anciennes sauvegardes : déduite du libellé de la 1re découverte)
+function gensSeen(c, d) {
+  const seen = new Set();
+  if (!c.gens || !d) return seen;
+  for (const h of d.history || []) if (h.gen) seen.add(h.gen);
+  const g0 = P.genOf(c, { label: d.first && d.first.label });
+  if (g0 && !(d.history || []).some((h) => h.gen)) seen.add(g0);
+  return seen;
+}
+// Photo d'une génération (article Wikipédia de la génération) ; si c'est la même photo que le modèle, on garde la silhouette
+function fillGenImg(slot, c, g) {
+  Promise.all([carImage(c), carImage({ id: `${c.id}~${g.code}`, wiki: g.wiki, brandName: c.brandName, model: g.name })]).then(([main, r]) => {
+    if (!r || !slot.isConnected || (main && main.u === r.u)) return;
+    const img = new Image();
+    img.alt = `${c.brandName} ${g.name}`;
+    img.loading = 'lazy';
+    img.referrerPolicy = 'no-referrer';
+    img.onload = () => slot.classList.add('has-photo');
+    img.src = r.u;
+    slot.prepend(img);
+  });
+}
+const fmtYears = (y) => (y ? y.replace('-', ' – ').replace(/ – $/, ' – aujourd\'hui') : '');
+function openCarSheet(id, genCode) {
   const c = CX.CARS.find((x) => x.id === id);
   if (!c) return;
   const d = profile.discoveries[id];
   const r = rarityOf(c.rarity);
   const fav = profile.favorites.includes(id);
+  const seen = gensSeen(c, d);
+  const gen = c.gens && genCode ? c.gens.find((g) => g.code === genCode) : null;
   const row = (k, v) => `<tr><th>${k}</th><td>${v}</td></tr>`;
+  const genName = (code) => { const g = c.gens && c.gens.find((x) => x.code === code); return g ? g.name : ''; };
   $('#car-sheet').style.setProperty('--rar', r.color);
   $('#car-sheet').innerHTML = `
+    <div class="sheet-scroll">
     <div class="sheet-head rar-${c.rarity}">
       <span class="dex-sil big${d ? '' : ' missing'}" data-car="${c.id}">${CAR_SVG}</span>
-      <div><p class="dex-brand">${flagHtml(c.country)}${esc(c.brandName)}</p><h2>${esc(c.model)}</h2><p class="sheet-rar">${esc(r.name)} · ${r.xp} XP à la découverte</p></div>
+      <div><p class="dex-brand">${flagHtml(c.country)}${esc(c.brandName)}</p><h2>${esc(gen ? gen.name : c.model)}</h2><p class="sheet-rar">${esc(r.name)} · ${r.xp} XP à la découverte</p></div>
     </div>
+    ${c.gens ? `<h3 class="sheet-gens-title">Générations <small>${d ? `${seen.size}/${c.gens.length} photographiée${seen.size > 1 ? 's' : ''}` : `${c.gens.length} au total`}</small></h3>
+    <div class="gen-row" role="list">${c.gens.map((g) => `<button class="gen-card${seen.has(g.code) ? ' seen' : ''}${gen === g ? ' on' : ''}" type="button" role="listitem" data-gen="${esc(g.code)}">
+      <span class="gen-img">${CAR_SVG}</span><b>${esc(g.name)}</b><small>${esc(fmtYears(g.years))}</small>${seen.has(g.code) ? '<i>✓ photographiée</i>' : ''}</button>`).join('')}</div>` : ''}
     <table class="sheet-table">
       ${row('Constructeur', esc(c.brandName))}
       ${row('Pays', c.country ? esc(countryName(c.country)) : '<span class="muted">non renseigné</span>')}
       ${row('Catégorie', esc(CX.CATEGORIES[c.cat]))}
-      ${row('Production', c.years ? esc(c.years.replace('-', ' – ').replace(/ – $/, ' – aujourd\'hui')) : '<span class="muted">non renseignée</span>')}
+      ${row(gen ? 'Production de cette génération' : 'Production', (gen ? gen.years : c.years) ? esc(fmtYears(gen ? gen.years : c.years)) : '<span class="muted">non renseignée</span>')}
       ${c.ai ? row('Origine', 'ajouté à ton CarDex par l\'IA (Gemini) à ta première photo, rareté et catégorie estimées par l\'IA') : ''}
       ${row('Fiche technique', '<span class="muted">pas encore renseignée (seules des données vérifiées seront ajoutées)</span>')}
     </table>
@@ -487,23 +521,42 @@ function openCarSheet(id) {
       ${row('Meilleure cote estimée', d.bestValue ? `${fmtEuro(d.bestValue)} <small class="muted">(Gemini)</small>` : '—')}
       ${row('Identifiée comme', esc(d.first.label || ''))}
     </table>
-    <ol class="sheet-history">${d.history.slice().reverse().map((h) => `<li>${fmtDate(h.t)} · ${esc(h.city || '')}${panoLink(h) ? ` · <a href="${panoLink(h)}" target="_blank" rel="noopener">voir le lieu</a>` : ''}</li>`).join('')}</ol>`
-      : '<p class="muted">Pas encore découverte. Photographie-la et garde la photo dans ta sélection pour la débloquer.</p>'}
+    <ol class="sheet-history">${d.history.slice().reverse().map((h) => `<li>${fmtDate(h.t)} · ${esc(h.city || '')}${h.gen ? ` · ${esc(genName(h.gen))}` : ''}${panoLink(h) ? ` · <a href="${panoLink(h)}" target="_blank" rel="noopener">voir le lieu</a>` : ''}</li>`).join('')}</ol>`
+      : '<p class="muted sheet-locked">Pas encore découverte. Photographie-la et garde la photo dans ta sélection pour la débloquer.</p>'}
     <p class="sheet-credit muted small" id="sheet-credit"></p>
+    </div>
     <div class="sheet-actions">
-      <button class="btn" id="btn-sheet-fav" type="button">${fav ? '★ Retirer des favoris' : '☆ Ajouter aux favoris'}</button>
+      <button class="btn" id="btn-sheet-fav" type="button" aria-pressed="${fav}" title="${fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${fav ? '★ Favori' : '☆ Favori'}</button>
       <button class="btn primary" id="btn-sheet-close" type="button">Fermer</button>
     </div>`;
   $('#btn-sheet-fav').addEventListener('click', () => {
     const i = profile.favorites.indexOf(id);
     if (i >= 0) profile.favorites.splice(i, 1); else profile.favorites.push(id);
     saveProfile();
-    openCarSheet(id);
+    openCarSheet(id, genCode);
     renderDexGrid();
   });
   $('#btn-sheet-close').addEventListener('click', () => closeModal('#modal-car'));
-  fillCarImg($('#car-sheet .dex-sil'));
-  carImgCredit(c, $('#sheet-credit'));
+  $('#car-sheet').querySelectorAll('.gen-card').forEach((b) => {
+    const g = c.gens.find((x) => x.code === b.dataset.gen);
+    fillGenImg(b.querySelector('.gen-img'), c, g);
+    // un clic sur une génération l'affiche en tête de fiche ; un second clic revient au modèle
+    b.addEventListener('click', () => { const keep = $('#car-sheet .sheet-scroll').scrollTop; openCarSheet(id, gen === g ? '' : g.code); $('#car-sheet .sheet-scroll').scrollTop = keep; });
+  });
+  const focus = $('#car-sheet .gen-card.on') || $('#car-sheet .gen-card.seen');
+  if (focus) focus.parentElement.scrollLeft = focus.offsetLeft - focus.parentElement.offsetLeft - 4;
+  const head = $('#car-sheet .dex-sil');
+  if (!gen) { fillCarImg(head); carImgCredit(c, $('#sheet-credit')); }
+  else {
+    // photo de la génération si elle en a une à elle, sinon celle du modèle
+    const gc = { id: `${c.id}~${gen.code}`, wiki: gen.wiki, brandName: c.brandName, model: gen.name };
+    Promise.all([carImage(c), carImage(gc)]).then(([m, g]) => {
+      if (!head.isConnected) return;
+      const own = g && !(m && m.u === g.u);
+      if (own) fillGenImg(head, c, gen); else fillCarImg(head);
+      carImgCredit(own ? gc : c, $('#sheet-credit'));
+    });
+  }
   openModal('#modal-car');
 }
 
@@ -554,6 +607,17 @@ function initProgress() {
   for (const [id, key] of [['#dex-filter', 'filter'], ['#dex-rarity', 'rarity'], ['#dex-cat', 'cat'], ['#dex-country', 'country'], ['#dex-brand', 'brand'], ['#dex-sort', 'sort']]) {
     $(id).addEventListener('change', () => { dexUi[key] = $(id).value; renderCardex(); });
   }
+  $('#dex-filter-toggle').addEventListener('click', () => {
+    const open = !$('#dex-tools').classList.contains('open');
+    $('#dex-tools').classList.toggle('open', open);
+    $('#dex-filter-toggle').setAttribute('aria-expanded', open);
+  });
+  $('#dex-reset').addEventListener('click', () => {
+    Object.assign(dexUi, { q: '', filter: 'all', rarity: '', cat: '', country: '', brand: '' });
+    $('#dex-search').value = '';
+    syncDexControls();
+    renderCardex();
+  });
   let t = 0;
   $('#dex-search').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { dexUi.q = $('#dex-search').value; renderDexGrid(); }, 120); });
   $('#btn-dex-back').addEventListener('click', goHome);

@@ -300,7 +300,7 @@ body[data-screen="screen-game"] #duel-bar { bottom: auto; top: 62px; }
 /* ---------- modales ---------- */
 .modal { position: fixed; inset: 0; display: none; place-items: center; background: rgba(0, 0, 0, .7); padding: 20px; z-index: 10; }
 .modal.open { display: grid; }
-.modal-box { width: min(560px, 100%); max-height: calc(100vh - 40px); display: flex; flex-direction: column; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+.modal-box { width: min(560px, 100%); max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); display: flex; flex-direction: column; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
 .modal-box.wide { width: min(760px, 100%); }
 .modal-box h2 { margin: 0; font-family: var(--display); text-transform: uppercase; font-style: italic; font-size: 1.8rem; }
 .travel-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; overflow-y: auto; }
@@ -1092,7 +1092,15 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .rar-chip { font: 600 .78rem var(--ui); color: var(--text); background: var(--panel-dark); border: 1px solid var(--rar); border-left-width: 4px; border-radius: 4px; padding: 5px 9px; cursor: pointer; }
 .rar-chip b { color: var(--rar); margin-left: 4px; }
 .rar-chip.on { background: color-mix(in srgb, var(--rar) 22%, var(--panel-dark)); }
-.dex-tools { display: grid; grid-template-columns: 2fr repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+.dex-head p { text-align: justify; hyphens: auto; -webkit-hyphens: auto; max-width: 760px; }
+.dex-search-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.dex-search-row input { flex: 1; min-width: 0; background: var(--field); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: 500 .9rem var(--ui); }
+.dex-filter-toggle { display: none; flex: none; margin: 0; padding: 0 14px; }
+.dex-filter-toggle b { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 4px; border-radius: 9px; background: var(--accent); color: #fff; font-size: .7rem; }
+.dex-filter-toggle b[hidden] { display: none; }
+.dex-count-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.dex-count-row .link-btn { color: var(--neon-cyan); }
+.dex-tools { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
 .dex-tools input, .dex-tools select { min-width: 0; width: 100%; background: var(--field); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font: 500 .85rem var(--ui); }
 .dex-count { margin: 4px 0 8px; }
 .dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
@@ -1132,7 +1140,26 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .dex-save p { flex-basis: 100%; margin: 0; }
 
 /* Fiche d'un modèle */
-.car-sheet { max-width: 520px; border-top: 4px solid var(--rar); }
+.car-sheet { max-width: 520px; border-top: 4px solid var(--rar); padding: 0; gap: 0; overflow: hidden; }
+.sheet-scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 18px 20px 8px; }
+.car-sheet .sheet-actions { flex: none; padding: 12px 20px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--panel); display: grid; grid-template-columns: 1fr 1fr; }
+.car-sheet .sheet-actions .btn { width: 100%; margin: 0; }
+.sheet-locked { margin: 4px 0 8px; }
+.sheet-gens-title small { font: 600 .74rem var(--ui); font-style: normal; text-transform: none; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
+.gen-row { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; margin: 0 -2px 4px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.gen-card { flex: 0 0 132px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 6px 6px 8px; border-radius: 8px; cursor: pointer; color: var(--text);
+  background: var(--panel-dark); border: 1px solid var(--line); font: inherit; }
+.gen-card.seen { border-color: color-mix(in srgb, var(--rar) 60%, var(--line)); }
+.gen-card.on { border-color: var(--rar); box-shadow: 0 0 0 1px var(--rar), 0 0 12px color-mix(in srgb, var(--rar) 40%, transparent); }
+.gen-img { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 10; border-radius: 6px; overflow: hidden; background: var(--field); margin-bottom: 4px; }
+.gen-img svg { width: 80%; height: auto; fill: #2b2f38; }
+.gen-card.seen .gen-img svg { fill: var(--rar); }
+.gen-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gen-img.has-photo svg { display: none; }
+.gen-card b { font: 700 .82rem/1.15 var(--ui); }
+.gen-card small { font-size: .72rem; color: var(--muted); }
+.gen-card i { font-style: normal; font-size: .7rem; font-weight: 700; color: var(--rar); }
+.dex-gens { margin-top: 4px; font: 700 .62rem/1 var(--ui); padding: 3px 5px; border-radius: 4px; background: rgba(255,255,255,.08); color: var(--text-2); }
 .sheet-head { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
 .sheet-head h2 { margin: 0; font-family: var(--display); font-style: italic; text-transform: uppercase; font-size: 1.9rem; line-height: 1; }
 .dex-sil.big { width: 120px; flex: none; }
@@ -1187,8 +1214,13 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 @media (prefers-reduced-motion: reduce) { .dex-card.rar-L.found::after, .dex-card.rar-M.found::after { animation: none; } }
 
 @media (max-width: 700px) {
-  .dex-tools { grid-template-columns: 1fr 1fr; }
-  .dex-tools input { grid-column: 1 / -1; }
+  .dex-tools { grid-template-columns: 1fr 1fr; display: none; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-dark); }
+  .dex-tools.open { display: grid; }
+  .dex-filter-toggle { display: inline-flex; align-items: center; }
+  .rar-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; margin-right: -16px; padding-right: 16px; scrollbar-width: none; }
+  .rar-chips::-webkit-scrollbar { display: none; }
+  .rar-chip { flex: none; }
+  .dex-head p { font-size: .9rem; }
   .dex-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .dex-card { min-height: 136px; }
   .dex-model { font-size: 1.02rem; }
@@ -1359,7 +1391,11 @@ select optgroup { color: var(--muted); font-style: normal; }
 /* ---------- Collections ---------- */
 .dex-tabs { display: grid; grid-template-columns: repeat(4, 1fr); }
 .dex-tab { min-width: 0; padding-left: 4px; padding-right: 4px; }
-@media (max-width: 520px) { .dex-tabs { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) {
+  .dex-tabs { grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .dex-tab { font-size: .8rem; padding: 7px 2px 6px; transform: none; border-radius: 6px; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+  .dex-tab b { margin: 2px 0 0; font-size: .68rem; }
+}
 .col-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
 .col { padding: 12px; border-radius: 10px; background: var(--panel-dark); border: 1px solid #262a33; border-left: 4px solid #3a3f4a; --tier: var(--gold); }
 .col.on { border-left-color: var(--gold); background: linear-gradient(90deg, rgba(255, 196, 61, .1), var(--panel-dark) 60%); }
@@ -1473,4 +1509,13 @@ select optgroup { color: var(--muted); font-style: normal; }
   .page-head > .head-actions .btn.primary:disabled { opacity: 1; background: #3d0f0d; border-color: #5a1512; color: rgba(255, 255, 255, .5); box-shadow: none; }
   .page-head > .head-actions .btn:not(.primary) { background: var(--panel-2); }
   .page-head > .head-actions .btn:not(.primary):disabled { opacity: 1; color: rgba(255, 255, 255, .4); }
+}
+.travel-row.mine { box-shadow: inset 3px 0 0 var(--neon-cyan); }
+
+/* Mini-carte : bouton agrandir / réduire (mobile) */
+.minimap-size { display: none; position: absolute; top: 4px; right: 4px; z-index: 1; width: 28px; height: 28px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, .35);
+  background: rgba(10, 11, 14, .78); color: #fff; font: 700 1rem/1 var(--ui); cursor: pointer; display: none; place-items: center; padding: 0; }
+@media (max-width: 760px) {
+  .minimap-size { display: grid; }
+  .minimap.big, .minimap.big:hover { width: min(72vw, 320px); height: min(46vh, 240px); }
 }

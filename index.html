@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=63">
+  <link rel="stylesheet" href="style.css?v=64">
 </head>
 <body>
 
@@ -18,12 +18,12 @@
       <div class="hero-badge">Carspotting · Supercars · Street View</div>
       <h1 class="logo logo-img"><img src="img/logo-superspot.webp" alt="SuperSpot" width="700" height="177" fetchpriority="high" decoding="async"></h1>
       <div class="hero-fan" id="hero-fan" aria-label="Voitures de prestige">
-        <div class="fan-car" style="--car:url(img/car-maybach.webp)" data-name="Maybach"><img src="img/car-maybach.webp" alt="Maybach" draggable="false" decoding="async"><img class="tuned" src="img/car-maybach-tuned.webp?v=63" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
-        <div class="fan-car" style="--car:url(img/car-lambo.webp)" data-name="Lamborghini"><img src="img/car-lambo.webp" alt="Lamborghini" draggable="false" decoding="async"><img class="tuned" src="img/car-lambo-tuned.webp?v=63" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
-        <div class="fan-car" style="--car:url(img/car-ferrari.webp)" data-name="Ferrari"><img src="img/car-ferrari.webp" alt="Ferrari" draggable="false" decoding="async"><img class="tuned" src="img/car-ferrari-tuned.webp?v=63" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
-        <div class="fan-car" style="--car:url(img/car-bugatti.webp)" data-name="Bugatti"><img src="img/car-bugatti.webp" alt="Bugatti" draggable="false" decoding="async"><img class="tuned" src="img/car-bugatti-tuned.webp?v=63" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
-        <div class="fan-car" style="--car:url(img/car-koenig.webp)" data-name="Koenigsegg"><img src="img/car-koenig.webp" alt="Koenigsegg" draggable="false" decoding="async"><img class="tuned" src="img/car-koenig-tuned.webp?v=63" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
-        <div class="fan-car" style="--car:url(img/car-rolls.webp)" data-name="Rolls-Royce"><img src="img/car-rolls.webp" alt="Rolls-Royce" draggable="false" decoding="async"><img class="tuned" src="img/car-rolls-tuned.webp?v=63" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
+        <div class="fan-car" style="--car:url(img/car-maybach.webp)" data-name="Maybach"><img src="img/car-maybach.webp" alt="Maybach" draggable="false" decoding="async"><img class="tuned" src="img/car-maybach-tuned.webp?v=64" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
+        <div class="fan-car" style="--car:url(img/car-lambo.webp)" data-name="Lamborghini"><img src="img/car-lambo.webp" alt="Lamborghini" draggable="false" decoding="async"><img class="tuned" src="img/car-lambo-tuned.webp?v=64" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
+        <div class="fan-car" style="--car:url(img/car-ferrari.webp)" data-name="Ferrari"><img src="img/car-ferrari.webp" alt="Ferrari" draggable="false" decoding="async"><img class="tuned" src="img/car-ferrari-tuned.webp?v=64" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
+        <div class="fan-car" style="--car:url(img/car-bugatti.webp)" data-name="Bugatti"><img src="img/car-bugatti.webp" alt="Bugatti" draggable="false" decoding="async"><img class="tuned" src="img/car-bugatti-tuned.webp?v=64" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
+        <div class="fan-car" style="--car:url(img/car-koenig.webp)" data-name="Koenigsegg"><img src="img/car-koenig.webp" alt="Koenigsegg" draggable="false" decoding="async"><img class="tuned" src="img/car-koenig-tuned.webp?v=64" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
+        <div class="fan-car" style="--car:url(img/car-rolls.webp)" data-name="Rolls-Royce"><img src="img/car-rolls.webp" alt="Rolls-Royce" draggable="false" decoding="async"><img class="tuned" src="img/car-rolls-tuned.webp?v=64" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
       </div>
       <p class="tagline">Traque les plus belles voitures dans les rues les plus chics du monde.<br><b>10 clichés</b> sur ta pellicule, garde les <b>3 meilleurs</b>.</p>
     </header>
@@ -129,7 +129,7 @@
     <div class="film" id="hud-film" title="Pellicule : clique sur une photo pour la revoir"></div>
   </div>
 
-  <div class="minimap" id="minimap" hidden><div id="minimap-map"></div></div>
+  <div class="minimap" id="minimap" hidden><div id="minimap-map"></div><button class="minimap-size" id="btn-minimap-size" type="button" aria-label="Agrandir la mini-carte" aria-pressed="false"><span aria-hidden="true">⤢</span></button></div>
 
   <div class="hud hud-bottom">
     <div class="zoom">
@@ -250,8 +250,11 @@
   <div id="dex-pane-missions" hidden><div id="dex-missions"></div></div>
   <div id="dex-pane-cars">
   <div class="rar-chips" id="dex-rarities"></div>
-  <div class="dex-tools">
-    <input id="dex-search" type="search" placeholder="Chercher un modèle, une marque…" autocomplete="off" spellcheck="false">
+  <div class="dex-search-row">
+    <input id="dex-search" type="search" placeholder="Chercher un modèle…" autocomplete="off" spellcheck="false">
+    <button class="btn dex-filter-toggle" id="dex-filter-toggle" type="button" aria-expanded="false" aria-controls="dex-tools">Filtres <b id="dex-filter-n" hidden>0</b></button>
+  </div>
+  <div class="dex-tools" id="dex-tools">
     <select id="dex-filter" aria-label="Afficher">
       <option value="all">Tous les modèles</option>
       <option value="found">Découverts</option>
@@ -269,7 +272,7 @@
       <option value="year">Tri : année</option>
     </select>
   </div>
-  <p class="muted small dex-count" id="dex-count"></p>
+  <div class="dex-count-row"><p class="muted small dex-count" id="dex-count"></p><button class="link-btn" id="dex-reset" type="button" hidden>Effacer les filtres</button></div>
   <div class="dex-grid" id="dex-grid"></div>
   <details class="dex-prog"><summary>Progression par marque</summary><div class="prog-list" id="dex-brands"></div></details>
   <details class="dex-prog"><summary>Progression par pays</summary><div class="prog-list" id="dex-countries"></div></details>
@@ -507,13 +510,13 @@
   </div>
 </div>
 
-<script src="data.js?v=63" defer></script>
-<script src="cars.js?v=63" defer></script>
-<script src="progress.js?v=63" defer></script>
-<script src="game.js?v=63" defer></script>
-<script src="jury.js?v=63" defer></script>
-<script src="cardex-ui.js?v=63" defer></script>
-<script src="modes.js?v=63" defer></script>
-<script src="modes-ui.js?v=63" defer></script>
+<script src="data.js?v=64" defer></script>
+<script src="cars.js?v=64" defer></script>
+<script src="progress.js?v=64" defer></script>
+<script src="game.js?v=64" defer></script>
+<script src="jury.js?v=64" defer></script>
+<script src="cardex-ui.js?v=64" defer></script>
+<script src="modes.js?v=64" defer></script>
+<script src="modes-ui.js?v=64" defer></script>
 </body>
 </html>
