@@ -71,4 +71,28 @@ t('XP du Bingo une seule fois et trophées', () => {
   assert.ok(ids.includes('bingo-1') && ids.includes('bingo-full'));
   assert.strictEqual(p.stats.bingos, 2);
 });
+t('Wanted : cibles, indices et validation', () => {
+  const data = require('fs').readFileSync(require('path').join(__dirname, '../data.js'), 'utf8');
+  for (const [diff, d] of Object.entries(M.WANTED)) for (const [id, spots] of d.targets) {
+    assert.ok(M.criterion(id), id);
+    for (const sp of spots) assert.ok(data.includes(`id: '${sp}'`), 'destination ' + sp);
+  }
+  const w = M.wantedPick('normal', 'x');
+  assert.deepStrictEqual(w, M.wantedPick('normal', 'x'));
+  assert.ok(w.spots.includes(w.spot));
+  assert.strictEqual(M.wantedHints(w).length, 1);
+  assert.strictEqual(M.wantedHints(M.wantedPick('expert', 'y')).length, 0);
+  const t911 = { diff: 'normal', target: 'family:porsche-911' };
+  assert.ok(M.wantedMatch(t911, car('Porsche', '911 Carrera S', { years: '2019-' })));
+  assert.ok(M.wantedMatch(t911, car('Porsche', '911 GT3 RS', { years: '2022-' }))); // une version compte
+  assert.ok(!M.wantedMatch(t911, car('Porsche', 'Cayenne')));
+  assert.ok(!M.wantedMatch(t911, car('Porsche', '911', { confidence: 0.3 })));
+  assert.ok(M.wantedMatch({ diff: 'easy', target: 'brand:ferrari' }, car('Ferrari', 'Purosangue')));
+  const p = P.newProfile();
+  assert.strictEqual(P.rewardWanted(p, 'w1', { found: true, diff: 'expert', xp: 200 }).xp, 200);
+  assert.strictEqual(P.rewardWanted(p, 'w1', { found: true, diff: 'expert', xp: 200 }), null);
+  assert.strictEqual(P.rewardWanted(p, 'w2', { found: false, diff: 'easy', xp: 30 }).xp, 0);
+  const ids = P.checkTrophies(p).map((e) => e.trophy.id);
+  assert.ok(ids.includes('wanted-1') && ids.includes('wanted-expert'));
+});
 console.log(`${n} groupes de tests OK`);

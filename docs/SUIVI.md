@@ -73,11 +73,12 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 | Records et XP photo | Implémentée, testée | Record perso, meilleure note par modèle, +10 XP dès 80/100, +25 XP dès 90/100. Trophées : Devant le jury, Le bon angle, Perfectionniste, L'œil du photographe. |
 | Règle de duel « Jury IA » | Implémentée, testée (Gemini simulé) | Choix de l'hôte dans le salon. Chaque joueur fait noter ses 3 photos avant l'envoi (même modèle, même barème), total /300 par manche. Limite : la note est calculée sur l'appareil du joueur, donc non vérifiable ; acceptable entre amis, à rendre autoritaire côté serveur pour un mode classé (**Backend**). |
 | Car Bingo solo (7 grilles, 3×3 ou 4×4, 1 ligne / 2 lignes / grille complète / maximum de cases, 3 à 10 min) | Implémentée, testée (Gemini simulé) | `modes.js` (règles pures, `node tests/modes.test.js`) et `modes-ui.js`. Gemini renvoie en plus la couleur et la carrosserie. Une photo remplit toutes les cases qu'elle valide. Reprise après F5. XP : 5 par case, +40 Bingo, +100 carton plein ; 3 trophées. Pas en mode démo (il faut la reconnaissance). Multijoueur : **À faire**. |
+| Wanted solo (Facile, Normal, Expert) | Implémentée, testée (Gemini simulé) | Cibles choisies pour être réalisables, avec destinations conseillées (`WANTED` dans `modes.js`). Facile : marque ou type, destination imposée, tous les indices, 5 min. Normal : modèle (toutes versions), un indice, destination au choix, 5 min. Expert : modèle rare, aucun indice, 3 min. Première photo reconnue qui correspond = cible trouvée (chrono arrêté, photo présélectionnée). XP 30/75/200 ; 3 trophées. Multijoueur : **À faire**. |
 
 ### Phases suivantes
 | Phase | Fonctions | Statut |
 |---|---|---|
-| 2 · Gameplay | ~~Jury IA (note /100)~~, ~~règle de duel Jury IA~~, ~~Car Bingo solo~~ (voir ci-dessus), Car Bingo multijoueur, Wanted, Rarity Battle, Marathon, Expert automobile, combos, viseur (grille, niveau) | À faire |
+| 2 · Gameplay | ~~Jury IA (note /100)~~, ~~règle de duel Jury IA~~, ~~Car Bingo solo~~, ~~Wanted solo~~ (voir ci-dessus), Car Bingo et Wanted multijoueur, Rarity Battle, Marathon, Expert automobile, combos, viseur (grille, niveau) | À faire |
 | 3 · Fidélisation | Missions quotidiennes et hebdo, défi du jour (local), collections thématiques, contrats, garage permanent, carte personnelle, Photo Mystère, Hot or Cold, exploration réaliste | À faire |
 | 4 · Communauté | Comptes, cloud, amis, classements, duels asynchrones, rang, radar communautaire | Backend (Supabase ou Firebase à comparer) |
 | 5 · Compétition | Battle Royale, tournois, spectateur, événements, saisons | Backend (PeerJS insuffisant pour 4 à 8 joueurs fiables) |
@@ -99,3 +100,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 2026-12-11 · 83 modèles parmi les plus vendus dans les autres pays du jeu (F-150, Hilux, Land Cruiser, N-Box, Myvi…), 16 marques. Cache `?v=53`.
 - 2026-12-11 · Modèles hors catalogue ajoutés au CarDex du joueur avec la rareté, la catégorie et le pays proposés par Gemini (même appel que la reconnaissance, confiance ≥ 0,6 ; Légendaire/Mythique seulement si confiance ≥ 0,8, sinon Épique ; badge « IA »). Stockés dans le profil (`custom`). Cache `?v=54`.
 - 2026-12-11 · Car Bingo solo (grilles Classique, Supercars, JDM, Américaines, Couleurs, Marques, Pays). Cache `?v=55`.
+- 2026-12-11 · Mode Wanted solo (3 difficultés). Cache `?v=56`.

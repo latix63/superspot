@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=55">
+  <link rel="stylesheet" href="style.css?v=56">
 </head>
 <body>
 
@@ -18,12 +18,12 @@
       <div class="hero-badge">Carspotting · Supercars · Street View</div>
       <h1 class="logo logo-img"><img src="img/logo-superspot.webp" alt="SuperSpot" width="700" height="177" fetchpriority="high" decoding="async"></h1>
       <div class="hero-fan" id="hero-fan" aria-label="Voitures de prestige">
-        <div class="fan-car" style="--car:url(img/car-maybach.webp)" data-name="Maybach"><img src="img/car-maybach.webp" alt="Maybach" draggable="false" decoding="async"><img class="tuned" src="img/car-maybach-tuned.webp?v=55" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
-        <div class="fan-car" style="--car:url(img/car-lambo.webp)" data-name="Lamborghini"><img src="img/car-lambo.webp" alt="Lamborghini" draggable="false" decoding="async"><img class="tuned" src="img/car-lambo-tuned.webp?v=55" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
-        <div class="fan-car" style="--car:url(img/car-ferrari.webp)" data-name="Ferrari"><img src="img/car-ferrari.webp" alt="Ferrari" draggable="false" decoding="async"><img class="tuned" src="img/car-ferrari-tuned.webp?v=55" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
-        <div class="fan-car" style="--car:url(img/car-bugatti.webp)" data-name="Bugatti"><img src="img/car-bugatti.webp" alt="Bugatti" draggable="false" decoding="async"><img class="tuned" src="img/car-bugatti-tuned.webp?v=55" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
-        <div class="fan-car" style="--car:url(img/car-koenig.webp)" data-name="Koenigsegg"><img src="img/car-koenig.webp" alt="Koenigsegg" draggable="false" decoding="async"><img class="tuned" src="img/car-koenig-tuned.webp?v=55" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
-        <div class="fan-car" style="--car:url(img/car-rolls.webp)" data-name="Rolls-Royce"><img src="img/car-rolls.webp" alt="Rolls-Royce" draggable="false" decoding="async"><img class="tuned" src="img/car-rolls-tuned.webp?v=55" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
+        <div class="fan-car" style="--car:url(img/car-maybach.webp)" data-name="Maybach"><img src="img/car-maybach.webp" alt="Maybach" draggable="false" decoding="async"><img class="tuned" src="img/car-maybach-tuned.webp?v=56" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
+        <div class="fan-car" style="--car:url(img/car-lambo.webp)" data-name="Lamborghini"><img src="img/car-lambo.webp" alt="Lamborghini" draggable="false" decoding="async"><img class="tuned" src="img/car-lambo-tuned.webp?v=56" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
+        <div class="fan-car" style="--car:url(img/car-ferrari.webp)" data-name="Ferrari"><img src="img/car-ferrari.webp" alt="Ferrari" draggable="false" decoding="async"><img class="tuned" src="img/car-ferrari-tuned.webp?v=56" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
+        <div class="fan-car" style="--car:url(img/car-bugatti.webp)" data-name="Bugatti"><img src="img/car-bugatti.webp" alt="Bugatti" draggable="false" decoding="async"><img class="tuned" src="img/car-bugatti-tuned.webp?v=56" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
+        <div class="fan-car" style="--car:url(img/car-koenig.webp)" data-name="Koenigsegg"><img src="img/car-koenig.webp" alt="Koenigsegg" draggable="false" decoding="async"><img class="tuned" src="img/car-koenig-tuned.webp?v=56" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
+        <div class="fan-car" style="--car:url(img/car-rolls.webp)" data-name="Rolls-Royce"><img src="img/car-rolls.webp" alt="Rolls-Royce" draggable="false" decoding="async"><img class="tuned" src="img/car-rolls-tuned.webp?v=56" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
       </div>
       <p class="tagline">Traque les plus belles voitures dans les rues les plus chics du monde.<br><b>10 clichés</b> sur ta pellicule, garde les <b>3 meilleurs</b>.</p>
     </header>
@@ -67,6 +67,7 @@
       <button id="btn-start-timed" class="btn big timed-btn">⏱ Contre la montre</button>
       <button id="btn-start-world" class="btn big world-btn">🌍 Open World</button>
       <button id="btn-start-bingo" class="btn big bingo-btn">🎯 Car Bingo</button>
+      <button id="btn-start-wanted" class="btn big wanted-btn">🔎 Wanted</button>
     </div>
     <p class="hint">Affronte un ami en direct : 3 manches de 5 minutes, puis chacun note les photos de l'autre.</p>
     <p class="error" id="home-error"></p>
@@ -376,6 +377,24 @@
   </div>
 </div>
 
+<div class="modal" id="modal-wanted">
+  <div class="modal-box bingo-box">
+    <h2>🔎 Wanted</h2>
+    <div class="wanted-diff" id="wanted-diff">
+      <button class="btn" type="button" data-diff="easy">Facile</button>
+      <button class="btn" type="button" data-diff="normal">Normal</button>
+      <button class="btn" type="button" data-diff="expert">Expert</button>
+    </div>
+    <p class="muted small" id="wanted-desc"></p>
+    <div class="wanted-card" id="wanted-card"></div>
+    <label class="field"><span>Destination</span><select id="wanted-dest"></select></label>
+    <p class="error" id="wanted-error"></p>
+    <button class="btn primary" id="btn-wanted-go">Lancer la traque</button>
+    <button class="btn" id="btn-wanted-reroll">Autre cible</button>
+    <button class="btn ghost" id="btn-wanted-cancel">Annuler</button>
+  </div>
+</div>
+
 <div class="modal" id="modal-pause">
   <div class="modal-box pause-box">
     <h2>Pause</h2>
@@ -440,13 +459,13 @@
   </div>
 </div>
 
-<script src="data.js?v=55" defer></script>
-<script src="cars.js?v=55" defer></script>
-<script src="progress.js?v=55" defer></script>
-<script src="game.js?v=55" defer></script>
-<script src="jury.js?v=55" defer></script>
-<script src="cardex-ui.js?v=55" defer></script>
-<script src="modes.js?v=55" defer></script>
-<script src="modes-ui.js?v=55" defer></script>
+<script src="data.js?v=56" defer></script>
+<script src="cars.js?v=56" defer></script>
+<script src="progress.js?v=56" defer></script>
+<script src="game.js?v=56" defer></script>
+<script src="jury.js?v=56" defer></script>
+<script src="cardex-ui.js?v=56" defer></script>
+<script src="modes.js?v=56" defer></script>
+<script src="modes-ui.js?v=56" defer></script>
 </body>
 </html>

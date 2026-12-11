@@ -134,6 +134,7 @@ function goHome() {
   leaveDuel();
   stopTimed();
   state.bingo = null;
+  state.wanted = null;
   if (typeof bingoPanel === 'function') bingoPanel(false);
   clearSolo();
   state.noMove = false;
@@ -147,17 +148,19 @@ async function startGame(timedMs, mode) {
   closeModal('#modal-timed');
   if (!checkIdentity()) return false;
   state.bingo = (mode && mode.bingo) || null;
+  state.wanted = (mode && mode.wanted) || null;
   const choice = $('#dest').value;
-  const spot = choice === 'random' ? pick(SPOTS) : spotById(choice);
+  const spot = (mode && mode.spot) || (choice === 'random' ? pick(SPOTS) : spotById(choice));
   state.noMove = false;
   try {
     await beginSession({ spot });
     if (Number.isFinite(timedMs) && timedMs > 0) startTimed(timedMs);
-    if (state.bingo) bingoStarted();
+    if (state.bingo || state.wanted) modeStarted();
     return true;
   } catch (e) {
     console.error(e);
     state.bingo = null;
+    state.wanted = null;
     homeError(e.message || 'Impossible de démarrer.');
     return false;
   }
@@ -175,7 +178,7 @@ function startTimed(ms, left) {
     if (!t.over && timedNow(t) >= t.endsAt) timedOver();
   }, 250);
   renderTimedBar();
-  if (left == null && !state.bingo) toast(`⏱ Contre la montre : ${fmtClock(ms)} pour tes 10 clichés. C'est parti !`, 3000);
+  if (left == null && !state.bingo && !state.wanted) toast(`⏱ Contre la montre : ${fmtClock(ms)} pour tes 10 clichés. C'est parti !`, 3000);
 }
 const timedNow = (t) => t.pausedAt || Date.now();
 const fmtClock = (ms) => { const s = Math.ceil(Math.max(0, ms) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -222,7 +225,7 @@ function renderTimedBar() {
   const left = timedLeft();
   const low = !t.over && left <= 15000;
   bar.innerHTML = `<span class="clock${low ? ' low' : ''}">${t.pausedAt ? '⏸ ' : ''}${t.over ? '0:00' : fmtClock(left)}</span>
-    ${state.bingo && typeof bingoChipHtml === 'function' ? bingoChipHtml() : `<span class="opp">Contre la montre · <b>${fmtClock(t.ms)}</b> · 📷 ${state.shots.length}/${MAX_SHOTS}</span>`}`;
+    ${(state.bingo || state.wanted) && typeof modeChipHtml === 'function' ? modeChipHtml() : `<span class="opp">Contre la montre · <b>${fmtClock(t.ms)}</b> · 📷 ${state.shots.length}/${MAX_SHOTS}</span>`}`;
 }
 
 // Démarre une séance photo : soit vers une ville (spot), soit au départ imposé d'un duel (start)
@@ -1309,7 +1312,7 @@ async function identifyCar(shot) {
   refreshCarTags(shot);
   if (state.previewId === shot.id) armPreviewTimer(shot, 6000);
   if (shot.kept) registerKept(shot); // photo déjà gardée : le CarDex attendait la fin de l'identification
-  if (state.bingo) bingoOnCar(shot);
+  if (state.bingo || state.wanted) modeOnCar(shot);
 }
 
 // Étiquette grise, texte blanc, posée sur la photo
@@ -2068,7 +2071,7 @@ async function goToResults(shots) {
   state.mine = shots;
   show('screen-results');
   progressAfterGame(shots);
-  if (typeof bingoResults === 'function') bingoResults();
+  if (typeof modeResults === 'function') modeResults();
   const box = $('#results');
   box.innerHTML = '';
   const total = shots.reduce((t, s) => t + shotValue(s), 0);
@@ -2234,6 +2237,7 @@ function saveSolo() {
       selected: state.selected, edits: state.edits, editIndex: state.editIndex,
       timed: state.timed ? { ms: state.timed.ms, left: Math.round(timedLeft() / 1000) * 1000, over: state.timed.over } : undefined,
       bingo: state.bingo || undefined,
+      wanted: state.wanted || undefined,
     });
     if (json === saveSolo.last && Date.now() - saveSolo.at < 60000) return; // rien de neuf
     saveSolo.last = json;
@@ -2296,8 +2300,9 @@ async function resumeSolo(sv) {
     renderFilm();
     renderStrip();
     state.bingo = sv.bingo && sv.bingo.grid ? sv.bingo : null;
+    state.wanted = sv.wanted && sv.wanted.target ? sv.wanted : null;
     if (sv.timed) { startTimed(sv.timed.ms, sv.timed.left); if (sv.timed.over) state.timed.over = true; }
-    if (state.bingo && typeof bingoStarted === 'function') bingoStarted(true);
+    if ((state.bingo || state.wanted) && typeof modeStarted === 'function') modeStarted(true);
     if (sv.screen === 'select' || sv.screen === 'edit') goToSelection();
     if (sv.screen === 'edit' && state.selected.length) {
       goToEdit();
@@ -3454,7 +3459,7 @@ function onEscape() {
   if (previewBig()) { setPreviewBig(false); return; }
   const busy = anyModalOpen() || travelOpen || state.aiming || state.previewId;
   const bingoOpen = typeof bingoPanelOpen === 'function' && bingoPanelOpen();
-  closeModal('#modal-travel'); closeModal('#modal-timed'); closeModal('#modal-car'); closeModal('#modal-bingo'); bingoPanel(false); closeTravelMenu(); setAiming(false); hidePreview();
+  closeModal('#modal-travel'); closeModal('#modal-timed'); closeModal('#modal-car'); closeModal('#modal-bingo'); closeModal('#modal-wanted'); bingoPanel(false); closeTravelMenu(); setAiming(false); hidePreview();
   if (busy || bingoOpen || !PAUSE_SCREENS.includes(document.body.dataset.screen)) return;
   openPause();
 }
