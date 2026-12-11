@@ -128,3 +128,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 2026-12-11 · Accueil : le carrousel des 6 voitures (animation, flash et versions tunées) revient dans la rue du bloc solo, à la place de la Rolls seule. Cache `?v=76`.
 - 2026-12-11 · CarDex mobile : les boutons de rareté (Commune, Courante…) passent à la ligne au lieu de défiler. Cache `?v=77`.
 - 2026-12-11 · CarDex ordinateur : phrase d'intro sur une seule ligne. Cache `?v=78`.
+- 2026-12-11 · Accueil : la liste « Destination de départ » s'ouvre par-dessus les autres blocs au lieu d'être coupée par le bloc solo. Cache `?v=79`.
