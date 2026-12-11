@@ -126,11 +126,12 @@
       custom: {},        // modèles ajoutés au CarDex par l'IA (id → définition), propres à ce joueur
       favorites: [],
       cities: {},        // destinations où une partie a été terminée
-      stats: { games: 0, kept: 0, duels: 0, duelWins: 0, shots: 0, worldGames: 0, nightGames: 0, duelStreak: 0, bestStreak: 0, judged: 0, bestScore: 0, scores90: 0, perfectFrames: 0, missions: 0, bingoGames: 0, bingos: 0, bingoFull: 0, bingoCells: 0, wantedGames: 0, wantedFound: 0, wantedExpert: 0 },
+      stats: { games: 0, kept: 0, duels: 0, duelWins: 0, shots: 0, worldGames: 0, nightGames: 0, duelStreak: 0, bestStreak: 0, judged: 0, bestScore: 0, scores90: 0, perfectFrames: 0, missions: 0, bingoGames: 0, bingos: 0, bingoFull: 0, bingoCells: 0, wantedGames: 0, wantedFound: 0, wantedExpert: 0, contracts: 0 },
       opponents: {},     // pseudo de l'adversaire → nombre de duels
       trophies: {},      // id du trophée → date de déblocage
       missions: {},      // missions du jour et de la semaine (voir modes.js)
       collections: {},   // collections thématiques terminées (id → date)
+      contracts: {},     // contrats acceptés et livrés de la période en cours (voir modes.js)
       daily: {},         // défi du jour : { days: { 'AAAA-MM-JJ': { score, started, at } }, best, streak, bestStreak, last }
       rewarded: [],      // clés déjà récompensées (photos, parties, duels) : pas de double XP après F5
     };
@@ -140,7 +141,7 @@
     if (!p || typeof p !== 'object') return newProfile();
     const base = newProfile(p.created || Date.now());
     const out = { ...base, ...p };
-    for (const k of ['discoveries', 'others', 'custom', 'cities', 'opponents', 'trophies', 'missions', 'collections']) if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
+    for (const k of ['discoveries', 'others', 'custom', 'cities', 'opponents', 'trophies', 'missions', 'collections', 'daily', 'contracts']) if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
     for (const k of ['favorites', 'rewarded']) if (!Array.isArray(out[k])) out[k] = [];
     out.stats = { ...base.stats, ...(p.stats || {}) };
     out.xp = Math.max(0, Math.round(+out.xp || 0));
@@ -372,6 +373,8 @@
     { id: 'bingo-10', cat: 'Modes de jeu', name: 'Habitué du Bingo', desc: 'Gagner 10 parties de Car Bingo.', tier: 'argent', goal: 10, value: (p) => p.stats.bingos },
     { id: 'collections-1', cat: 'Collection', name: 'Thématique', desc: 'Terminer une collection thématique.', tier: 'argent', goal: 1, value: (p) => Object.keys(p.collections || {}).length },
     { id: 'collections-5', cat: 'Collection', name: 'Conservateur', desc: 'Terminer 5 collections thématiques.', tier: 'or', goal: 5, value: (p) => Object.keys(p.collections || {}).length },
+    { id: 'contracts-1', cat: 'Modes de jeu', name: 'Premier client', desc: 'Livrer un contrat.', tier: 'bronze', goal: 1, value: (p) => p.stats.contracts || 0 },
+    { id: 'contracts-10', cat: 'Modes de jeu', name: 'Photographe recherché', desc: 'Livrer 10 contrats.', tier: 'or', goal: 10, value: (p) => p.stats.contracts || 0 },
     { id: 'daily-1', cat: 'Modes de jeu', name: 'Rendez-vous quotidien', desc: 'Terminer un défi du jour.', tier: 'bronze', goal: 1, value: (p) => Object.values((p.daily && p.daily.days) || {}).filter((d) => d && d.score != null).length },
     { id: 'daily-7', cat: 'Modes de jeu', name: 'Semaine parfaite', desc: 'Terminer le défi du jour 7 jours de suite.', tier: 'or', goal: 7, value: (p) => (p.daily && p.daily.bestStreak) || 0 },
     { id: 'missions-10', cat: 'Modes de jeu', name: 'Au rapport', desc: 'Accomplir 10 missions.', tier: 'bronze', goal: 10, value: (p) => p.stats.missions },

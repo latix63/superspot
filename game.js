@@ -57,6 +57,7 @@ function show(id) {
   setTimeout(saveSolo);
   if (state.timed) renderTimedBar();
   if (id === 'screen-game') layoutViewfinder();
+  else if (typeof bingoPanel === 'function') bingoPanel(false);
   window.scrollTo(0, 0);
 }
 
@@ -2187,9 +2188,11 @@ function packEdit(e) {
   for (const k of Object.keys(DEFAULT_EDIT)) if (e[k] !== DEFAULT_EDIT[k]) out[k] = e[k];
   return out;
 }
-// Règle du duel : 'notes' (notation humaine), 'price' (cote), 'jury' (jury IA /100)
-const ruleOf = (r) => (r === 'price' || r === 'jury' ? r : 'notes');
-const autoRule = (live) => live.rule === 'price' || live.rule === 'jury'; // pas de notation par l'adversaire
+// Règle du duel : 'notes' (notation humaine), 'price' (cote), 'jury' (jury IA /100), 'rarity' (rareté du CarDex)
+const ruleOf = (r) => (['price', 'jury', 'rarity', 'bingo', 'wanted'].includes(r) ? r : 'notes');
+const autoRule = (live) => live.rule !== 'notes'; // pas de notation par l'adversaire
+const modeRule = (live) => !!live && (live.rule === 'bingo' || live.rule === 'wanted'); // Car Bingo / Wanted : un score par manche, pas par photo
+const RARITY_MAX = 400; // points d'une Mythique (MODES.DAILY_POINTS)
 
 function packShot(s) {
   const o = { s: s.spotId, h: r1(s.heading), t: r1(s.pitch), f: r1(s.fov), e: packEdit(editOf(s)) };
@@ -2198,6 +2201,7 @@ function packShot(s) {
   if (s.car && s.car.label) o.c = s.car.label;
   if (shotValue(s)) o.v = Math.round(shotValue(s) / 1000); // cote en k€
   if (s.juryTotal != null) o.j = s.juryTotal; // note du jury IA /100
+  if (s.rarPts != null) { o.r = s.rarPts; if (s.rarCode) o.k = s.rarCode; } // Rarity Battle : points de rareté
   if (s.addr) o.a = s.addr;
   if (s.ll) o.l = s.ll;
   return o;
@@ -2211,6 +2215,8 @@ function unpackShot(o, id, by) {
   };
   if (o.c) shot.car = { status: 'ok', label: String(o.c).slice(0, 70), value: clamp((Number(o.v) || 0) * 1000, 0, 100e6) };
   if (o.j != null) shot.juryTotal = clamp(Math.round(Number(o.j) || 0), 0, 100);
+  if (o.r != null) shot.rarPts = clamp(Math.round(Number(o.r) || 0), 0, RARITY_MAX);
+  if (typeof o.k === 'string' && P.CONFIG.rarity[o.k]) shot.rarCode = o.k;
   if (o.a) shot.addr = String(o.a).slice(0, 120);
   if (Array.isArray(o.l) && o.l.length === 2 && o.l.every(Number.isFinite)) shot.ll = o.l;
   shot.src = o.d != null
@@ -2403,6 +2409,10 @@ function resetRound(live, r) {
   live.myNotes = null;
   live.oppPhotos = null;
   live.oppNotes = null;
+  live.mySc = 0;
+  live.oppSc = 0;
+  state.bingo = null;
+  state.wanted = null;
   live.start = null;
   live.graceUsed = false;
   Object.assign(live.opp, { shots: 0, phase: 'game', city: '' });
@@ -2420,7 +2430,7 @@ function saveDuel() {
       code: live.code, role: live.role, id: live.id, oppId: live.oppId, oppName: live.opp.name,
       round: live.round, scores: live.scores, spotId: live.spotId, start: live.start, endsAt: live.endsAt + (live.pausedAt ? Date.now() - live.pausedAt : 0), graceUsed: live.graceUsed,
       noMove: live.noMove, history: live.history, rule: live.rule,
-      myPacked: live.myPacked, myNotes: live.myNotes, oppPhotos: live.oppPhotos, oppNotes: live.oppNotes,
+      myPacked: live.myPacked, myNotes: live.myNotes, oppPhotos: live.oppPhotos, oppNotes: live.oppNotes, mySc: live.mySc || 0, oppSc: live.oppSc || 0,
       t: Date.now(),
     }));
   } catch (e) { /* stockage plein ou bloqué */ }
@@ -2570,7 +2580,7 @@ async function rejoinDuel() {
   const live = newLive(sv.role, sv.code, sv.id);
   Object.assign(live, {
     oppId: sv.oppId, round: sv.round || 1, scores: sv.scores || [], spotId: sv.spotId, start: sv.start,
-    endsAt: sv.endsAt || 0, graceUsed: !!sv.graceUsed, noMove: !!sv.noMove, history: sv.history || [], rule: ruleOf(sv.rule), myPacked: sv.myPacked, myNotes: sv.myNotes, oppPhotos: sv.oppPhotos, oppNotes: sv.oppNotes,
+    endsAt: sv.endsAt || 0, graceUsed: !!sv.graceUsed, noMove: !!sv.noMove, history: sv.history || [], rule: ruleOf(sv.rule), myPacked: sv.myPacked, myNotes: sv.myNotes, oppPhotos: sv.oppPhotos, oppNotes: sv.oppNotes, mySc: +sv.mySc || 0, oppSc: +sv.oppSc || 0,
     back: true,
   });
   live.opp.name = sv.oppName || '';
@@ -2737,6 +2747,9 @@ function onDuelMessage(m) {
       guestStart(m.start);
       if (live.rule === 'price' && r === 1) toast('Règle : les 3 voitures les plus chères gagnent ! 💰', 4000);
       if (live.rule === 'jury' && r === 1) toast('Règle : le jury IA note les photos sur 100 ! 🤖', 4000);
+      if (live.rule === 'bingo' && r === 1) toast('Règle : Car Bingo, la même grille pour vous deux ! 🎯', 4000);
+      if (live.rule === 'wanted' && r === 1) toast('Règle : Wanted, le premier qui photographie la cible ! 🔎', 4000);
+      if (live.rule === 'rarity' && r === 1) toast('Règle : Rarity Battle, les voitures les plus rares gagnent ! 💎', 4000);
       break;
     }
     case 'status':
@@ -2747,6 +2760,7 @@ function onDuelMessage(m) {
     case 'done':
       if (m.r && m.r !== live.round) break;
       live.oppPhotos = Array.isArray(m.photos) ? m.photos.slice(0, KEEP) : [];
+      live.oppSc = Math.max(0, Math.min(9999, Math.round(+m.sc || 0)));
       live.opp.phase = 'done';
       renderDuelBar();
       maybeStartRating();
@@ -2793,7 +2807,7 @@ async function onSync(m) {
   if (m.photos) live.oppPhotos = m.photos.slice(0, KEEP);
   if (m.notes && !autoRule(live)) live.oppNotes = m.notes.map((n) => clamp(n | 0, 1, 10));
   // ce que l'adversaire n'a pas reçu de moi, je le renvoie
-  if (live.myPacked && !m.gotPhotos) send({ t: 'done', r: live.round, photos: live.myPacked });
+  if (live.myPacked && !m.gotPhotos) send({ t: 'done', r: live.round, photos: live.myPacked, sc: live.mySc || 0 });
   if (live.myNotes && !m.gotNotes && !autoRule(live)) send({ t: 'notes', r: live.round, notes: live.myNotes });
   closeModal('#modal-duel');
   toast(`De retour dans la partie contre ${live.opp.name} !`, 3000);
@@ -2923,6 +2937,7 @@ function startDuelClock(endsAt) {
   if (!live) return;
   live.endsAt = endsAt || Date.now() + DUEL_MS;
   setPhase('game');
+  if (modeRule(live) && typeof duelModeStart === 'function') duelModeStart(live, !!endsAt);
   if (Date.now() >= live.endsAt) { timeUp(); return; }
   clearInterval(live.tick);
   live.tick = setInterval(() => {
@@ -2968,8 +2983,10 @@ function renderDuelBar() {
   }
   const o = live.opp;
   const status = o.left ? 'déconnecté' : (PHASES[o.phase] || '');
+  const chip = huntMode() && !live.mineDone && typeof modeChipHtml === 'function';
+  if (chip) { bar.innerHTML = `<span class="clock${low ? ' low' : ''}">${clock}</span><span class="opp">M${live.round}/${ROUNDS} · <b>${esc(o.name)}</b> · 📷 ${o.shots}</span>${modeChipHtml()}`; return; }
   bar.innerHTML = `<span class="clock${low ? ' low' : ''}">${clock}</span>
-    <span class="opp">${live.rule === 'price' ? '💰 ' : live.rule === 'jury' ? '🤖 ' : ''}Manche ${live.round}/${ROUNDS} · <b>${esc(o.name)}</b> · 📷 ${o.shots}/${MAX_SHOTS}${o.city ? ` · ${esc(o.city)}` : ''} · ${status}</span>`;
+    <span class="opp">${live.rule === 'price' ? '💰 ' : live.rule === 'jury' ? '🤖 ' : live.rule === 'rarity' ? '💎 ' : ''}Manche ${live.round}/${ROUNDS} · <b>${esc(o.name)}</b> · 📷 ${o.shots}/${MAX_SHOTS}${o.city ? ` · ${esc(o.city)}` : ''} · ${status}</span>`;
 }
 
 // ---------- Fin du chrono / envoi des photos ----------
@@ -3009,13 +3026,18 @@ function forceFinish() {
 async function submitMine(shots) {
   const live = state.live;
   progressAfterGame(shots, `${live.code}:${live.round}`);
-  if (live.rule === 'price' && shots.some((s) => s.car && s.car.status === 'pending')) {
-    // règle « voitures les plus chères » : on attend la cote de chaque voiture (25 s au plus)
-    showWait('Estimation de la cote…');
+  if ((live.rule === 'price' || live.rule === 'rarity') && shots.some((s) => s.car && s.car.status === 'pending')) {
+    // règles « voitures les plus chères » et « Rarity Battle » : on attend l'identification de chaque voiture (25 s au plus)
+    showWait(live.rule === 'price' ? 'Estimation de la cote…' : 'Identification des voitures…');
     $('#wait-sub').textContent = 'Gemini termine l\'identification de tes voitures.';
     const t0 = Date.now();
     while (shots.some((s) => s.car && s.car.status === 'pending') && Date.now() - t0 < 25000) await new Promise((r) => setTimeout(r, 400));
     if (state.live !== live) return;
+  }
+  if (live.rule === 'rarity') {
+    // Rarity Battle : points selon la rareté du CarDex (identique pour les deux joueurs), un même modèle ne compte qu'une fois
+    const sc = window.MODES ? MODES.dailyScore(shots.map((s) => s.car), '') : { rows: [] };
+    shots.forEach((s, i) => { const r = sc.rows[i] || {}; s.rarPts = r.pts || 0; s.rarCode = r.rarity || ''; });
   }
   if (live.rule === 'jury') {
     // règle « jury IA » : chacun fait noter ses 3 photos par Gemini avant de les envoyer (même modèle, même barème)
@@ -3040,7 +3062,8 @@ async function submitMine(shots) {
   live.mineDone = true;
   live.myShots = shots;
   live.myPacked = shots.map(packShot);
-  send({ t: 'done', r: live.round, photos: live.myPacked });
+  live.mySc = modeRule(live) && typeof duelModeScore === 'function' ? duelModeScore() : 0;
+  send({ t: 'done', r: live.round, photos: live.myPacked, sc: live.mySc });
   setPhase('done');
   showWait();
   maybeStartRating();
@@ -3070,7 +3093,14 @@ function maybeStartRating() {
   if (!live || !live.mineDone || !live.oppPhotos || state.challenge) return;
   if (autoRule(live)) {
     // pas de notation : chacun lit la cote (ou la note du jury IA) des 3 photos de l'autre, le verdict est immédiat
-    const vals = (arr) => (arr || []).map((p) => (live.rule === 'jury' ? clamp(Math.round(Number(p.j) || 0), 0, 100) : clamp((Number(p.v) || 0) * 1000, 0, 100e6)));
+    if (modeRule(live)) {
+      live.oppNotes = [Math.max(0, Math.round(+live.mySc || 0))];
+      live.myNotes = [Math.max(0, Math.round(+live.oppSc || 0))];
+      buildChallenge(live);
+      maybeVerdict();
+      return;
+    }
+    const vals = (arr) => (arr || []).map((p) => (live.rule === 'jury' ? clamp(Math.round(Number(p.j) || 0), 0, 100) : live.rule === 'rarity' ? clamp(Math.round(Number(p.r) || 0), 0, RARITY_MAX) : clamp((Number(p.v) || 0) * 1000, 0, 100e6)));
     live.oppNotes = vals(live.myPacked);  // « points reçus » par moi = cote de mes voitures
     live.myNotes = vals(live.oppPhotos);  // « points donnés » à l'adversaire = cote des siennes
     buildChallenge(live);
@@ -3215,7 +3245,9 @@ async function renderRanking(ch) {
   box.hidden = false;
   const isPrice = live.rule === 'price';
   const isJury = live.rule === 'jury';
-  box.appendChild(el('h2', 'ranking-title', isPrice ? '💰 Les voitures les plus chères' : isJury ? '🤖 Les meilleures notes du jury IA' : '🏆 Classement des meilleures photos'));
+  const isRar = live.rule === 'rarity';
+  const isMode = modeRule(live);
+  box.appendChild(el('h2', 'ranking-title', isMode ? '📸 Vos photos du duel' : isPrice ? '💰 Les voitures les plus chères' : isJury ? '🤖 Les meilleures notes du jury IA' : isRar ? '💎 Les voitures les plus rares' : '🏆 Classement des meilleures photos'));
   const cols = el('div', 'ranking-cols');
   box.appendChild(cols);
   const medals = ['🥇', '🥈', '🥉'];
@@ -3236,7 +3268,7 @@ async function renderRanking(ch) {
       const card = el('div', 'result-card ranking-card');
       const canvas = await photoCanvas(shot);
       card.appendChild(canvas);
-      const body = el('div', 'body', `<div class="title-row"><b>${medals[k] || `#${k + 1}`} ${esc(shot.city)} · manche ${it.r}</b><span class="pts">${isPrice ? `💰 ${fmtEuro(it.note)}` : `${it.note || '–'}<small>/${isJury ? 100 : 10}</small>`}</span></div>${isPrice && shot.car && shot.car.label ? `<div class="muted small">🚘 ${esc(shot.car.label)}</div>` : ''}${locHtml(shot)}`);
+      const body = el('div', 'body', `<div class="title-row"><b>${isMode ? '' : medals[k] || `#${k + 1}`} ${esc(shot.city)} · manche ${it.r}</b><span class="pts">${isMode ? '' : isPrice ? `💰 ${fmtEuro(it.note)}` : isRar ? `💎 ${it.note || 0} pts` : `${it.note || '–'}<small>/${isJury ? 100 : 10}</small>`}</span></div>${(isPrice || isRar) && shot.car && shot.car.label ? `<div class="muted small">🚘 ${esc(shot.car.label)}</div>` : ''}${locHtml(shot)}`);
       const dl = el('button', 'btn small', 'Télécharger');
       const fname = `superspot-top-${name}-${k + 1}.png`;
       dl.addEventListener('click', () => downloadCanvas(canvas, fname));
@@ -3263,6 +3295,8 @@ async function showVerdict() {
   const live = state.live;
   const isPrice = !!live && live.rule === 'price';
   const isJury = !!live && live.rule === 'jury';
+  const isRar = !!live && live.rule === 'rarity';
+  const isMode = modeRule(live);
   const max = KEEP * (isJury ? 100 : 10);
   const pts = (n) => (isPrice ? fmtEuro(n) : String(n));
   const round = live ? live.round : 1;
@@ -3289,6 +3323,8 @@ async function showVerdict() {
   }
   $('#verdict-sub').textContent = isPrice
     ? `Valeur des garages après ${round} manche${round > 1 ? 's' : ''} : ${ch.a.name} ${fmtEuro(cumA)}  —  ${ch.b.name} ${fmtEuro(cumB)}  (${detail}). Cotes estimées par Gemini.${next}`
+    : isMode ? `${live.rule === 'bingo' ? 'Car Bingo' : 'Wanted'} après ${round} manche${round > 1 ? 's' : ''} : ${ch.a.name} ${cumA} pts  —  ${ch.b.name} ${cumB} pts  (${detail}). ${live.rule === 'bingo' ? '10 points par case cochée, 30 par ligne.' : 'Cible trouvée = 100 points + 1 point par seconde restante.'}${next}`
+    : isRar ? `Points de rareté après ${round} manche${round > 1 ? 's' : ''} : ${ch.a.name} ${cumA} pts  —  ${ch.b.name} ${cumB} pts  (${detail}). Commune 10, Courante 20, Peu commune 35, Rare 60, Épique 100, Légendaire 200, Mythique 400 ; un même modèle ne compte qu'une fois par manche.${next}`
     : `${isJury ? 'Notes du jury IA après' : 'Total après'} ${round} manche${round > 1 ? 's' : ''} : ${ch.a.name} ${cumA}/${max * round}  —  ${ch.b.name} ${cumB}/${max * round}  (${detail}).${next}`;
   $('#btn-next-round').hidden = last || !live || live.role !== 'host';
   $('#btn-verdict-new').textContent = last || !live ? 'Retour à l\'accueil' : 'Quitter le duel';
@@ -3304,11 +3340,13 @@ async function showVerdict() {
     const col = el('div', 'verdict-col' + (win ? ' winner' : ''));
     if (win) col.appendChild(el('span', 'win-sticker', last ? 'Champion' : 'Vainqueur'));
     col.appendChild(el('div', 'verdict-head',
-      `<span class="verdict-name">${win ? '<i class="win-cup">🏆</i>' : ''}${plateHtml(p.name)}</span><span class="score-big">${isPrice ? fmtEuro(total) : `${total}<small>/${max}</small>`}</span>`));
+      `<span class="verdict-name">${win ? '<i class="win-cup">🏆</i>' : ''}${plateHtml(p.name)}</span><span class="score-big">${isPrice ? fmtEuro(total) : isRar || isMode ? `${total}<small> pts</small>` : `${total}<small>/${max}</small>`}</span>`));
     const isMe = !!live && ((live.role === 'host') === (p === ch.a));
     col.appendChild(el('div', 'muted small', isPrice
       ? `${isMe ? 'Tes voitures' : `Voitures de ${esc(p.name)}`} · cote estimée · manche ${round}/${ROUNDS}`
       : isJury ? `${isMe ? 'Tes photos' : `Photos de ${esc(p.name)}`}, notées par le jury IA · manche ${round}/${ROUNDS}`
+      : isRar ? `${isMe ? 'Tes voitures' : `Voitures de ${esc(p.name)}`} · rareté du CarDex · manche ${round}/${ROUNDS}`
+      : isMode ? `${isMe ? 'Tes photos' : `Photos de ${esc(p.name)}`} · ${live.rule === 'bingo' ? 'score de la grille' : total ? 'cible trouvée' : 'cible manquée'} · manche ${round}/${ROUNDS}`
       : `${isMe ? 'Tes photos' : `Photos de ${esc(p.name)}`}, notées par ${isMe ? esc(live.opp.name) : 'toi'} · manche ${round}/${ROUNDS}`));
     if (!p.shots.length) col.appendChild(el('p', 'muted', 'Aucune photo.'));
     for (const [i, shot] of p.shots.entries()) {
@@ -3316,8 +3354,9 @@ async function showVerdict() {
       const canvas = await photoCanvas(shot);
       card.appendChild(canvas);
       const note = notes && notes[i] ? notes[i] : '–';
-      const ptsHtml = isPrice ? `💰 ${fmtEuro(notes && notes[i])}` : isJury ? `🤖 ${notes && notes[i] != null ? notes[i] : '–'}<small>/100</small>` : `${note}<small>/10</small>`;
-      const label = isPrice && shot.car && shot.car.label ? `<div class="muted small">🚘 ${esc(shot.car.label)}</div>` : '';
+      const rc = shot.rarCode && P.CONFIG.rarity[shot.rarCode];
+      const ptsHtml = isMode ? '' : isPrice ? `💰 ${fmtEuro(notes && notes[i])}` : isRar ? `💎 ${notes && notes[i] ? notes[i] : 0} pts` : isJury ? `🤖 ${notes && notes[i] != null ? notes[i] : '–'}<small>/100</small>` : `${note}<small>/10</small>`;
+      const label = (isPrice || isRar) && shot.car && shot.car.label ? `<div class="muted small">🚘 ${esc(shot.car.label)}${isRar && rc ? ` · <b style="color:${rc.color}">${esc(rc.name)}</b>` : ''}</div>` : isRar ? '<div class="muted small">Voiture non reconnue</div>' : '';
       const body = el('div', 'body', `<div class="title-row"><b>${esc(shot.city)}</b><span class="pts">${ptsHtml}</span></div>${label}${locHtml(shot)}`);
       const dl = el('button', 'btn small', 'Télécharger');
       dl.addEventListener('click', () => downloadCanvas(canvas, `superspot-duel-${p.name}-${i + 1}.png`));
@@ -3471,7 +3510,7 @@ function onEscape() {
   if (previewBig()) { setPreviewBig(false); return; }
   const busy = anyModalOpen() || travelOpen || state.aiming || state.previewId;
   const bingoOpen = typeof bingoPanelOpen === 'function' && bingoPanelOpen();
-  closeModal('#modal-travel'); closeModal('#modal-timed'); closeModal('#modal-car'); closeModal('#modal-bingo'); closeModal('#modal-wanted'); closeModal('#modal-daily'); bingoPanel(false); closeTravelMenu(); setAiming(false); hidePreview();
+  closeModal('#modal-travel'); closeModal('#modal-timed'); closeModal('#modal-car'); closeModal('#modal-bingo'); closeModal('#modal-wanted'); closeModal('#modal-daily'); closeModal('#modal-contracts'); bingoPanel(false); closeTravelMenu(); setAiming(false); hidePreview();
   if (busy || bingoOpen || !PAUSE_SCREENS.includes(document.body.dataset.screen)) return;
   openPause();
 }

@@ -1389,3 +1389,21 @@ select optgroup { color: #9aa0ab; font-style: normal; }
 .daily-list { list-style: none; margin: 8px 0 10px; padding: 0; }
 .daily-list li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .daily-list li b { color: var(--gold); white-space: nowrap; }
+
+/* ---------- Contrats ---------- */
+.missions-strip.contracts-strip { margin-top: -8px; }
+.contracts-end { margin: 0 0 10px; }
+.contract-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: rgba(255, 255, 255, .03); }
+.contract-card.active { border-color: var(--gold); box-shadow: 0 0 14px rgba(255, 196, 61, .2); }
+.contract-card.done { opacity: .7; }
+.contract-head { display: flex; align-items: center; gap: 10px; }
+.contract-head > div { flex: 1; min-width: 0; }
+.contract-head .wanted-kicker { margin: 0; }
+.contract-icon { font-size: 1.6rem; }
+.contract-xp { color: var(--gold); font-weight: 800; white-space: nowrap; }
+.contract-req { margin: 8px 0 10px; padding-left: 18px; line-height: 1.5; }
+.contract-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.contract-on { color: var(--gold); font-weight: 700; }
+.contract-done { margin: 0; font-weight: 700; color: #3ecf6e; }
+.contract-card .btn.small { margin: 0; }
+.contract-actions .btn.small { width: auto; }

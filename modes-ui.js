@@ -33,6 +33,7 @@ function initBingoUi() {
   $('#bingo-panel').addEventListener('click', (e) => { if (e.target.closest('.bingo-close')) bingoPanel(false); });
   initWantedUi();
   initDailyUi();
+  initContractsUi();
 }
 
 // ---------- Aiguillage commun (appelé par game.js) ----------
@@ -56,6 +57,7 @@ function burst(kicker, title) {
 }
 // Objectif atteint : on arrête le chrono, puis on passe au choix des photos
 function endHunt(token) {
+  if (state.live) return; // en duel, la manche continue jusqu'au chrono
   if (state.timed) { state.timed.over = true; renderTimedBar(); }
   setTimeout(() => { if ($('#screen-game').classList.contains('active') && (state.bingo === token || state.wanted === token)) { hidePreview(); bingoPanel(false); goToSelection(); } }, 2700);
 }
@@ -218,10 +220,10 @@ function wantedChipHtml() {
 function renderWantedPanel() {
   const w = state.wanted;
   const c = MX.criterion(w.target);
-  $('#bingo-panel').innerHTML = `<div class="bingo-head"><b>🔎 Wanted · ${esc(MX.WANTED[w.diff].name)}</b><span class="muted small"></span><button class="bingo-close" type="button" aria-label="Ranger l'avis">✕</button></div>
+  $('#bingo-panel').innerHTML = `<div class="bingo-head"><b>🔎 Wanted · ${w.duel ? 'Duel' : esc(MX.WANTED[w.diff].name)}</b><span class="muted small"></span><button class="bingo-close" type="button" aria-label="Ranger l'avis">✕</button></div>
     <div class="wanted-card${w.found ? ' found' : ''}"><p class="wanted-kicker">${w.found ? 'Trouvée !' : 'Avis de recherche'}</p><h3>${esc(c ? c.label : '?')}</h3>
     ${(w.hints || []).length ? `<ul class="wanted-hints">${w.hints.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}</div>
-    <p class="bingo-foot muted small">${w.found ? 'Bien joué ! Choisis maintenant tes 3 meilleures photos.' : 'Photographie-la : dès que Gemini la reconnaît, la traque est gagnée. Supprime une photo ratée pour en reprendre une.'}</p>`;
+    <p class="bingo-foot muted small">${w.duel ? (w.found ? 'Trouvée ! Ton score de manche est fixé. Continue tes photos jusqu\'à la fin du chrono.' : 'Le plus rapide marque le plus : 100 points + 1 point par seconde restante quand Gemini la reconnaît.') : w.found ? 'Bien joué ! Choisis maintenant tes 3 meilleures photos.' : 'Photographie-la : dès que Gemini la reconnaît, la traque est gagnée. Supprime une photo ratée pour en reprendre une.'}</p>`;
 }
 function wantedOnCar(shot) {
   const w = state.wanted;
@@ -229,6 +231,7 @@ function wantedOnCar(shot) {
   if (!w || w.found || !shot.car || shot.car.status !== 'ok' || shot.car.src !== 'gemini' || !state.shots.includes(shot)) return;
   if (!MX.wantedMatch(w, shot.car)) return;
   w.found = { shot: shot.id, label: shot.car.label, t: Date.now() };
+  if (state.live) w.found.left = Math.max(0, state.live.endsAt - Date.now()); // duel : le temps restant compte
   if (!state.selected.includes(shot.id)) state.selected.unshift(shot.id); // la photo de la cible est déjà choisie
   state.selected = state.selected.slice(0, KEEP);
   saveSolo();
@@ -344,6 +347,75 @@ async function dailyResults() {
     <p class="muted small">Record : ${d.best || 0} pts · meilleure série : ${d.bestStreak || 0} jour(s). Nouveau défi demain à minuit.</p></div>`;
   renderDailyButton();
   if (r) { queueReveal({ type: 'daily', xp: r.xp, score: r.score, record: r.record, streak: r.streak, levelUp: r.levelUp }); afterProgress(); }
+}
+
+// =====================================================================
+//  Contrats : commandes de clients, une photo précise à livrer
+// =====================================================================
+function initContractsUi() {
+  $('#contracts-strip').addEventListener('click', () => { renderContracts(); openModal('#modal-contracts'); });
+  $('#btn-contracts-close').addEventListener('click', () => closeModal('#modal-contracts'));
+  $('#contracts-list').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-accept],[data-drop]');
+    if (!b) return;
+    if (b.dataset.accept) MX.contractAccept(profile, b.dataset.accept);
+    else MX.contractDrop(profile, b.dataset.drop);
+    saveProfile();
+    renderContracts();
+    renderContractStrip();
+  });
+  renderContractStrip();
+}
+function contractConditions(o) {
+  const out = o.req.map((x) => { const c = MX.criterion(x); return c ? `${c.icon} ${c.label}` : x; });
+  if (o.spot) { const sp = spotById(o.spot); out.push(`📍 À ${sp.name}`); }
+  if (o.jury) out.push(`🤖 Note du jury IA d'au moins ${o.jury}/100`);
+  return out;
+}
+const CONTRACT_KIND = { model: 'Commande précise', combo: 'Shooting thématique', report: 'Reportage', cover: 'Couverture' };
+function renderContracts() {
+  const st = MX.contractState(profile);
+  $('#contracts-end').textContent = `Nouvelles offres dans ${fmtLeft(st.end - Date.now())} · ${st.active}/${st.max} contrat${st.max > 1 ? 's' : ''} en cours`;
+  $('#contracts-list').innerHTML = st.offers.map((o) => `<div class="contract-card ${o.status}">
+      <div class="contract-head"><span class="contract-icon">${esc(o.icon)}</span><div><p class="wanted-kicker">${esc(CONTRACT_KIND[o.kind] || 'Contrat')}</p><b>${esc(o.client)}</b></div><span class="contract-xp">+${o.xp} XP</span></div>
+      <ul class="contract-req">${contractConditions(o).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      ${o.status === 'done' ? '<p class="contract-done">✅ Livré</p>'
+        : o.status === 'active' ? `<div class="contract-actions"><span class="contract-on">En cours</span><button class="btn small ghost" type="button" data-drop="${o.id}">Abandonner</button></div>`
+        : `<button class="btn small primary" type="button" data-accept="${o.id}"${st.active >= st.max ? ' disabled' : ''}>Accepter</button>`}
+    </div>`).join('');
+}
+function renderContractStrip() {
+  const box = $('#contracts-strip');
+  if (!box) return;
+  const st = MX.contractState(profile);
+  const done = st.offers.filter((o) => o.status === 'done').length;
+  box.innerHTML = `<span>💼 Contrats</span><b>${st.active ? `${st.active} en cours` : 'Offres disponibles'}</b><b>${done}/${st.offers.length} livrés</b><span class="ms-go">›</span>`;
+}
+
+// =====================================================================
+//  Car Bingo et Wanted en duel : même grille / même cible pour les deux joueurs
+// =====================================================================
+function duelModeStart(live, resumed) {
+  const seed = `${live.code}|${live.round}`;
+  if (live.rule === 'bingo') {
+    if (!state.bingo || state.bingo.grid.seed !== seed) state.bingo = { grid: MX.bingoGrid('classic', 3, seed), goal: 'max', ms: DUEL_MS, won: false, duel: true };
+    state.wanted = null;
+  } else if (live.rule === 'wanted') {
+    if (!state.wanted || state.wanted.seed !== seed) {
+      const target = MX.duelWantedPick(live.spotId, seed);
+      const w = { diff: 'normal', target, spots: [], spot: live.spotId, ms: DUEL_MS, seed, found: null, duel: true };
+      state.wanted = { ...w, hints: MX.wantedHints(w) };
+    }
+    state.bingo = null;
+  }
+  modeStarted(resumed);
+  renderDuelBar();
+}
+// Score de la manche, envoyé à l'adversaire avec les photos
+function duelModeScore() {
+  if (state.bingo) return MX.duelBingoScore(state.bingo.grid);
+  if (state.wanted) return MX.duelWantedScore(state.wanted.found ? state.wanted.found.left : null);
+  return 0;
 }
 
 initBingoUi();
