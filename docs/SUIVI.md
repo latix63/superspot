@@ -96,3 +96,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 2026-12-11 · Photos Wikipédia dans le CarDex. Cache `?v=51`.
 - 2026-12-11 · Nouvelle rareté « Courante » (17 sportives et premium répandues) ; « Commune » = 72 voitures du quotidien (Clio II à V, 206, 207, C3…), départage par années. Cache `?v=52`.
 - 2026-12-11 · 83 modèles parmi les plus vendus dans les autres pays du jeu (F-150, Hilux, Land Cruiser, N-Box, Myvi…), 16 marques. Cache `?v=53`.
+- 2026-12-11 · Modèles hors catalogue ajoutés au CarDex du joueur avec la rareté, la catégorie et le pays proposés par Gemini (même appel que la reconnaissance, confiance ≥ 0,6 ; Légendaire/Mythique seulement si confiance ≥ 0,8, sinon Épique ; badge « IA »). Stockés dans le profil (`custom`). Cache `?v=54`.

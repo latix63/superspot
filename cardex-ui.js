@@ -8,7 +8,7 @@ const CX = window.CARDEX;
 let profile = loadProfile();
 
 function loadProfile() {
-  try { return P.migrate(JSON.parse(localStorage.getItem(PROFILE_STORAGE) || 'null')); } catch (e) {
+  try { const p = P.migrate(JSON.parse(localStorage.getItem(PROFILE_STORAGE) || 'null')); P.adoptCustom(p); return p; } catch (e) {
     console.warn('Profil illisible, on repart d\'un profil neuf (l\'ancien est gardé de côté)', e);
     try { localStorage.setItem(PROFILE_STORAGE + '.corrupt', localStorage.getItem(PROFILE_STORAGE) || ''); } catch (e2) { /* rien */ }
     return P.newProfile();
@@ -179,10 +179,10 @@ function nextReveal() {
     ms = { C: 1600, K: 1800, U: 1900, R: 2200, E: 2600, L: 3400, M: 4000 }[ev.car.rarity];
     html = `<div class="reveal-card" style="--rar:${r.color}">
       <div class="reveal-flash"></div>${ev.car.rarity === 'L' || ev.car.rarity === 'M' ? '<div class="reveal-rays"></div><div class="reveal-sparks">' + '<i></i>'.repeat(14) + '</div>' : ''}
-      <p class="reveal-kicker">Nouvelle découverte</p>
+      <p class="reveal-kicker">${ev.ai ? 'Nouveau modèle ajouté au CarDex' : 'Nouvelle découverte'}</p>
       <div class="reveal-car">${carImgCache[ev.car.id] && carImgCache[ev.car.id].u ? `<img src="${esc(carImgCache[ev.car.id].u)}" alt="" referrerpolicy="no-referrer">` : CAR_SVG}</div>
       <h2>${esc(ev.car.name)}</h2>
-      <p class="reveal-rar">${esc(r.name)}</p>
+      <p class="reveal-rar">${esc(r.name)}${ev.ai ? ' <small>· classée par l\'IA</small>' : ''}</p>
       <p class="reveal-xp">+${ev.xp} XP</p>
       <p class="reveal-dex">CarDex ${P.progress(profile).found}/${CX.CARS.length}</p>
     </div>`;
@@ -238,6 +238,7 @@ function renderProfileStrip() {
 // ---------------------------------------------------------------------
 const dexUi = { q: '', filter: 'all', rarity: '', cat: '', country: '', brand: '', sort: 'rarity' };
 function openCardex() {
+  fillDexSelects();
   show('screen-cardex');
   renderCardex();
 }
@@ -315,7 +316,7 @@ function renderDexGrid() {
     const r = rarityOf(c.rarity);
     const fav = profile.favorites.includes(c.id);
     const b = el('button', `dex-card${d ? ' found' : ' missing'} rar-${c.rarity}`, `
-      <span class="dex-rar">${esc(r.name)}</span>${fav ? '<span class="dex-fav">★</span>' : ''}
+      <span class="dex-rar">${esc(r.name)}</span>${fav ? '<span class="dex-fav">★</span>' : ''}${c.ai ? '<span class="dex-ai" title="Modèle ajouté et classé par l\'IA">IA</span>' : ''}
       <span class="dex-sil" data-car="${c.id}">${CAR_SVG}</span>
       <span class="dex-brand">${flagHtml(c.country)}${esc(c.brandName)}</span>
       <b class="dex-model">${esc(c.model)}</b>
@@ -383,9 +384,10 @@ function openCarSheet(id) {
     </div>
     <table class="sheet-table">
       ${row('Constructeur', esc(c.brandName))}
-      ${row('Pays', esc(countryName(c.country)))}
+      ${row('Pays', c.country ? esc(countryName(c.country)) : '<span class="muted">non renseigné</span>')}
       ${row('Catégorie', esc(CX.CATEGORIES[c.cat]))}
       ${row('Production', c.years ? esc(c.years.replace('-', ' – ').replace(/ – $/, ' – aujourd\'hui')) : '<span class="muted">non renseignée</span>')}
+      ${c.ai ? row('Origine', 'ajouté à ton CarDex par l\'IA (Gemini) à ta première photo, rareté et catégorie estimées par l\'IA') : ''}
       ${row('Fiche technique', '<span class="muted">pas encore renseignée (seules des données vérifiées seront ajoutées)</span>')}
     </table>
     ${d ? `<h3>Tes découvertes</h3><table class="sheet-table">
@@ -432,7 +434,9 @@ async function importSave(file) {
     if (!confirm(`Remplacer ta progression actuelle (${profile.xp} XP) par cette sauvegarde (${p.xp} XP, ${n} modèle${n > 1 ? 's' : ''}) ?`)) return;
     try { localStorage.setItem(PROFILE_STORAGE + '.backup', JSON.stringify(profile)); } catch (e) { /* rien */ }
     profile = p;
+    P.adoptCustom(profile);
     saveProfile();
+    fillDexSelects();
     renderCardex();
     toast('Sauvegarde importée.', 2500);
   } catch (e) {
@@ -440,13 +444,22 @@ async function importSave(file) {
   }
 }
 
+// Pays et marques : refaits quand l'IA ajoute un modèle d'une nouvelle marque
+let dexSelectsN = -1;
+function fillDexSelects() {
+  if (dexSelectsN === CX.CARS.length) return;
+  dexSelectsN = CX.CARS.length;
+  const fill = (id, first, entries, cur) => { const s = $(id); s.innerHTML = ''; s.appendChild(new Option(first, '')); for (const [v, t] of entries) s.appendChild(new Option(t, v)); s.value = cur || ''; };
+  fill('#dex-country', 'Tous les pays', [...new Set(CX.CARS.map((c) => c.country).filter(Boolean))].map((cc) => [cc, countryName(cc)]).sort((a, b) => a[1].localeCompare(b[1])), dexUi.country);
+  fill('#dex-brand', 'Toutes les marques', Object.entries(CX.BRANDS).filter(([k]) => CX.CARS.some((c) => c.brand === k)).map(([k, b]) => [k, b[0]]).sort((a, b) => a[1].localeCompare(b[1])), dexUi.brand);
+}
+
 function initProgress() {
   const opt = (v, t) => new Option(t, v);
   const sel = (id, first, entries) => { const s = $(id); s.appendChild(opt('', first)); for (const [v, t] of entries) s.appendChild(opt(v, t)); };
   sel('#dex-rarity', 'Toutes les raretés', Object.entries(P.CONFIG.rarity).map(([k, r]) => [k, r.name]));
   sel('#dex-cat', 'Toutes les catégories', Object.entries(CX.CATEGORIES));
-  sel('#dex-country', 'Tous les pays', [...new Set(CX.CARS.map((c) => c.country))].map((cc) => [cc, countryName(cc)]).sort((a, b) => a[1].localeCompare(b[1])));
-  sel('#dex-brand', 'Toutes les marques', Object.entries(CX.BRANDS).filter(([k]) => CX.CARS.some((c) => c.brand === k)).map(([k, b]) => [k, b[0]]).sort((a, b) => a[1].localeCompare(b[1])));
+  fillDexSelects();
   for (const [id, key] of [['#dex-filter', 'filter'], ['#dex-rarity', 'rarity'], ['#dex-cat', 'cat'], ['#dex-country', 'country'], ['#dex-brand', 'brand'], ['#dex-sort', 'sort']]) {
     $(id).addEventListener('change', () => { dexUi[key] = $(id).value; renderCardex(); });
   }
