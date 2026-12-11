@@ -1548,3 +1548,9 @@ select optgroup { color: var(--muted); font-style: normal; }
 /* Menu Voyager : pays en intertitres avec drapeau */
 .travel-group { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 8px 10px 5px; margin-top: 4px;
   background: #0e0f13; font: 700 .7rem var(--ui); letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 255, 255, .55); border-bottom: 1px solid rgba(255, 255, 255, .08); }
+
+/* Mini-carte : boutons + / − en haut à gauche */
+.minimap-zoom { position: absolute; top: 6px; left: 6px; z-index: 1; display: flex; flex-direction: column; gap: 4px; }
+.minimap-zoom button { width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .35); padding: 0; cursor: pointer;
+  background: rgba(10, 11, 14, .78); color: #fff; font: 700 1rem/1 var(--ui); display: grid; place-items: center; }
+.minimap-zoom button:hover { background: var(--accent); border-color: var(--accent); }

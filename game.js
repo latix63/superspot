@@ -364,6 +364,10 @@ function initMinimap() {
   if (state.demo || !window.google || !google.maps) { box.hidden = true; return; }
   box.hidden = false;
   if (state.minimap) return;
+  // boutons + / − : zoomer et dézoomer sans limite pratique (monde entier ↔ rue)
+  for (const [id, d] of [['#btn-minimap-in', 1], ['#btn-minimap-out', -1]]) {
+    $(id).addEventListener('click', (e) => { e.stopPropagation(); state.minimap.setZoom(clamp(Math.round(state.minimap.getZoom()) + d, 1, 21)); });
+  }
   // sur mobile : bouton pour agrandir / réduire la mini-carte (le survol n'existe pas au doigt)
   $('#btn-minimap-size').addEventListener('click', (e) => {
     e.stopPropagation();
@@ -374,8 +378,9 @@ function initMinimap() {
     setTimeout(() => { const pos = state.pano && state.pano.getPosition(); if (pos && state.minimap) state.minimap.panTo(pos); }, 230);
   });
   state.minimap = new google.maps.Map($('#minimap-map'), {
-    zoom: 16, disableDefaultUI: true, clickableIcons: false, keyboardShortcuts: false,
-    gestureHandling: 'cooperative', backgroundColor: '#1d2027',
+    // molette et pincement sans Ctrl (comme sur GeoGuessr), du monde entier (zoom 1) jusqu'à la rue (zoom 21)
+    zoom: 16, minZoom: 1, maxZoom: 21, disableDefaultUI: true, clickableIcons: false, keyboardShortcuts: false,
+    gestureHandling: 'greedy', backgroundColor: '#1d2027',
     styles: [{ featureType: 'poi', stylers: [{ visibility: 'off' }] }],
   });
   state.minimapMarker = new google.maps.Marker({
