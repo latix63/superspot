@@ -925,7 +925,7 @@ function backToStart() {
 }
 
 function updateFocal() {
-  const fov = zoomToFov(getZoom());
+  const fov = photoFov(zoomToFov(getZoom()));
   const mm = Math.round(18 / Math.tan((fov * Math.PI) / 360)); // équivalent 24x36
   $('#vf-focal').textContent = `${mm} mm`;
 }
@@ -946,16 +946,32 @@ function staticUrl(shot) {
 // ---------------------------------------------------------------------
 //  Viseur : montre la zone qui sera réellement dans la photo (16:10)
 // ---------------------------------------------------------------------
+// Le cadre est le plus grand rectangle 16:10 qui tient dans l'écran : sur mobile (écran haut) il prend toute la largeur
+// et l'image est assombrie au-dessus et en dessous ; sur ordinateur (écran large) il prend toute la hauteur et
+// l'image est assombrie sur les côtés. La photo couvre exactement le cadre (state.frameRatio, voir photoFov).
 function layoutViewfinder() {
   const W = innerWidth, H = innerHeight;
-  const frameH = W / (PHOTO_W / PHOTO_H);
-  const pad = Math.max(0, (H - frameH) / 2);
-  $('.mask-top').style.height = pad + 'px';
-  $('.mask-bottom').style.height = pad + 'px';
+  const ratio = PHOTO_W / PHOTO_H;
+  const frameW = Math.min(W, H * ratio);
+  const frameH = frameW / ratio;
+  const padY = Math.max(0, (H - frameH) / 2);
+  const padX = Math.max(0, (W - frameW) / 2);
+  state.frameRatio = W ? frameW / W : 1;
+  $('.mask-top').style.height = padY + 'px';
+  $('.mask-bottom').style.height = padY + 'px';
+  $('.mask-left').style.width = padX + 'px';
+  $('.mask-right').style.width = padX + 'px';
   const f = $('#viewfinder .frame');
-  f.style.top = Math.max(pad, 84) + 'px';
-  f.style.bottom = Math.max(pad, 120) + 'px';
+  f.style.top = Math.max(padY, 84) + 'px';
+  f.style.bottom = Math.max(padY, 120) + 'px';
+  f.style.left = f.style.right = padX + 'px';
   if (state.demo) drawDemo();
+  if (typeof updateFocal === 'function' && document.body.dataset.screen === 'screen-game') updateFocal();
+}
+// Champ de la photo : celui de l'écran réduit à la largeur du cadre
+function photoFov(screenFov) {
+  const r = state.frameRatio || 1;
+  return r >= 0.999 ? screenFov : (2 * Math.atan(r * Math.tan((screenFov * Math.PI) / 360)) * 180) / Math.PI;
 }
 addEventListener('resize', layoutViewfinder);
 
@@ -1057,15 +1073,15 @@ function shoot() {
   let shot;
   if (state.demo) {
     const v = state.demoView;
-    shot = { seed: v.seed, heading: v.heading, pitch: 0, fov: zoomToFov(v.zoom) };
-    shot.src = demoSnapshot({ seed: v.seed, heading: v.heading, zoom: v.zoom });
+    shot = { seed: v.seed, heading: v.heading, pitch: 0, fov: photoFov(zoomToFov(v.zoom)) };
+    shot.src = demoSnapshot({ seed: v.seed, heading: v.heading, zoom: fovToZoom(shot.fov) });
   } else {
     const pov = state.pano.getPov();
     shot = {
       pano: state.pano.getPano(),
       heading: (pov.heading + 360) % 360,
       pitch: pov.pitch,
-      fov: zoomToFov(state.pano.getZoom()),
+      fov: photoFov(zoomToFov(state.pano.getZoom())),
     };
     shot.src = staticUrl(shot);
     const loc = state.pano.getLocation && state.pano.getLocation();
