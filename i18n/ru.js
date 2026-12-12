@@ -938,5 +938,8 @@ I18N_SET({
  "Dimensions": "Размеры",
  "Poids": "Масса",
  "Prix neuf": "Цена новой",
- "Sources": "Источники"
+ "Sources": "Источники",
+ "Puissance": "Мощность",
+ "Batterie": "Батарея",
+ "Autonomie": "Запас хода"
 });
