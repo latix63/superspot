@@ -935,5 +935,9 @@ I18N_SET({
  "Puissance": "Potencia",
  "Batterie": "Batería",
  "Autonomie": "Autonomía",
- "Prix neuf : {0}": "Precio nuevo: {0}"
+ "Prix neuf : {0}": "Precio nuevo: {0}",
+ "Ou choisis sur la carte": "O elige en el mapa",
+ "Jouer ici": "Jugar aquí",
+ "Clique où tu veux jouer (molette, pincement ou boutons + et − pour zoomer). Les lignes bleues montrent les rues couvertes par Street View.": "Haz clic donde quieras jugar (rueda, pellizco o botones + y − para hacer zoom). Las líneas azules muestran las calles cubiertas por Street View.",
+ "Carte indisponible : vérifie ta clé Google.": "Mapa no disponible: comprueba tu clave de Google."
 });

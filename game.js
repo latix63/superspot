@@ -187,6 +187,7 @@ function initHome() {
   $('#btn-start-duel').addEventListener('click', () => openDuelModal());
   $('#btn-start-world').addEventListener('click', openWorldModal);
   $('#btn-world-go').addEventListener('click', runWorldSearch);
+  $('#btn-world-here').addEventListener('click', () => { if (worldPick) startWorldAt(worldSpot(worldPick.lat, worldPick.lng, worldPick.name, worldPick.place)); });
   $('#btn-world-close').addEventListener('click', () => closeModal('#modal-world'));
   homeWorld = worldSearchBox($('#world-search'), $('#world-list'), startWorldAt);
   $('#world-search').addEventListener('keydown', (e) => {
@@ -1785,7 +1786,41 @@ function openWorldModal() {
   homeWorld.reset();
   openModal('#modal-world');
   setTimeout(() => $('#world-search').focus(), 30);
-  loadMaps(state.key).catch(() => {});
+  loadMaps(state.key).then(initWorldMap).catch(() => { $('#world-pick').textContent = 'Carte indisponible : vérifie ta clé Google.'; });
+}
+// Grande carte de l'Open World : un clic choisit le lieu (couverture Street View en bleu, comme dans le jeu)
+let worldMap = null, worldMarker = null, worldPick = null;
+function initWorldMap() {
+  worldPick = null;
+  $('#btn-world-here').disabled = true;
+  $('#world-pick').textContent = 'Clique où tu veux jouer (molette, pincement ou boutons + et − pour zoomer). Les lignes bleues montrent les rues couvertes par Street View.';
+  if (worldMarker) worldMarker.setMap(null);
+  if (worldMap) return;
+  const recent = recentWorld()[0];
+  const c = recent ? { lat: recent.points[0][0], lng: recent.points[0][1] } : { lat: 30, lng: 5 };
+  worldMap = new google.maps.Map($('#world-map'), {
+    center: c, zoom: recent ? 5 : 2, minZoom: 1, maxZoom: 21, disableDefaultUI: true, zoomControl: true,
+    clickableIcons: false, gestureHandling: 'greedy', backgroundColor: '#1d2027',
+    styles: [{ featureType: 'poi', stylers: [{ visibility: 'off' }] }],
+  });
+  new google.maps.StreetViewCoverageLayer().setMap(worldMap);
+  worldMarker = new google.maps.Marker({ clickable: false });
+  worldMap.addListener('click', async (e) => {
+    const lat = e.latLng.lat(), lng = e.latLng.lng();
+    const coords = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+    const pick = worldPick = { lat, lng, name: coords, place: 'Coordonnées GPS' };
+    worldMarker.setPosition(e.latLng); worldMarker.setMap(worldMap);
+    $('#btn-world-here').disabled = false;
+    $('#world-pick').textContent = `📍 ${coords}`;
+    try {
+      const res = await new google.maps.Geocoder().geocode({ location: { lat, lng }, language: LANG });
+      const r = (res.results || []).find((x) => !x.types.includes('plus_code')) || (res.results || [])[0];
+      if (!r || worldPick !== pick) return;
+      const parts = r.formatted_address.split(',').map((s) => s.trim());
+      pick.name = parts[0]; pick.place = parts.slice(1).join(', ') || parts[0];
+      $('#world-pick').textContent = `📍 ${r.formatted_address}`;
+    } catch { /* sans Geocoding API : on garde les coordonnées */ }
+  });
 }
 async function startWorldAt(spot) {
   closeModal('#modal-world');

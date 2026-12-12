@@ -1052,6 +1052,9 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .world-row-input .btn { flex: none; white-space: nowrap; }
 .world-row-input input { width: 0; flex: 1 1 auto; }
 .world-box, .world-box > * { min-width: 0; max-width: 100%; }
+.mode-box.world-box { width: min(760px, 100%); }
+.world-map { height: min(46vh, 420px); border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #1d2027; }
+@media (max-width: 760px) { .world-map { height: 38vh; } }
 
 .suggest-title { margin: 6px 10px 2px; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 255, 255, .5); }
 .suggest-row b { font-size: 1.05rem; }
