@@ -1812,3 +1812,8 @@ select optgroup { color: var(--muted); font-style: normal; }
   .home-logo img { height: 34px; }
 }
 @media (max-width: 380px) { .home-logo img { height: 28px; } }
+/* ordinateur : même espace à gauche et à droite du logo (CarDex ↔ logo = logo ↔ plaque) */
+@media (min-width: 720px) {
+  .home-top { display: flex; justify-content: space-between; align-items: center; }
+  .top-left, .top-tools { flex: none; }
+}

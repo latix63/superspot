@@ -130,3 +130,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 2026-12-11 · CarDex ordinateur : phrase d'intro sur une seule ligne. Cache `?v=78`.
 - 2026-12-11 · Accueil : la liste « Destination de départ » s'ouvre par-dessus les autres blocs au lieu d'être coupée par le bloc solo. Cache `?v=79`.
 - 2026-12-12 · Accueil : en-tête en 3 zones, logo centré, CarDex à gauche, plaque et Réglages à droite (mobile : CarDex · logo · ⚙ puis plaque). Cache `?v=80`.
+- 2026-12-12 · En-tête : même espace entre CarDex et le logo qu'entre le logo et la plaque. Cache `?v=81`.
