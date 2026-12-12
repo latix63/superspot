@@ -212,6 +212,8 @@ function initSettings() {
     if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') saveSettings();
     if (e.key === 'Escape') { e.stopPropagation(); closeSettings(); }
   });
+  applyPlate($('.top-plate .plate'), myPlate());
+  $('#plate-pick').addEventListener('click', (e) => { const b = e.target.closest('.pp-opt'); if (b) choosePlate(b.dataset.cc); });
   $('#player-name').addEventListener('change', () => {
     const n = $('#player-name').value.trim().slice(0, 16);
     if (n) localStorage.setItem(NAME_STORAGE, n);
@@ -222,6 +224,7 @@ function openSettings(need) {
   $('#settings-need').hidden = !need;
   $('#settings-need').textContent = need || '';
   $('#modal-settings').classList.toggle('needs-key', !!need);
+  renderPlatePicker();
   openModal('#modal-settings');
   setTimeout(() => (need ? $('#api-key') : $('#btn-settings-save')).focus(), 30);
 }
@@ -2695,7 +2698,7 @@ function loadSaved() {
 }
 function clearSaved() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* rien */ } }
 
-const helloMsg = (live) => ({ t: 'hello', name: state.name, rid: live.id, ...(live.back ? { back: 1 } : {}) });
+const helloMsg = (live) => ({ t: 'hello', name: state.name, pl: myPlate(), rid: live.id, ...(live.back ? { back: 1 } : {}) });
 
 function showLobby() {
   const live = state.live;
@@ -2765,7 +2768,7 @@ function onRelayMessage(live, m) {
     }
     live.oppId = m.f;
     if (live.transport !== 'relay') useTransport('relay');
-    if ((live.role === 'host' || m.back) && !m.re) relayPost({ t: 'hello', name: state.name, to: m.f, re: 1 });
+    if ((live.role === 'host' || m.back) && !m.re) relayPost({ t: 'hello', name: state.name, pl: myPlate(), to: m.f, re: 1 });
     onDuelMessage(m);
     return;
   }
@@ -2965,6 +2968,7 @@ function onDuelMessage(m) {
   switch (m.t) {
     case 'hello':
       live.opp.name = String(m.name || 'Adversaire').slice(0, 16);
+      live.opp.plate = plateCode(m.pl) || 'FR';
       live.opp.left = false;
       live.heard = true;
       if (m.rid && !live.oppId) live.oppId = m.rid;
@@ -3535,7 +3539,26 @@ async function renderRanking(ch) {
 
 // pseudo affiché sur une plaque d'immatriculation, comme sur l'accueil
 function plateHtml(name) {
-  return `<span class="plate plate-name"><i class="plate-eu">F</i><b>${esc(name)}</b></span>`;
+  const live = state.live;
+  const cc = name === state.name ? myPlate() : live && live.opp && name === live.opp.name ? live.opp.plate : 'FR';
+  const d = plateDeco(cc);
+  return `<span class="${d.cls} plate-name">${d.left}<b>${esc(name)}</b>${d.right}${d.extra}</span>`;
+}
+// Choix de la plaque dans les Réglages : une par pays des destinations
+function renderPlatePicker() {
+  const box = $('#plate-pick');
+  if (!box) return;
+  const cur = myPlate();
+  const txt = ($('#player-name').value.trim() || 'SUPERSPOT').slice(0, 9);
+  const name = (cc) => PLATES[cc].label || spotCountry(cc);
+  box.innerHTML = Object.keys(PLATES).sort((a, b) => (a === 'FR' ? -1 : b === 'FR' ? 1 : name(a).localeCompare(name(b), 'fr')))
+    .map((cc) => { const d = plateDeco(cc); return `<button type="button" class="pp-opt${cc === cur ? ' on' : ''}" data-cc="${cc}" role="radio" aria-checked="${cc === cur}"><span class="${d.cls} plate-name">${d.left}<b>${esc(txt)}</b>${d.right}${d.extra}</span><small>${esc(name(cc))}</small></button>`; }).join('');
+}
+function choosePlate(cc) {
+  if (!plateCode(cc)) return;
+  try { localStorage.setItem(PLATE_STORAGE, cc); } catch (e) { /* rien */ }
+  applyPlate($('.top-plate .plate'), cc);
+  renderPlatePicker();
 }
 
 async function showVerdict() {
