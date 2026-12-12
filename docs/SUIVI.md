@@ -154,3 +154,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - Menu Destination : dé « Aléatoire » recentré verticalement (.flag-none n'utilise plus la boîte 20×15 des drapeaux). Cache `?v=102`.
 - CarDex : photos ajoutées pour les 19 modèles qui n'en avaient pas et pour 261 générations (fichiers Wikimedia choisis et vérifiés à la main, table IMG de cars.js) ; Citroën Ami 2020 (IA) : photo du modèle électrique et non plus de l'Ami 6. Cache `?v=103`.
 - CarDex, fiche d'un modèle : adresse complète du lieu de la première découverte + lien « voir sur Google Maps » (adresse enregistrée à la découverte ; pour les anciennes, retrouvée via Geocoding si la clé l'autorise, sinon via Street View). Cache `?v=104`.
+- CarDex mobile : « Modèles » centré verticalement dans son onglet ; noms des modèles plus rognés à droite (marge pour l'italique, coupée par l'opacité sur iOS). Cache `?v=105`.
