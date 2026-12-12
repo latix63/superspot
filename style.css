@@ -1820,3 +1820,29 @@ select optgroup { color: var(--muted); font-style: normal; }
 /* le logo a son relief en bas : on le descend un peu pour qu'il paraisse centré */
 .home-logo img { transform: translateY(5px); }
 @media (max-width: 719px) { .home-logo img { transform: translateY(3px); } }
+
+/* =====================================================================
+   Plaque d'immatriculation française (format SIV) : bande UE à gauche (12 étoiles + F),
+   fond blanc, bande bleue à droite, liseré noir puis contour blanc extérieur.
+   ===================================================================== */
+.plate {
+  position: relative; background: #fff; border: 2px solid #0b0b0b; border-radius: 7px;
+  box-shadow: 0 0 0 1.5px #fff, 0 4px 14px rgba(0, 0, 0, .45);
+}
+.plate::after { content: ''; flex: none; width: var(--band, 26px); background: #0039a6; border-radius: 0 4px 4px 0; }
+.plate-eu {
+  flex: none; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+  width: var(--band, 26px); padding: 0 0 3px; border-radius: 4px 0 0 4px;
+  background: #0039a6 url(img/eu-stars.svg?v=83) center 18% / 78% auto no-repeat;
+  color: #fff; font-family: var(--ui); font-style: normal; font-weight: 800; font-size: .7rem; line-height: 1; letter-spacing: 0;
+}
+.top-plate .plate { --band: 24px; }
+.plate.plate-name { --band: 22px; }
+.plate-name .plate-eu { width: var(--band); font-size: .62rem; }
+.top-plate .plate input, .field .plate input, .plate-name b { color: #111; }
+.top-plate .plate input::placeholder, .field .plate input::placeholder { color: #a4a4a0; }
+/* quand on tape son pseudo : contour blanc (plus de rouge) */
+.top-plate .plate:focus-within, .field .plate:focus-within {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(255, 255, 255, .35), 0 0 18px rgba(255, 255, 255, .3);
+}
+.plate-name .plate-eu { background-position: center 12%; background-size: 64% auto; font-size: .52rem; padding-bottom: 2px; }
