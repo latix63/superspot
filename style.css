@@ -2124,3 +2124,8 @@ div.mode-card, div.mode-card:hover, div.mode-card:active { display: block; flex:
   .top-plate { grid-area: plate; width: auto; }
   .top-plate .plate { height: 44px; }
 }
+/* mobile : pas de panneau photo dans la rue (trop chargé), badge centré */
+@media (max-width: 719px) {
+  .street-board { display: none !important; }
+  .solo-text .hero-badge { align-self: center; }
+}
