@@ -888,5 +888,9 @@ I18N_SET({
  "Victoires": "Wins",
  "Tes photos gardées s'afficheront ici après ta première partie.": "Your kept photos will show up here after your first game.",
  "Dernières découvertes": "Latest discoveries",
- "Garde une photo où une voiture est reconnue : elle rejoint ton CarDex et apparaît ici.": "Keep a photo where a car is recognised: it joins your CarDex and shows up here."
+ "Garde une photo où une voiture est reconnue : elle rejoint ton CarDex et apparaît ici.": "Keep a photo where a car is recognised: it joins your CarDex and shows up here.",
+ "Victoires : {0}/{1}": "Wins: {0}/{1}",
+ "Parties : {0}": "Games: {0}",
+ "Bingos : {0}/{1}": "Bingos: {0}/{1}",
+ "Trouvés : {0}/{1}": "Found: {0}/{1}"
 });

@@ -300,14 +300,43 @@ function renderGarageStats() {
     <div class="gs-tile"><small>Victoires</small><b>${st.duelWins}<i>/${st.duels}</i></b></div>`;
   const b = box.querySelector('.gs-rare[data-car]');
   if (b) b.addEventListener('click', () => { openCardex(); openCarSheet(b.dataset.car); });
+  // statut des cartes de mode (seulement des chiffres réels)
+  const chip = (id, txt) => { const e = $('#' + id); if (e) e.innerHTML = txt ? `<span class="daily-badge stat">${txt}</span>` : ''; };
+  chip('duel-state', st.duels ? `Victoires : ${st.duelWins}/${st.duels}` : '');
+  chip('world-state', st.worldGames ? `Parties : ${st.worldGames}` : '');
+  chip('bingo-state', st.bingoGames ? `Bingos : ${st.bingos}/${st.bingoGames}` : '');
+  chip('wanted-state', st.wantedGames ? `Trouvés : ${st.wantedFound}/${st.wantedGames}` : '');
+  // CarDex de l'en-tête : barre de progression
+  const pr = P.progress(profile);
+  const dex = $('#btn-cardex');
+  if (dex) dex.style.setProperty('--dex-pct', Math.round(pr.pct * 100) + '%');
   // dernières découvertes du CarDex
   const rec = $('#garage-recent');
   if (!rec) return;
-  const last = CX.CARS.filter((c) => profile.discoveries[c.id]).sort((a, b) => (profile.discoveries[b.id].last || 0) - (profile.discoveries[a.id].last || 0)).slice(0, 4);
+  const last = CX.CARS.filter((c) => profile.discoveries[c.id]).sort((a, b) => (profile.discoveries[b.id].last || 0) - (profile.discoveries[a.id].last || 0)).slice(0, 6);
   rec.innerHTML = `<h3 class="gr-h">Dernières découvertes</h3>` + (last.length
-    ? last.map((c) => { const rr = rarityOf(c.rarity); return `<button class="gr-item" type="button" data-car="${esc(c.id)}" style="--rar:${rr.color}"><i></i><span>${esc(c.name)}</span><em>${esc(rr.name)}</em></button>`; }).join('')
+    ? last.map((c) => { const rr = rarityOf(c.rarity); return `<button class="gr-item" type="button" data-car="${esc(c.id)}" style="--rar:${rr.color}"><i></i><span><b>${esc(c.name)}</b><em>${esc(rr.name)}</em></span></button>`; }).join('')
     : '<p class="gr-empty">Garde une photo où une voiture est reconnue : elle rejoint ton CarDex et apparaît ici.</p>');
   rec.querySelectorAll('.gr-item').forEach((x) => x.addEventListener('click', () => { openCardex(); openCarSheet(x.dataset.car); }));
+}
+
+// Panneau lumineux de la scène de rue : tes dernières photos, une toutes les 6 s
+function streetBoard(list) {
+  const board = $('#street-board');
+  if (!board) return;
+  clearInterval(streetBoard.t);
+  board.hidden = !list.length;
+  if (!list.length) return;
+  const img = $('#street-board-img'), cap = $('#street-board-cap');
+  let i = 0;
+  const show = () => {
+    const it = list[i % list.length];
+    board.classList.remove('on');
+    setTimeout(() => { img.src = it.img; cap.textContent = it.car || it.city; board.classList.add('on'); }, list.length > 1 ? 350 : 0);
+    i++;
+  };
+  show();
+  if (list.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) streetBoard.t = setInterval(show, 6000);
 }
 
 // Vitrine : dernières photos gardées (miniatures enregistrées par game.js en fin de partie)
@@ -318,11 +347,13 @@ function renderShowcase() {
   try { list = JSON.parse(localStorage.getItem('superspot.showcase') || '[]'); } catch (e) { list = []; }
   $('#show-count').textContent = '';
   if (!list.length) {
+    streetBoard([]);
     grid.innerHTML = `<div class="show-empty"><svg class="ico"><use href="#i-camera"/></svg><p>Tes photos gardées s'afficheront ici après ta première partie.</p></div>`
       + '<div class="show-slot"></div>'.repeat(3);
     return;
   }
   grid.innerHTML = '';
+  streetBoard(list);
   for (const it of list.slice(0, 8)) {
     const f = el('figure', 'show-item');
     const img = new Image();

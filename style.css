@@ -2040,3 +2040,34 @@ div.mode-card, div.mode-card:hover, div.mode-card:active { display: block; flex:
 .gr-empty { margin: 0; color: var(--muted); font-size: .84rem; line-height: 1.4; }
 .top-dex .ico { width: 20px; height: 20px; color: var(--neon-cyan, #25e6ff); }
 @media (max-width: 719px) { .top-dex span { display: none; } .top-dex { gap: 6px; } }
+
+/* ---------- Accueil v5 ---------- */
+/* dernières découvertes : nom puis rareté */
+.gr-item > span { display: flex; flex-direction: column; gap: 1px; white-space: normal; }
+.gr-item > span b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gr-item > span em { font-size: .72rem; }
+.gr-item i { align-self: flex-start; margin-top: 6px; }
+
+/* panneau lumineux de la rue : tes dernières photos */
+.street-board { position: absolute; left: 50%; top: 6%; width: 38%; max-width: 270px; transform: translateX(-50%); z-index: 1; }
+.sb-frame {
+  position: relative; aspect-ratio: 16 / 10; border-radius: 6px; overflow: hidden; background: #0b0a14;
+  border: 2px solid #ff2bd6; box-shadow: 0 0 0 2px rgba(0, 0, 0, .5), 0 0 16px rgba(255, 43, 214, .55), inset 0 0 12px rgba(255, 43, 214, .3);
+  animation: sb-neon 4s ease-in-out infinite;
+}
+.sb-frame img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .35s; }
+.street-board.on .sb-frame img { opacity: 1; }
+.sb-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 6px 3px; background: linear-gradient(transparent, rgba(0, 0, 0, .8)); color: #fff; font-size: .62rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.sb-post { position: absolute; left: 50%; top: 100%; width: 4px; height: 40px; margin-left: -2px; background: #26242f; }
+@keyframes sb-neon { 0%, 100% { box-shadow: 0 0 0 2px rgba(0, 0, 0, .5), 0 0 16px rgba(255, 43, 214, .55), inset 0 0 12px rgba(255, 43, 214, .3); } 50% { box-shadow: 0 0 0 2px rgba(0, 0, 0, .5), 0 0 24px rgba(255, 43, 214, .8), inset 0 0 14px rgba(255, 43, 214, .4); } }
+@media (max-width: 719px) { .street-board { width: 26%; top: 3%; } .sb-cap { display: none; } .sb-post { height: 26px; } }
+@media (prefers-reduced-motion: reduce) { .sb-frame { animation: none; } }
+
+/* statut des cartes de mode */
+.mode-card .daily-badge.stat { background: rgba(var(--mc), .16); color: rgb(var(--mc)); border: 1px solid rgba(var(--mc), .35); }
+
+/* en-tête : liseré néon et progression du CarDex */
+.home-top { position: relative; overflow: hidden; background: linear-gradient(90deg, rgba(37, 230, 255, .06), transparent 30%, transparent 70%, rgba(255, 43, 214, .06)), rgba(20, 22, 27, .92); }
+.home-top::after { content: ''; position: absolute; left: 6%; right: 6%; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--neon-cyan, #25e6ff), #ff2bd6, var(--accent), transparent); opacity: .7; pointer-events: none; }
+.top-dex { position: relative; overflow: hidden; }
+.top-dex::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--dex-pct, 0%); background: linear-gradient(90deg, var(--neon-cyan, #25e6ff), #7cf7ff); box-shadow: 0 0 8px var(--neon-cyan, #25e6ff); }

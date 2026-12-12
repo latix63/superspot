@@ -889,3 +889,7 @@
 933	Your kept photos will show up here after your first game.
 934	Latest discoveries
 935	Keep a photo where a car is recognised: it joins your CarDex and shows up here.
+936	Wins: {0}/{1}
+937	Games: {0}
+938	Bingos: {0}/{1}
+939	Found: {0}/{1}
