@@ -2162,3 +2162,5 @@ div.mode-card, div.mode-card:hover, div.mode-card:active { display: block; flex:
   background: radial-gradient(50% 50% at 50% 50%, rgba(0, 0, 0, .75), rgba(0, 0, 0, .35) 55%, transparent 100%);
   filter: blur(4px); z-index: -1; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .sbg { transition: opacity .3s; transform: none; } }
+/* dé « Aléatoire » : la boîte 20×15 des drapeaux décalait l'emoji vers le bas */
+.flag.flag-none { width: 20px; height: auto; line-height: 1; font-size: 1.05em; align-self: center; }
