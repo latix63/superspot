@@ -924,5 +924,14 @@ I18N_SET({
  "Record : {0}": "Rekord: {0}",
  "adresse en cours de recherche…": "Adresse wird gesucht…",
  "voir sur Google Maps": "auf Google Maps ansehen",
- "adresse introuvable": "Adresse nicht gefunden"
+ "adresse introuvable": "Adresse nicht gefunden",
+ "Génération": "Generation",
+ "Plateforme": "Plattform",
+ "Moteurs": "Motoren",
+ "0 à 100 km/h": "0 auf 100 km/h",
+ "Boîte de vitesses": "Getriebe",
+ "Dimensions": "Abmessungen",
+ "Poids": "Gewicht",
+ "Prix neuf": "Neupreis",
+ "Sources": "Quellen"
 });

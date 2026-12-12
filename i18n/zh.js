@@ -930,5 +930,14 @@ I18N_SET({
  "Record : {0}": "纪录：{0}",
  "adresse en cours de recherche…": "正在查找地址…",
  "voir sur Google Maps": "在 Google 地图中查看",
- "adresse introuvable": "未找到地址"
+ "adresse introuvable": "未找到地址",
+ "Génération": "代",
+ "Plateforme": "平台",
+ "Moteurs": "发动机",
+ "0 à 100 km/h": "0–100 公里/小时",
+ "Boîte de vitesses": "变速箱",
+ "Dimensions": "尺寸",
+ "Poids": "重量",
+ "Prix neuf": "新车价格",
+ "Sources": "来源"
 });

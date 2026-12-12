@@ -936,6 +936,32 @@
     return c;
   }
 
-  root.CARDEX = { BRANDS, CATEGORIES, CARS, key, brandIndex, addCar };
+  // ---------- Fiches techniques vérifiées (clé = marque + modèle normalisés) ----------
+  // Chaque fiche vaut pour une génération (années de début from–to) ; valeurs reprises des sources citées, rien d'estimé
+  const SPECS = {
+    audiq7: [{
+      from: 2015, to: 2026, gen: '4M',
+      rows: [
+        ['Génération', '4M · 2015–2026 · restylages 2020 et 2024'],
+        ['Plateforme', 'Volkswagen Group MLB Evo (Touareg III, Cayenne III, Bentayga, Urus, Q8)'],
+        ['Moteurs', '45 TDI · V6 3.0 diesel · 231 ch · 500 Nm\n50 TDI · V6 3.0 diesel · 286 ch · 600 Nm\n55 TFSI · V6 3.0 essence · 340 ch · 450 Nm\n55 TFSI e · V6 3.0 hybride rechargeable · 381 ch\n60 TFSI e · V6 3.0 hybride rechargeable · 456 ch\nSQ7 TFSI · V8 4.0 biturbo essence · 507 ch · 770 Nm'],
+        ['0 à 100 km/h', '7,1 s (45 TDI) à 4,3 s (SQ7 TFSI)'],
+        ['Boîte de vitesses', 'automatique 8 rapports (ZF 8HP), quattro'],
+        ['Dimensions', '5 052 × 1 968 × 1 741 mm · empattement 2 994 mm'],
+        ['Poids', '1 910 à 2 445 kg'],
+        ['Prix neuf', 'France, 2024 : dès 89 500 € (50 TDI S line) · SQ7 : 130 500 €'],
+      ],
+      src: [['Wikipédia (en) : Audi Q7', 'https://en.wikipedia.org/wiki/Audi_Q7#Second_generation_(Typ_4M;_2015)'], ["L'argus : Audi Q7 2024", 'https://www.largus.fr/actualite-automobile/audi-q7-2024-quoi-de-neuf-pour-le-suv-restyle-30031889.html']],
+    }],
+  };
+  // Fiche d'une voiture : par id du catalogue ou par marque + modèle, puis par année de début
+  function specOf(c, gen) {
+    const list = SPECS[c.id] || SPECS[key(`${(BRANDS[c.brand] || [c.brand])[0]} ${c.model}`)];
+    if (!list) return null;
+    const y = parseInt(String((gen && gen.years) || c.years || '').match(/\d{4}/), 10);
+    return list.find((s) => (gen && s.gen === gen.code) || (y >= s.from && y <= s.to)) || (list.length === 1 && !y ? list[0] : null);
+  }
+
+  root.CARDEX = { BRANDS, CATEGORIES, CARS, key, brandIndex, addCar, specOf };
   if (typeof module !== 'undefined') module.exports = root.CARDEX;
 })(typeof window !== 'undefined' ? window : globalThis);
