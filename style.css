@@ -2129,3 +2129,17 @@ div.mode-card, div.mode-card:hover, div.mode-card:active { display: block; flex:
   .street-board { display: none !important; }
   .solo-text .hero-badge { align-self: center; }
 }
+/* décor de rue : photo fournie par l'utilisateur (remplace les immeubles dessinés) */
+.street {
+  background:
+    linear-gradient(180deg, rgba(10, 8, 20, .15) 0%, rgba(10, 8, 20, 0) 40%, rgba(10, 8, 20, .35) 100%),
+    url(img/street-bg.webp?v=97) center 62% / cover no-repeat,
+    #17142a;
+}
+.street::before, .street::after, .street-lamp { display: none; }
+@media (max-width: 719px) {
+  .street { background:
+    linear-gradient(180deg, rgba(10, 8, 20, .15) 0%, rgba(10, 8, 20, 0) 40%, rgba(10, 8, 20, .35) 100%),
+    url(img/street-bg-sm.webp?v=97) center 62% / cover no-repeat,
+    #17142a; }
+}
