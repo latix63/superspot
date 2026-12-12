@@ -18,6 +18,7 @@
     'img/logo-superspot.webp',
     ...['maybach', 'lambo', 'ferrari', 'bugatti', 'koenig', 'rolls', 'tractor', 'caravan'].flatMap((c) => [`img/car-${c}.webp`, `img/car-${c}-tuned.webp`]),
     ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => [`img/bg-${i}.webp`, `img/bg-${i}-sm.webp`]),
+    'img/car-pagani.webp', 'img/car-pagani-tuned.webp', 'img/bg-8.webp', 'img/bg-8-sm.webp',
     'img/eu-stars.svg', 'img/mc-badge.svg',
     ...['fr', 'us', 'es', 'de', 'ru', 'cn'].map((c) => `img/flags/${c}.svg`),
   ];
