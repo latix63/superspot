@@ -928,3 +928,23 @@
 972	Merge done: {0} more model{1} in your CarDex.
 973	Merge done: this CarDex already had everything.
 974	Merge failed.
+975	Sync without an account
+976	Google account
+977	Sign in with Google
+978	Sync
+979	Sign out
+980	Signed in: {0}
+981	Signed in: {0} · synced at {1}
+982	Sign in with Google on your PC and phone: your CarDex syncs by itself.
+983	Signing in…
+984	Syncing…
+985	Sign out? Your CarDex stays on this device.
+986	Unauthorized domain: add latix63.github.io in Firebase › Authentication › Settings › Authorized domains.
+987	Enable Google sign-in in Firebase › Authentication › Sign-in method.
+988	No Internet connection.
+989	Sign-in unavailable right now.
+990	Access denied by Firestore: check the database rules.
+991	Firestore database not found: create it in Firebase.
+992	Sync failed.
+993	Sync unavailable (connection).
+994	Synced: {0} model{1} from your other device.

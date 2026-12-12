@@ -23,6 +23,7 @@ function afterProgress() {
 function saveProfile() {
   try { localStorage.setItem(PROFILE_STORAGE, JSON.stringify(profile)); } catch (e) { console.warn('Sauvegarde du profil impossible', e); }
   renderProfileStrip();
+  if (window.CLOUD) window.CLOUD.schedulePush();
 }
 const rarityOf = (r) => P.CONFIG.rarity[r];
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -637,7 +638,7 @@ async function fillFirstAddr(d, box) {
 // Fiches extraites des encadrés Wikipédia (data/specs.json, clé id ou id~génération), chargées à la première fiche ouverte
 let specDb = null;
 function loadSpecs() {
-  if (!specDb) specDb = fetch('data/specs.json?v=117').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  if (!specDb) specDb = fetch('data/specs.json?v=118').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   return specDb;
 }
 function specHtml(spec) {
