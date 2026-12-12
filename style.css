@@ -2181,3 +2181,17 @@ div.mode-card, div.mode-card:hover, div.mode-card:active { display: block; flex:
 #sync-status:empty { display: none; }
 .sync-btns .cloud-in { grid-column: 1 / -1; }
 .cloud-error { margin: 6px 0 0; }
+
+/* ---------- Mode administrateur : modification des textes (admin.js) ---------- */
+.adm-pill { position: fixed; left: 12px; bottom: 12px; z-index: 9000; padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: #1b1d24; color: #fff; font: 600 14px/1.2 system-ui, sans-serif; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
+.adm-pill.on { background: #e10600; border-color: #e10600; }
+body.adm-editing *:not(.adm-ui):not(.adm-ui *):hover { outline: 1px dashed rgba(255,214,0,.85); outline-offset: 2px; cursor: text !important; }
+.adm-target { outline: 2px solid #ffd600 !important; outline-offset: 2px; }
+.adm-editor { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 9001; width: min(520px, calc(100% - 24px)); padding: 14px; border-radius: 14px; background: #15161b; border: 1px solid rgba(255,255,255,.18); color: #fff; box-shadow: 0 12px 40px rgba(0,0,0,.6); font: 14px/1.4 system-ui, sans-serif; }
+.adm-editor[hidden] { display: none; }
+.adm-head { font-weight: 700; margin-bottom: 6px; }
+.adm-orig, .adm-msg { margin: 0 0 6px; color: #b9bcc6; font-size: 13px; }
+.adm-orig:empty, .adm-msg:empty { display: none; }
+.adm-editor textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: #0d0e12; color: #fff; font: 15px/1.4 system-ui, sans-serif; resize: vertical; }
+.adm-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; flex-wrap: wrap; }
+.adm-btns .btn { margin: 0; padding: 8px 12px; font-size: 14px; }

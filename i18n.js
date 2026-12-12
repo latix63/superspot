@@ -55,23 +55,41 @@
     }
     return null;
   }
+  // Textes modifiés par l'administrateur (mode édition, admin.js) : { langue: { texte affiché d'origine: nouveau texte } }
+  // Copie locale pour l'affichage immédiat ; admin.js la remplace par la version en ligne.
+  const OV_KEY = 'superspot.texts';
+  let OV = {};
+  const REV = new Map(); // nouveau texte → texte d'origine (pour pouvoir le modifier à nouveau)
+  try { OV = (JSON.parse(localStorage.getItem(OV_KEY) || '{}') || {})[lang] || {}; } catch (e) { OV = {}; }
+  const hasOv = () => Object.keys(OV).length > 0;
+
   // traduit une chaîne affichée (garde les espaces autour) ; renvoie la chaîne telle quelle si inconnue
   function t(s) {
-    if (lang === 'fr' || s == null) return s;
+    if (s == null || (lang === 'fr' && !hasOv())) return s;
     s = String(s);
     if (cache.has(s)) return cache.get(s);
     const lead = s.match(/^\s*/)[0], trail = s.slice(lead.length).match(/\s*$/)[0];
-    const mid = s.slice(lead.length, s.length - trail.length).replace(/\s+/g, ' ');
+    let mid = s.slice(lead.length, s.length - trail.length).replace(/\s+/g, ' ');
     let r = s;
-    if (mid && /\p{L}/u.test(mid) && !outputs.has(mid)) {
+    if (lang !== 'fr' && mid && /\p{L}/u.test(mid) && !outputs.has(mid)) {
       const v = core(mid);
-      if (v != null) { r = lead + v + trail; outputs.add(v); }
+      if (v != null) { r = lead + v + trail; outputs.add(v); mid = v; }
     }
+    if (mid && OV[mid] != null && OV[mid] !== mid) { r = lead + OV[mid] + trail; outputs.add(OV[mid]); REV.set(OV[mid], mid); }
     if (cache.size > 20000) cache.clear();
     cache.set(s, r);
     return r;
   }
   window.t = t;
+  // texte d'origine d'un texte affiché (avant modification par l'administrateur)
+  window.TEXT_ORIGIN = (v) => REV.get(v) || v;
+  // nouvelle liste de textes modifiés (toutes langues) : mise en cache et application à la page
+  window.TEXTS_SET = (all) => {
+    try { localStorage.setItem(OV_KEY, JSON.stringify(all || {})); } catch (e) { /* stockage plein */ }
+    OV = (all && all[lang]) || {};
+    cache.clear();
+    if (hasOv()) { startObserver(); if (document.body) walk(document.body); }
+  };
 
   // sélecteur de langue (en-tête de l'accueil)
   const flag = (cc) => 'img/flags/' + cc + '.svg';
@@ -88,12 +106,11 @@
     document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('.lang-pick')) open(false); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') open(false); });
   });
-  if (lang === 'fr') return;
-
-  // fichier de la langue (chargé avant le reste, même version de cache que ce script)
-  const ver = (document.currentScript && document.currentScript.src.split('?')[1]) || '';
-  document.write('<script src="i18n/' + lang + '.js' + (ver ? '?' + ver : '') + '"><\/script>');
-
+  if (lang !== 'fr') {
+    // fichier de la langue (chargé avant le reste, même version de cache que ce script)
+    const ver = (document.currentScript && document.currentScript.src.split('?')[1]) || '';
+    document.write('<script src="i18n/' + lang + '.js' + (ver ? '?' + ver : '') + '"><\/script>');
+  }
   const _alert = window.alert.bind(window), _confirm = window.confirm.bind(window);
   window.alert = (m) => _alert(t(m));
   window.confirm = (m) => _confirm(t(m));
@@ -112,12 +129,19 @@
     }
   }
   // le texte inséré par l'analyseur HTML peut arriver par morceaux : on repasse sur toute la page une fois chargée
-  document.addEventListener('DOMContentLoaded', () => { walk(document.head.querySelector('title') || document.head); walk(document.body); });
-  new MutationObserver((muts) => {
-    for (const m of muts) {
-      if (m.type === 'childList') m.addedNodes.forEach(walk);
-      else if (m.type === 'characterData') trText(m.target);
-      else if (!skipEl(m.target)) trAttr(m.target, m.attributeName);
-    }
-  }).observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  // (en français, seulement s'il y a des textes modifiés par l'administrateur)
+  let observing = false;
+  function startObserver() {
+    if (observing) return;
+    observing = true;
+    new MutationObserver((muts) => {
+      for (const m of muts) {
+        if (m.type === 'childList') m.addedNodes.forEach(walk);
+        else if (m.type === 'characterData') trText(m.target);
+        else if (!skipEl(m.target)) trAttr(m.target, m.attributeName);
+      }
+    }).observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  }
+  document.addEventListener('DOMContentLoaded', () => { if (lang === 'fr' && !hasOv()) return; walk(document.head.querySelector('title') || document.head); walk(document.body); });
+  if (lang !== 'fr' || hasOv()) startObserver();
 })();
