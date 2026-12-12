@@ -637,7 +637,7 @@ async function fillFirstAddr(d, box) {
 // Fiches extraites des encadrés Wikipédia (data/specs.json, clé id ou id~génération), chargées à la première fiche ouverte
 let specDb = null;
 function loadSpecs() {
-  if (!specDb) specDb = fetch('data/specs.json?v=110').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  if (!specDb) specDb = fetch('data/specs.json?v=111').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   return specDb;
 }
 function specHtml(spec) {
