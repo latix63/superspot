@@ -637,7 +637,7 @@ async function fillFirstAddr(d, box) {
 // Fiches extraites des encadrés Wikipédia (data/specs.json, clé id ou id~génération), chargées à la première fiche ouverte
 let specDb = null;
 function loadSpecs() {
-  if (!specDb) specDb = fetch('data/specs.json?v=109').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  if (!specDb) specDb = fetch('data/specs.json?v=110').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   return specDb;
 }
 function specHtml(spec) {
@@ -657,7 +657,9 @@ async function fillSpec(c, gen, box) {
   if (!e) { box.innerHTML = noSpecHtml(); return; }
   const rows = e.r.map(([k, v]) => [k, v]);
   if (latest && rows[0] && rows[0][0] === 'Production' && !/^dernière/.test(rows[0][1])) rows[0] = ['Production', `dernière génération : ${rows[0][1]}`];
-  box.innerHTML = specHtml({ rows, src: [[`Wikipédia (en) : ${e.s}`, `https://en.wikipedia.org/wiki/${encodeURIComponent(e.s.replace(/ /g, '_'))}`]] });
+  const src = [[`Wikipédia (en) : ${e.s}`, `https://en.wikipedia.org/wiki/${encodeURIComponent(e.s.replace(/ /g, '_'))}`]];
+  if (e.p) src.push([`Prix neuf : ${/largus\.fr/.test(e.p) ? "L'argus" : new URL(e.p).hostname.replace(/^www\./, '')}`, e.p]);
+  box.innerHTML = specHtml({ rows, src });
 }
 function openCarSheet(id, genCode) {
   const c = CX.CARS.find((x) => x.id === id);

@@ -934,5 +934,6 @@ I18N_SET({
  "Sources": "Fuentes",
  "Puissance": "Potencia",
  "Batterie": "Batería",
- "Autonomie": "Autonomía"
+ "Autonomie": "Autonomía",
+ "Prix neuf : {0}": "Precio nuevo: {0}"
 });

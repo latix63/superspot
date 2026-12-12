@@ -908,5 +908,6 @@ I18N_SET({
  "Sources": "Sources",
  "Puissance": "Power",
  "Batterie": "Battery",
- "Autonomie": "Range"
+ "Autonomie": "Range",
+ "Prix neuf : {0}": "New price: {0}"
 });
