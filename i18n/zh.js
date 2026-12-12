@@ -922,5 +922,9 @@ I18N_SET({
  "Victoires": "胜场",
  "Tes photos gardées s'afficheront ici après ta première partie.": "第一局结束后，你保留的照片会显示在这里。",
  "Dernières découvertes": "最新发现",
- "Garde une photo où une voiture est reconnue : elle rejoint ton CarDex et apparaît ici.": "保留一张识别出汽车的照片：它会加入你的CarDex并显示在这里。"
+ "Garde une photo où une voiture est reconnue : elle rejoint ton CarDex et apparaît ici.": "保留一张识别出汽车的照片：它会加入你的CarDex并显示在这里。",
+ "Victoires : {0}/{1}": "胜场：{0}/{1}",
+ "Parties : {0}": "局数：{0}",
+ "Bingos : {0}/{1}": "宾果：{0}/{1}",
+ "Trouvés : {0}/{1}": "找到：{0}/{1}"
 });

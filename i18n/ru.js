@@ -921,5 +921,9 @@ I18N_SET({
  "Victoires": "Победы",
  "Tes photos gardées s'afficheront ici après ta première partie.": "Сохранённые фото появятся здесь после первой игры.",
  "Dernières découvertes": "Последние находки",
- "Garde une photo où une voiture est reconnue : elle rejoint ton CarDex et apparaît ici.": "Сохрани фото, где распознана машина: она попадёт в CarDex и появится здесь."
+ "Garde une photo où une voiture est reconnue : elle rejoint ton CarDex et apparaît ici.": "Сохрани фото, где распознана машина: она попадёт в CarDex и появится здесь.",
+ "Victoires : {0}/{1}": "Победы: {0}/{1}",
+ "Parties : {0}": "Игры: {0}",
+ "Bingos : {0}/{1}": "Бинго: {0}/{1}",
+ "Trouvés : {0}/{1}": "Найдено: {0}/{1}"
 });

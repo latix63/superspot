@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=91">
+  <link rel="stylesheet" href="style.css?v=92">
 </head>
 <body>
 <!-- icônes (traits, couleur héritée) -->
@@ -62,14 +62,14 @@
         </div>
         <div class="solo-visual" aria-hidden="true">
           <div class="street">
-            <i class="street-lamp l1"></i><i class="street-lamp l2"></i>
+            <i class="street-lamp l1"></i><i class="street-lamp l2"></i><div class="street-board" id="street-board" hidden><div class="sb-frame"><img alt="" id="street-board-img"><span class="sb-cap" id="street-board-cap" translate="no"></span></div><i class="sb-post"></i></div>
             <div class="hero-fan" id="hero-fan" aria-label="Voitures de prestige">
-              <div class="fan-car" style="--car:url(img/car-maybach.webp)" data-name="Maybach"><img src="img/car-maybach.webp" alt="Maybach" draggable="false" decoding="async"><img class="tuned" src="img/car-maybach-tuned.webp?v=91" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
-              <div class="fan-car" style="--car:url(img/car-lambo.webp)" data-name="Lamborghini"><img src="img/car-lambo.webp" alt="Lamborghini" draggable="false" decoding="async"><img class="tuned" src="img/car-lambo-tuned.webp?v=91" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
-              <div class="fan-car" style="--car:url(img/car-ferrari.webp)" data-name="Ferrari"><img src="img/car-ferrari.webp" alt="Ferrari" draggable="false" decoding="async"><img class="tuned" src="img/car-ferrari-tuned.webp?v=91" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
-              <div class="fan-car" style="--car:url(img/car-bugatti.webp)" data-name="Bugatti"><img src="img/car-bugatti.webp" alt="Bugatti" draggable="false" decoding="async"><img class="tuned" src="img/car-bugatti-tuned.webp?v=91" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
-              <div class="fan-car" style="--car:url(img/car-koenig.webp)" data-name="Koenigsegg"><img src="img/car-koenig.webp" alt="Koenigsegg" draggable="false" decoding="async"><img class="tuned" src="img/car-koenig-tuned.webp?v=91" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
-              <div class="fan-car" style="--car:url(img/car-rolls.webp)" data-name="Rolls-Royce"><img src="img/car-rolls.webp" alt="Rolls-Royce" draggable="false" decoding="async"><img class="tuned" src="img/car-rolls-tuned.webp?v=91" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
+              <div class="fan-car" style="--car:url(img/car-maybach.webp)" data-name="Maybach"><img src="img/car-maybach.webp" alt="Maybach" draggable="false" decoding="async"><img class="tuned" src="img/car-maybach-tuned.webp?v=92" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
+              <div class="fan-car" style="--car:url(img/car-lambo.webp)" data-name="Lamborghini"><img src="img/car-lambo.webp" alt="Lamborghini" draggable="false" decoding="async"><img class="tuned" src="img/car-lambo-tuned.webp?v=92" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
+              <div class="fan-car" style="--car:url(img/car-ferrari.webp)" data-name="Ferrari"><img src="img/car-ferrari.webp" alt="Ferrari" draggable="false" decoding="async"><img class="tuned" src="img/car-ferrari-tuned.webp?v=92" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
+              <div class="fan-car" style="--car:url(img/car-bugatti.webp)" data-name="Bugatti"><img src="img/car-bugatti.webp" alt="Bugatti" draggable="false" decoding="async"><img class="tuned" src="img/car-bugatti-tuned.webp?v=92" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
+              <div class="fan-car" style="--car:url(img/car-koenig.webp)" data-name="Koenigsegg"><img src="img/car-koenig.webp" alt="Koenigsegg" draggable="false" decoding="async"><img class="tuned" src="img/car-koenig-tuned.webp?v=92" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
+              <div class="fan-car" style="--car:url(img/car-rolls.webp)" data-name="Rolls-Royce"><img src="img/car-rolls.webp" alt="Rolls-Royce" draggable="false" decoding="async"><img class="tuned" src="img/car-rolls-tuned.webp?v=92" alt="" draggable="false" decoding="async"><span class="flash"></span><span class="shine"></span></div>
             </div>
           </div>
         </div>
@@ -88,11 +88,11 @@
         <h2 class="home-h">Autres modes</h2>
         <div class="mode-grid">
           <button id="btn-start-daily" class="mode-card daily-btn" type="button"><span class="mc-ico"><svg class="ico"><use href="#i-daily"/></svg></span><span class="mc-txt"><b>Défi du jour <span class="mc-state" id="daily-state"></span></b><small>Le même lieu et le même thème pour tous, un essai par jour.</small></span></button>
-          <button id="btn-start-duel" class="mode-card duel-btn" type="button"><span class="mc-ico"><svg class="ico"><use href="#i-duel"/></svg></span><span class="mc-txt"><b>Duel en direct</b><small>Affronte un ami en 3 manches de 5 minutes.</small></span></button>
+          <button id="btn-start-duel" class="mode-card duel-btn" type="button"><span class="mc-ico"><svg class="ico"><use href="#i-duel"/></svg></span><span class="mc-txt"><b>Duel en direct <span class="mc-state" id="duel-state"></span></b><small>Affronte un ami en 3 manches de 5 minutes.</small></span></button>
           <button id="btn-start-timed" class="mode-card timed-btn" type="button"><span class="mc-ico"><svg class="ico"><use href="#i-timed"/></svg></span><span class="mc-txt"><b>Contre la montre</b><small>Prends tes 10 clichés avant la fin du chrono.</small></span></button>
-          <button id="btn-start-world" class="mode-card world-btn" type="button"><span class="mc-ico"><svg class="ico"><use href="#i-world"/></svg></span><span class="mc-txt"><b>Open World</b><small>Pars de n'importe quelle adresse du monde.</small></span></button>
-          <button id="btn-start-bingo" class="mode-card bingo-btn" type="button"><span class="mc-ico"><svg class="ico"><use href="#i-bingo"/></svg></span><span class="mc-txt"><b>Car Bingo</b><small>Coche la grille avec les voitures que tu photographies.</small></span></button>
-          <button id="btn-start-wanted" class="mode-card wanted-btn" type="button"><span class="mc-ico"><svg class="ico"><use href="#i-wanted"/></svg></span><span class="mc-txt"><b>Wanted</b><small>Retrouve le véhicule recherché avant la fin du temps.</small></span></button>
+          <button id="btn-start-world" class="mode-card world-btn" type="button"><span class="mc-ico"><svg class="ico"><use href="#i-world"/></svg></span><span class="mc-txt"><b>Open World <span class="mc-state" id="world-state"></span></b><small>Pars de n'importe quelle adresse du monde.</small></span></button>
+          <button id="btn-start-bingo" class="mode-card bingo-btn" type="button"><span class="mc-ico"><svg class="ico"><use href="#i-bingo"/></svg></span><span class="mc-txt"><b>Car Bingo <span class="mc-state" id="bingo-state"></span></b><small>Coche la grille avec les voitures que tu photographies.</small></span></button>
+          <button id="btn-start-wanted" class="mode-card wanted-btn" type="button"><span class="mc-ico"><svg class="ico"><use href="#i-wanted"/></svg></span><span class="mc-txt"><b>Wanted <span class="mc-state" id="wanted-state"></span></b><small>Retrouve le véhicule recherché avant la fin du temps.</small></span></button>
         </div>
         <details class="rules">
           <summary>Règles du jeu</summary>
@@ -570,15 +570,15 @@
   </div>
 </div>
 
-<script src="i18n.js?v=91"></script>
-<script src="data.js?v=91" defer></script>
-<script src="cars.js?v=91" defer></script>
-<script src="progress.js?v=91" defer></script>
-<script src="plates.js?v=91" defer></script>
-<script src="game.js?v=91" defer></script>
-<script src="jury.js?v=91" defer></script>
-<script src="cardex-ui.js?v=91" defer></script>
-<script src="modes.js?v=91" defer></script>
-<script src="modes-ui.js?v=91" defer></script>
+<script src="i18n.js?v=92"></script>
+<script src="data.js?v=92" defer></script>
+<script src="cars.js?v=92" defer></script>
+<script src="progress.js?v=92" defer></script>
+<script src="plates.js?v=92" defer></script>
+<script src="game.js?v=92" defer></script>
+<script src="jury.js?v=92" defer></script>
+<script src="cardex-ui.js?v=92" defer></script>
+<script src="modes.js?v=92" defer></script>
+<script src="modes-ui.js?v=92" defer></script>
 </body>
 </html>

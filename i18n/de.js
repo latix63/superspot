@@ -916,5 +916,9 @@ I18N_SET({
  "Victoires": "Siege",
  "Tes photos gardées s'afficheront ici après ta première partie.": "Ihre behaltenen Fotos erscheinen hier nach Ihrer ersten Partie.",
  "Dernières découvertes": "Neueste Entdeckungen",
- "Garde une photo où une voiture est reconnue : elle rejoint ton CarDex et apparaît ici.": "Behalten Sie ein Foto, auf dem ein Auto erkannt wird: Es kommt in Ihren CarDex und erscheint hier."
+ "Garde une photo où une voiture est reconnue : elle rejoint ton CarDex et apparaît ici.": "Behalten Sie ein Foto, auf dem ein Auto erkannt wird: Es kommt in Ihren CarDex und erscheint hier.",
+ "Victoires : {0}/{1}": "Siege: {0}/{1}",
+ "Parties : {0}": "Partien: {0}",
+ "Bingos : {0}/{1}": "Bingos: {0}/{1}",
+ "Trouvés : {0}/{1}": "Gefunden: {0}/{1}"
 });

@@ -935,3 +935,7 @@
 933	Tes photos gardées s'afficheront ici après ta première partie.
 934	Dernières découvertes
 935	Garde une photo où une voiture est reconnue : elle rejoint ton CarDex et apparaît ici.
+936	Victoires : {0}/{1}
+937	Parties : {0}
+938	Bingos : {0}/{1}
+939	Trouvés : {0}/{1}
