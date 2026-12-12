@@ -147,3 +147,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 2026-12-12 · En-tête mobile rangé (demande de l'utilisateur) : langue (drapeau seul) | logo centré | réglages, puis plaque | CarDex. Corrige aussi le menu des langues coupé par l'en-tête (overflow). Cache `?v=95`.
 - Mobile : panneau néon des dernières photos masqué dans la rue (trop chargé), badge « Carspotting · Supercars · Street View » centré. Cache `?v=96`.
 - Accueil : décor de rue remplacé par la photo de nuit fournie par l'utilisateur (img/street-bg.webp, 1747 px, et street-bg-sm.webp pour le mobile), immeubles et lampadaires dessinés retirés, carrousel inchangé. Cache `?v=97`.
+- Carrousel : Maybach remplacée par la Mercedes Classe S d'origine et sa version custom fournies par l'utilisateur (1600×720, au lieu de 600×270), mêmes fichiers img/car-maybach*.webp. Cache `?v=98`.
