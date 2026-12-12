@@ -2079,3 +2079,30 @@ div.mode-card, div.mode-card:hover, div.mode-card:active { display: block; flex:
 .top-dex::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(37, 230, 255, .15); }
 .top-dex::after { height: 4px; min-width: 6px; box-shadow: 0 0 10px #25e6ff, 0 0 18px rgba(37, 230, 255, .7); }
 @media (prefers-reduced-motion: reduce) { .home-top::after { animation: none; } }
+/* tablette (720-999 px) : en-tête compact pour que Réglages reste visible */
+@media (min-width: 720px) and (max-width: 999px) {
+  .top-settings em, .top-dex span { display: none; }
+  .top-settings { padding: 0 12px; }
+  .top-plate { width: 180px; }
+  .top-tools { gap: 8px; }
+  .home-logo img { height: 44px; }
+}
+/* petits écrans : bandeaux Missions / Contrats sans texte coupé */
+@media (max-width: 420px) {
+  .missions-strip { flex-wrap: wrap; row-gap: 4px; }
+  .missions-strip > span:first-child { flex: 1 1 100%; }
+  .missions-strip b { font-size: .82rem; }
+  .missions-strip .ms-go { margin-left: auto; }
+}
+/* textes longs (autres langues) : retour à la ligne plutôt que coupure */
+.home-garage .missions-strip { gap: 8px; }
+.home-garage .missions-strip > span:first-child { flex: 1 0 auto; }
+.home-garage .missions-strip b { white-space: nowrap; font-size: .82rem; }
+.home-garage .ps-title { white-space: normal; overflow: visible; text-overflow: clip; }
+/* garage étroit (écrans 1000-1200 px, langues longues) : chiffres sous le libellé, la flèche reste avec eux */
+.home-garage { container-type: inline-size; }
+@container (max-width: 340px) {
+  .home-garage .missions-strip { flex-wrap: wrap; row-gap: 4px; }
+  .home-garage .missions-strip > span:first-child { flex: 1 1 100%; }
+  .home-garage .missions-strip .ms-go { margin-left: auto; }
+}
