@@ -2331,8 +2331,32 @@ function finishEditing() {
     s.edit = { ...(state.edits[id] || DEFAULT_EDIT) };
     return s;
   });
+  saveShowcase(shots);
   if (state.live) submitMine(shots);  // duel : j'envoie mes photos à l'adversaire
   else goToResults(shots);
+}
+
+// Vitrine de l'accueil : miniatures des dernières photos gardées (localStorage, 8 au plus)
+const SHOWCASE_STORAGE = 'superspot.showcase';
+async function saveShowcase(shots) {
+  if (state.demo) return; // photos de démonstration : pas de vitrine
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(SHOWCASE_STORAGE) || '[]'); } catch (e) { list = []; }
+  const fresh = [];
+  for (const shot of shots) {
+    try {
+      const full = await photoCanvas(shot);
+      const c = document.createElement('canvas');
+      c.width = 480; c.height = Math.round(480 * full.height / full.width);
+      c.getContext('2d').drawImage(full, 0, 0, c.width, c.height);
+      fresh.push({ img: c.toDataURL('image/jpeg', 0.72), city: shot.city || '', car: (shot.car && shot.car.label) || '', at: Date.now() });
+    } catch (e) { /* image Google non exportable (CORS) : pas de miniature */ }
+  }
+  list = [...fresh, ...list].slice(0, 8);
+  for (;;) { // si le stockage est plein, on retire les plus anciennes
+    try { localStorage.setItem(SHOWCASE_STORAGE, JSON.stringify(list)); break; } catch (e) { if (!list.length) break; list.pop(); }
+  }
+  if (typeof renderShowcase === 'function') renderShowcase();
 }
 
 async function goToResults(shots) {

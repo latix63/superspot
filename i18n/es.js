@@ -905,5 +905,14 @@ I18N_SET({
  "(requise)": "(obligatoria)",
  "{0} · +{1} XP": "{0} · +{1} XP",
  "· 📷 {0} · {1}": "· 📷 {0} · {1}",
- "Néon": "Neón"
+ "Néon": "Neón",
+ "Tes derniers clichés": "Tus últimas fotos",
+ "Ta plus rare": "Tu más rara",
+ "Aucune voiture pour l'instant": "Ningún coche por ahora",
+ "Note max": "Nota máx.",
+ "Villes": "Ciudades",
+ "Victoires": "Victorias",
+ "Tes photos gardées s'afficheront ici après ta première partie.": "Tus fotos guardadas aparecerán aquí después de tu primera partida.",
+ "Dernières découvertes": "Últimos descubrimientos",
+ "Garde une photo où une voiture est reconnue : elle rejoint ton CarDex et apparaît ici.": "Guarda una foto en la que se reconozca un coche: se une a tu CarDex y aparece aquí."
 });

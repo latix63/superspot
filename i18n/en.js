@@ -879,5 +879,14 @@ I18N_SET({
  "· 📷 {0} · {1}": "· 📷 {0} · {1}",
  "Bingo !": "Bingo!",
  "Destination : {0}": "Destination: {0}",
- "Photo :": "Photo:"
+ "Photo :": "Photo:",
+ "Tes derniers clichés": "Your latest shots",
+ "Ta plus rare": "Your rarest",
+ "Aucune voiture pour l'instant": "No car yet",
+ "Note max": "Top score",
+ "Villes": "Cities",
+ "Victoires": "Wins",
+ "Tes photos gardées s'afficheront ici après ta première partie.": "Your kept photos will show up here after your first game.",
+ "Dernières découvertes": "Latest discoveries",
+ "Garde une photo où une voiture est reconnue : elle rejoint ton CarDex et apparaît ici.": "Keep a photo where a car is recognised: it joins your CarDex and shows up here."
 });

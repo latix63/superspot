@@ -272,6 +272,65 @@ function renderProfileStrip() {
   const cnt = $('#top-dex-count');
   if (cnt) cnt.textContent = `${pr.found}/${pr.total}`;
   renderMissionStrip();
+  renderGarageStats();
+  renderShowcase();
+}
+
+// Chiffres du garage : voiture la plus rare, meilleure note du jury, destinations, duels
+function renderGarageStats() {
+  const box = $('#garage-stats');
+  if (!box) return;
+  const st = profile.stats;
+  let top = null;
+  for (const c of CX.CARS) {
+    const d = profile.discoveries[c.id];
+    if (!d) continue;
+    const o = rarityOf(c.rarity).order;
+    if (!top || o > top.o || (o === top.o && (d.bestValue || 0) > (top.v || 0))) top = { c, o, v: d.bestValue || 0 };
+  }
+  const cities = Object.keys(profile.cities).length;
+  const r = top && rarityOf(top.c.rarity);
+  box.innerHTML = `
+    <button class="gs-tile gs-rare" type="button" ${top ? `data-car="${esc(top.c.id)}" style="--rar:${r.color}"` : 'disabled'}>
+      <small>Ta plus rare</small>
+      ${top ? `<b>${esc(top.c.name)}</b><em>${esc(r.name)}</em>` : '<b class="gs-none">Aucune voiture pour l\'instant</b>'}
+    </button>
+    <div class="gs-tile"><small>Note max</small><b>${st.bestScore ? `${st.bestScore}<i>/100</i>` : '–'}</b></div>
+    <div class="gs-tile"><small>Villes</small><b>${cities}</b></div>
+    <div class="gs-tile"><small>Victoires</small><b>${st.duelWins}<i>/${st.duels}</i></b></div>`;
+  const b = box.querySelector('.gs-rare[data-car]');
+  if (b) b.addEventListener('click', () => { openCardex(); openCarSheet(b.dataset.car); });
+  // dernières découvertes du CarDex
+  const rec = $('#garage-recent');
+  if (!rec) return;
+  const last = CX.CARS.filter((c) => profile.discoveries[c.id]).sort((a, b) => (profile.discoveries[b.id].last || 0) - (profile.discoveries[a.id].last || 0)).slice(0, 4);
+  rec.innerHTML = `<h3 class="gr-h">Dernières découvertes</h3>` + (last.length
+    ? last.map((c) => { const rr = rarityOf(c.rarity); return `<button class="gr-item" type="button" data-car="${esc(c.id)}" style="--rar:${rr.color}"><i></i><span>${esc(c.name)}</span><em>${esc(rr.name)}</em></button>`; }).join('')
+    : '<p class="gr-empty">Garde une photo où une voiture est reconnue : elle rejoint ton CarDex et apparaît ici.</p>');
+  rec.querySelectorAll('.gr-item').forEach((x) => x.addEventListener('click', () => { openCardex(); openCarSheet(x.dataset.car); }));
+}
+
+// Vitrine : dernières photos gardées (miniatures enregistrées par game.js en fin de partie)
+function renderShowcase() {
+  const grid = $('#show-grid');
+  if (!grid) return;
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem('superspot.showcase') || '[]'); } catch (e) { list = []; }
+  $('#show-count').textContent = '';
+  if (!list.length) {
+    grid.innerHTML = `<div class="show-empty"><svg class="ico"><use href="#i-camera"/></svg><p>Tes photos gardées s'afficheront ici après ta première partie.</p></div>`
+      + '<div class="show-slot"></div>'.repeat(3);
+    return;
+  }
+  grid.innerHTML = '';
+  for (const it of list.slice(0, 8)) {
+    const f = el('figure', 'show-item');
+    const img = new Image();
+    img.src = it.img; img.alt = it.car || it.city; img.loading = 'lazy'; img.decoding = 'async';
+    f.appendChild(img);
+    f.appendChild(el('figcaption', '', `${it.car ? `<b>${esc(it.car)}</b>` : ''}<span>${esc(it.city)}${it.at ? ` · ${new Date(it.at).toLocaleDateString(LOC, { day: 'numeric', month: 'short' })}` : ''}</span>`));
+    grid.appendChild(f);
+  }
 }
 
 // ---------------------------------------------------------------------
@@ -462,7 +521,7 @@ function renderMissionStrip() {
   if (!box || !window.MODES) return;
   const st = window.MODES.missionState(profile);
   const nd = st.daily.filter((m) => m.done).length, nw = st.weekly.filter((m) => m.done).length;
-  box.innerHTML = `<span>📋 Missions</span><b>Jour ${nd}/${st.daily.length}</b><b>Semaine ${nw}/${st.weekly.length}</b><span class="ms-go">›</span>`;
+  box.innerHTML = `<span><svg class="ico"><use href="#i-missions"/></svg>Missions</span><b>Jour ${nd}/${st.daily.length}</b><b>Semaine ${nw}/${st.weekly.length}</b><span class="ms-go">›</span>`;
 }
 
 // Fiche détaillée d'un modèle

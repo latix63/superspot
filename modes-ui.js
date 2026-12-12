@@ -434,7 +434,7 @@ function renderContractStrip() {
   if (!box) return;
   const st = MX.contractState(profile);
   const done = st.offers.filter((o) => o.status === 'done').length;
-  box.innerHTML = `<span>💼 Contrats</span><b>En cours ${st.active}/${st.max}</b><b>Livrés ${done}/${st.offers.length}</b><span class="ms-go">›</span>`;
+  box.innerHTML = `<span><svg class="ico"><use href="#i-contracts"/></svg>Contrats</span><b>En cours ${st.active}/${st.max}</b><b>Livrés ${done}/${st.offers.length}</b><span class="ms-go">›</span>`;
 }
 
 // =====================================================================
