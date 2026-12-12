@@ -214,6 +214,12 @@ function initSettings() {
   });
   applyPlate($('.top-plate .plate'), myPlate());
   $('#plate-pick').addEventListener('click', (e) => { const b = e.target.closest('.pp-opt'); if (b) choosePlate(b.dataset.cc); });
+  // pseudo toujours centré et entier sur la plaque : la police rétrécit si le pseudo est long
+  const fitName = () => { const i = $('#player-name'); i.style.fontSize = ''; const w = i.clientWidth; if (!w) return; const full = parseFloat(getComputedStyle(i).fontSize); let f = full; while (i.scrollWidth > w + 1 && f > full * .45) { f -= .5; i.style.fontSize = f + 'px'; } };
+  window.fitPlateName = fitName;
+  $('#player-name').addEventListener('input', fitName);
+  addEventListener('resize', fitName);
+  requestAnimationFrame(fitName); document.fonts && document.fonts.ready.then(fitName);
   $('#player-name').addEventListener('change', () => {
     const n = $('#player-name').value.trim().slice(0, 16);
     if (n) localStorage.setItem(NAME_STORAGE, n);
@@ -3558,6 +3564,7 @@ function choosePlate(cc) {
   if (!plateCode(cc)) return;
   try { localStorage.setItem(PLATE_STORAGE, cc); } catch (e) { /* rien */ }
   applyPlate($('.top-plate .plate'), cc);
+  if (window.fitPlateName) fitPlateName();
   renderPlatePicker();
 }
 
