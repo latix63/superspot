@@ -60,7 +60,7 @@
   }
 
   // ---------- Interface : bouton flottant, surlignage, éditeur ----------
-  let on = false, cur = null, ui = null, pill = null;
+  let on = false, cur = null, ui = null, pill = null, lib = null;
   const $ = (s) => document.querySelector(s);
   function build() {
     if (pill) return;
@@ -70,6 +70,13 @@
     pill.setAttribute('translate', 'no');
     pill.addEventListener('click', () => toggle(!on));
     document.body.appendChild(pill);
+    lib = document.createElement('button');
+    lib.type = 'button';
+    lib.className = 'adm-pill adm-lib adm-ui';
+    lib.setAttribute('translate', 'no');
+    lib.textContent = '🖼️ Médiathèque';
+    lib.addEventListener('click', () => window.MEDIA && window.MEDIA.open());
+    document.body.appendChild(lib);
     ui = document.createElement('div');
     ui.className = 'adm-editor adm-ui';
     ui.setAttribute('translate', 'no');
@@ -94,7 +101,9 @@
     if (!show && on) toggle(false);
     if (!pill) { if (show) build(); return; }
     pill.hidden = !show;
-    pill.textContent = on ? '✓ Terminer l’édition' : '✏️ Modifier les textes';
+    lib.hidden = !show || !on;
+    pill.textContent = on ? '✓ Terminer l’édition' : '✏️ Modifier le site';
+    pill.title = 'Mode édition : clic sur un texte ou une image pour le modifier. Astuce PC : Alt + clic marche aussi sans activer ce mode.';
     pill.classList.toggle('on', on);
   }
   function toggle(v) {
@@ -115,9 +124,14 @@
     for (let x = w.nextNode(); x; x = w.nextNode()) if (x.data.trim()) list.push(x);
     return list.length ? list[0] : null;
   }
+  // mode édition, ou Alt + clic à tout moment (sans quitter l'écran en cours)
   function onClick(e) {
-    if (!on || e.target.closest('.adm-ui')) return;
+    if (e.target.closest('.adm-ui')) return;
+    if (!on && !(e.altKey && isAdmin())) return;
     e.preventDefault(); e.stopPropagation();
+    if (!pill) build();
+    const img = window.MEDIA && window.MEDIA.imageKeyAt(e.target);
+    if (img) { close(); window.MEDIA.open(img); return; }
     if (e.target.closest('input,textarea,select,script,style,[translate="no"]')) return;
     const node = textAt(e);
     if (!node) return;
