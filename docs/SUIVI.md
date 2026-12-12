@@ -184,3 +184,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 2026-12-12 : carrousel + Citroën C3 I (grise → jaune tunée, images ChatGPT de l'utilisateur) avec décor volcanique (bg-11). Cache `?v=132`.
 - 2026-12-12 : carrousel + Lexus LFA (blanche → lilas tunée, images ChatGPT de l'utilisateur) avec décor temple japonais aux cerisiers (bg-12). Cache `?v=133`.
 - 2026-12-13 : carrousel + Mercedes Sprinter (blanc → chrome tuné, images ChatGPT de l'utilisateur) avec décor hangar à jet privé (bg-13). Cache `?v=134`.
+- 2026-12-13 : 3e easter egg du carrousel « Bass Palette » : chariot élévateur (rouge → bordeaux tuné avec caissons de basses, images ChatGPT de l'utilisateur), décor port de nuit (bg-14), surgit comme le tracteur et la caravane. Cache `?v=135`.
