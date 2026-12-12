@@ -182,3 +182,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 2026-12-12 : carrousel d'accueil + Porsche 911 Turbo S Cabriolet (gris craie → bleu néon, images ChatGPT de l'utilisateur déjà détourées) avec décor plage de Miami (bg-9). Cache `?v=130`.
 - 2026-12-12 : carrousel + Renault Clio III (bleue → verte tunée, images ChatGPT de l'utilisateur, cadrée plus petite car plus haute) avec décor station-service dans le désert (bg-10). Cache `?v=131`.
 - 2026-12-12 : carrousel + Citroën C3 I (grise → jaune tunée, images ChatGPT de l'utilisateur) avec décor volcanique (bg-11). Cache `?v=132`.
+- 2026-12-12 : carrousel + Lexus LFA (blanche → lilas tunée, images ChatGPT de l'utilisateur) avec décor temple japonais aux cerisiers (bg-12). Cache `?v=133`.

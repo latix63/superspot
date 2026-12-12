@@ -2158,6 +2158,7 @@ div.mode-card, div.mode-card:hover, div.mode-card:active { display: block; flex:
 .sbg.b9 { background-image: url(img/bg-9.webp?v=130); }
 .sbg.b10 { background-image: url(img/bg-10.webp?v=131); }
 .sbg.b11 { background-image: url(img/bg-11.webp?v=132); }
+.sbg.b12 { background-image: url(img/bg-12.webp?v=133); }
 .eggs .sbg.b6 { background-image: url(img/bg-6.webp?v=101); }
 .eggs .sbg.b7 { background-image: url(img/bg-7.webp?v=101); }
 @media (max-width: 719px) {
@@ -2171,6 +2172,7 @@ div.mode-card, div.mode-card:hover, div.mode-card:active { display: block; flex:
   .sbg.b9 { background-image: url(img/bg-9-sm.webp?v=130); }
   .sbg.b10 { background-image: url(img/bg-10-sm.webp?v=131); }
   .sbg.b11 { background-image: url(img/bg-11-sm.webp?v=132); }
+  .sbg.b12 { background-image: url(img/bg-12-sm.webp?v=133); }
   .eggs .sbg.b6 { background-image: url(img/bg-6-sm.webp?v=101); }
   .eggs .sbg.b7 { background-image: url(img/bg-7-sm.webp?v=101); }
 }
