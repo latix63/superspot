@@ -1932,3 +1932,29 @@ select optgroup { color: var(--muted); font-style: normal; }
 .pl-mc .mc-badge { display: block; height: 100%; aspect-ratio: 100 / 168; width: auto; border: 0; border-radius: 0; background: url(img/mc-badge.svg?v=86) center / contain no-repeat; }
 .pl-mc .plate-bot { color: #2a63a8; font-weight: 800; letter-spacing: .02em; font-size: .46rem; left: 22px; bottom: 3px; }
 .pl-mc > input, .pl-mc > b { padding-bottom: 9px !important; }
+/* Plaques vérifiées sur Wikipédia (12/2026) */
+/* Suisse : écu suisse à gauche, écu du canton (Zurich) à droite, cadre noir */
+.plate.pl-ch { border-color: #111; }
+.pl-ch .ch-flag { width: 11px; height: 13px; border-radius: 1px 1px 6px 6px / 1px 1px 7px 7px; }
+.pl-ch .ch-flag::before { width: 7px; height: 2.2px; }
+.pl-ch .ch-flag::after { width: 2.2px; height: 7px; }
+.pl-ch .ch-shield { width: 11px; height: 13px; border-radius: 1px 1px 6px 6px / 1px 1px 7px 7px; border: .5px solid #444; background: linear-gradient(to bottom right, #fff 50%, #0f6cc2 50%); }
+/* Arabie saoudite : bande blanche à droite (السعودية, KSA à l'horizontale, cercle en bas) */
+.pl-sa .plate-r { flex-direction: column; gap: 0; width: 26px; color: #111; font-size: .5rem; line-height: 1.1; letter-spacing: .02em; border-left: 1px solid #111; }
+.pl-sa .plate-r small { font-size: .42rem; font-weight: 700; }
+.pl-sa .sa-dot { width: 5px; height: 5px; border: 1px solid #111; border-radius: 50%; margin-top: 1px; }
+/* Koweït : noir sur blanc, KUWAIT vertical à gauche, الكويت à droite */
+.plate.pl-kw { border-color: #111; }
+.pl-kw .plate-eu { color: #111; border-right: 0; }
+.pl-kw .plate-r { width: 24px; font-size: .5rem; font-weight: 700; color: #111; }
+/* Californie : dmv.ca.gov en bas */
+.pl-us .plate-bot { color: #1b2a6b; letter-spacing: .04em; font-weight: 600; text-transform: none; }
+/* Japon : hiragana à gauche du numéro */
+.pl-jp .plate-eu { background: none; color: #1d6b3a; justify-content: center; padding: 0 0 0 4px; width: auto; font-size: .7rem; font-weight: 700; }
+/* Nouvelle-Galles du Sud */
+.pl-au .plate-bot { letter-spacing: .08em; }
+.pp-opt .plate-name b.pl-ico { padding: 0 !important; flex: none; }
+.pp-opt .plate small { color: inherit; }
+.pl-sa .plate-r { width: 30px; padding: 0 2px; }
+.pl-sa .plate-r small { font-size: .38rem; white-space: nowrap; }
+.pl-kw .plate-r { width: 30px; padding-right: 3px; font-size: .46rem; white-space: nowrap; }
