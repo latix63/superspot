@@ -132,3 +132,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 2026-12-12 · Accueil : en-tête en 3 zones, logo centré, CarDex à gauche, plaque et Réglages à droite (mobile : CarDex · logo · ⚙ puis plaque). Cache `?v=80`.
 - 2026-12-12 · En-tête : même espace entre CarDex et le logo qu'entre le logo et la plaque. Cache `?v=81`.
 - 2026-12-12 · En-tête : logo descendu de quelques pixels (centrage visuel). Cache `?v=82`.
+- 2026-12-12 · Plaques façon plaque française (bande UE 12 étoiles + F, bande bleue à droite, liseré noir, contour blanc) ; contour blanc au lieu de rouge pendant la saisie du pseudo. Cache `?v=83`.
