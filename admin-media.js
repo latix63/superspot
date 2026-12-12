@@ -20,6 +20,7 @@
     ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => [`img/bg-${i}.webp`, `img/bg-${i}-sm.webp`]),
     'img/car-pagani.webp', 'img/car-pagani-tuned.webp', 'img/bg-8.webp', 'img/bg-8-sm.webp',
     'img/car-porsche911.webp', 'img/car-porsche911-tuned.webp', 'img/bg-9.webp', 'img/bg-9-sm.webp',
+    'img/car-clio3.webp', 'img/car-clio3-tuned.webp', 'img/bg-10.webp', 'img/bg-10-sm.webp',
     'img/eu-stars.svg', 'img/mc-badge.svg',
     ...['fr', 'us', 'es', 'de', 'ru', 'cn'].map((c) => `img/flags/${c}.svg`),
   ];

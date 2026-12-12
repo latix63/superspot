@@ -180,3 +180,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - Nuit du 12-13/12 : prix neufs lot 10 (208 I, Partner II, C5 Aircross, T-Roc, C-HR, Q5 I, Evoque I, Range Rover P38/L322/L405, Fiat 500 ; L'argus), 380/632. Cache `?v=128`.
 - Nuit du 12-13/12 : prix neufs lot 11 (Ferrari 458 Italia/Spider, 488, Portofino ; L'argus), 384/632. Cache `?v=129`.
 - 2026-12-12 : carrousel d'accueil + Porsche 911 Turbo S Cabriolet (gris craie → bleu néon, images ChatGPT de l'utilisateur déjà détourées) avec décor plage de Miami (bg-9). Cache `?v=130`.
+- 2026-12-12 : carrousel + Renault Clio III (bleue → verte tunée, images ChatGPT de l'utilisateur, cadrée plus petite car plus haute) avec décor station-service dans le désert (bg-10). Cache `?v=131`.
