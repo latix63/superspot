@@ -137,3 +137,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 2026-12-12 · Plaque de Monaco refaite d'après le modèle officiel fourni par l'utilisateur (gris clair, cadre bleu, écusson à losanges + MC, « PRINCIPAUTE DE MONACO »). Cache `?v=85`.
 - 2026-12-12 · Plaque de Monaco recopiée sur le modèle officiel fourni (écu blanc à pointe, 2019, MC sous l'écu, cadre argent/bleu). Cache `?v=86`.
 - 2026-12-12 · Plaques revues d'après Wikipédia : Suisse (écus en forme de blason, Zurich), Arabie saoudite (bande blanche, KSA horizontal), Koweït (noir, KUWAIT + الكويت), Californie (dmv.ca.gov), Japon (hiragana), NSW (NEW SOUTH WALES), Cap-Occidental (sans texte inventé). Cache `?v=87`.
+- 2026-12-12 · Royaume-Uni : plaque arrière jaune sans bande bleue (la plupart n'en ont pas, d'après Plonkit). Cache `?v=88`.
