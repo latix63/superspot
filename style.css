@@ -1927,8 +1927,8 @@ select optgroup { color: var(--muted); font-style: normal; }
 .pp-opt .plate-bot { font-size: .36rem; }
 .pl-au .plate-bot { color: #111; }
 /* Monaco (modèle officiel) : fond gris clair, cadre bleu, écusson à losanges sur fond bleu, « PRINCIPAUTE DE MONACO » */
-.plate.pl-mc { --pl-fg: #1f5aa6; background: #dcdcdc; border: 2.5px solid #2160a8; box-shadow: 0 0 0 1.5px #b9b9b9, 0 0 0 2.5px #fff, 0 4px 14px rgba(0, 0, 0, .45); }
-.pl-mc .plate-eu { background: #2160a8; margin: 3px 0 3px 3px; border-radius: 3px; width: var(--band, 24px); justify-content: flex-end; gap: 1px; padding: 2px 0 2px; color: #fff; font-family: var(--ui); font-weight: 800; font-size: .5rem; }
-.pl-mc .mc-shield { width: 82%; height: auto; aspect-ratio: 60 / 64; flex: 1 1 auto; min-height: 0; border: 0; border-radius: 0; background: url(img/mc-shield.svg?v=85) center / contain no-repeat; }
-.pl-mc .plate-bot { color: #1f5aa6; font-weight: 800; letter-spacing: .06em; font-size: .4rem; left: var(--band, 24px); }
-.pl-mc > input, .pl-mc > b { padding-bottom: 8px !important; }
+.plate.pl-mc { --pl-fg: #2a63a8; background: #dadada; border: 2.5px solid #2a63a8; box-shadow: inset 0 0 0 1px #a9a9a9, 0 0 0 2px #c4c4c4, 0 0 0 3px #fff, 0 4px 14px rgba(0, 0, 0, .45); }
+.pl-mc .plate-eu { background: none; margin: 3px 0 3px 4px; padding: 0; width: auto; height: auto; align-self: stretch; display: flex; align-items: center; }
+.pl-mc .mc-badge { display: block; height: 100%; aspect-ratio: 100 / 168; width: auto; border: 0; border-radius: 0; background: url(img/mc-badge.svg?v=86) center / contain no-repeat; }
+.pl-mc .plate-bot { color: #2a63a8; font-weight: 800; letter-spacing: .02em; font-size: .46rem; left: 22px; bottom: 3px; }
+.pl-mc > input, .pl-mc > b { padding-bottom: 9px !important; }

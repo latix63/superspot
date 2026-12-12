@@ -135,3 +135,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 2026-12-12 · Plaques façon plaque française (bande UE 12 étoiles + F, bande bleue à droite, liseré noir, contour blanc) ; contour blanc au lieu de rouge pendant la saisie du pseudo. Cache `?v=83`.
 - 2026-12-12 · Plaques du monde (plates.js) : 23 plaques dessinées en CSS, une par pays des destinations (UE, UK, Suisse, Monaco, Dubaï, Californie, Ontario, Japon…), choix dans les Réglages (localStorage superspot.plate), envoyée à l'adversaire en duel (champ pl du hello). Cache `?v=84`.
 - 2026-12-12 · Plaque de Monaco refaite d'après le modèle officiel fourni par l'utilisateur (gris clair, cadre bleu, écusson à losanges + MC, « PRINCIPAUTE DE MONACO »). Cache `?v=85`.
+- 2026-12-12 · Plaque de Monaco recopiée sur le modèle officiel fourni (écu blanc à pointe, 2019, MC sous l'écu, cadre argent/bleu). Cache `?v=86`.
