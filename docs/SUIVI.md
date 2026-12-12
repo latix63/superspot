@@ -187,3 +187,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 2026-12-13 : 3e easter egg du carrousel « Bass Palette » : chariot élévateur (rouge → bordeaux tuné avec caissons de basses, images ChatGPT de l'utilisateur), décor port de nuit (bg-14), surgit comme le tracteur et la caravane. Cache `?v=135`.
 - 2026-12-13 : 4e easter egg du carrousel « Bus Galactique » : bus scolaire (jaune → holographique violet, images ChatGPT de l'utilisateur), décor désert de la zone 51 avec soucoupe (bg-15). Cache `?v=136`.
 - 2026-12-13 : 5e easter egg du carrousel « Golf GTI » : voiturette de golf (blanche → vert anglais et or, images ChatGPT de l'utilisateur), décor golf de Dubaï (bg-16). Cache `?v=137`.
+- Nuit du 12-13/12 : prix neufs lot 12 (Ferrari F12/812/California, Lamborghini, McLaren, Aston DB9/DB11, Bentley, Rolls, AMG GT, Porsche 911 993-991, M2, M4, RS6 ; L'argus), 415/632. Cache `?v=138`.
