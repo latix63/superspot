@@ -927,5 +927,8 @@ I18N_SET({
  "Parties : {0}": "局数：{0}",
  "Bingos : {0}/{1}": "宾果：{0}/{1}",
  "Trouvés : {0}/{1}": "找到：{0}/{1}",
- "Record : {0}": "纪录：{0}"
+ "Record : {0}": "纪录：{0}",
+ "adresse en cours de recherche…": "正在查找地址…",
+ "voir sur Google Maps": "在 Google 地图中查看",
+ "adresse introuvable": "未找到地址"
 });

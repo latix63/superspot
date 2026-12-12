@@ -222,6 +222,7 @@
     p.stats.kept++;
     const t = info.t || Date.now();
     const sight = { t, pano: info.pano || '', ll: info.ll || null, city: info.city || '', place: info.place || '' };
+    if (info.addr) sight.addr = String(info.addr).slice(0, 120);
     adoptCustom(p);
     let m = matchCar(c);
     let added = null;

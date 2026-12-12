@@ -919,5 +919,8 @@ I18N_SET({
  "Parties : {0}": "Partidas: {0}",
  "Bingos : {0}/{1}": "Bingos: {0}/{1}",
  "Trouvés : {0}/{1}": "Encontrados: {0}/{1}",
- "Record : {0}": "Récord: {0}"
+ "Record : {0}": "Récord: {0}",
+ "adresse en cours de recherche…": "buscando la dirección…",
+ "voir sur Google Maps": "ver en Google Maps",
+ "adresse introuvable": "dirección no encontrada"
 });

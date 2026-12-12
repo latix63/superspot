@@ -940,3 +940,6 @@
 938	Bingos : {0}/{1}
 939	Trouvés : {0}/{1}
 940	Record : {0}
+941	adresse en cours de recherche…
+942	voir sur Google Maps
+943	adresse introuvable

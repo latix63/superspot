@@ -142,7 +142,7 @@ function registerKept(shot) {
   if (state.demo || !shot.kept || !shot.car || shot.car.status === 'pending') return;
   const c = shot.car;
   if (c.status !== 'ok' || c.src !== 'gemini' || c.quick) return;
-  const ev = P.registerShot(profile, { id: shot.id, car: c, pano: shot.pano, ll: shot.ll, city: shot.city, place: shot.place, t: Date.now() });
+  const ev = P.registerShot(profile, { id: shot.id, car: c, pano: shot.pano, ll: shot.ll, addr: shot.addr, city: shot.city, place: shot.place, t: Date.now() });
   if (ev.type === 'new' || ev.type === 'repeat' || ev.type === 'other') { if (ev.car) carImage(ev.car); queueReveal(ev); }
   if (ev.type === 'new' || ev.type === 'repeat' || ev.type === 'other' || ev.type === 'other-repeat') missionsOn({ type: 'shot', car: c, isNew: ev.type === 'new', city: cityKeyOf(shot) });
   else if (ev.type === 'dup') toast(`${ev.car.name} : déjà photographiée ici, pas de nouvelle découverte.`, 3000);
@@ -592,6 +592,41 @@ function fillGenImg(slot, c, g) {
   });
 }
 const fmtYears = (y) => (y ? y.replace('-', ' – ').replace(/ – $/, ' – aujourd\'hui') : '');
+// Adresse complète du lieu de la première découverte (pour la montrer à quelqu'un) + lien Google Maps
+function firstAddrHtml(s) {
+  const link = panoLink(s);
+  const txt = s.addr ? esc(s.addr) : '<span class="muted">adresse en cours de recherche…</span>';
+  return s.addr || (s.pano || s.ll) ? `<br>${txt}${link ? ` · <a href="${link}" target="_blank" rel="noopener">voir sur Google Maps</a>` : ''}` : '';
+}
+// Les découvertes faites avant l'enregistrement de l'adresse : on la retrouve via Street View (Maps JS), puis le Geocoding si la clé l'autorise
+let addrGeocodeOff = false;
+async function fillFirstAddr(d, box) {
+  const s = d.first;
+  if (s.addr || !(s.pano || s.ll)) return;
+  try {
+    if (!(window.google && google.maps && google.maps.StreetViewService)) {
+      const key = localStorage.getItem(KEY_STORAGE);
+      if (!key || typeof loadMaps !== 'function') throw new Error('pas de clé');
+      await loadMaps(key);
+    }
+    let addr = '';
+    if (s.ll && !addrGeocodeOff) {
+      try {
+        const { results } = await new google.maps.Geocoder().geocode({ location: { lat: s.ll[0], lng: s.ll[1] } });
+        const r = (results || []).find((x) => x.types.includes('street_address') || x.types.includes('premise')) || (results || [])[0];
+        if (r && r.formatted_address) addr = r.formatted_address;
+      } catch (e) { if (/DENIED|not authorized|not activated/i.test(String(e && (e.code || e.message)))) addrGeocodeOff = true; }
+    }
+    if (!addr && s.pano) {
+      const { data } = await new google.maps.StreetViewService().getPanorama({ pano: s.pano });
+      const loc = data && data.location;
+      if (loc && (loc.description || loc.shortDescription)) addr = String(loc.description || loc.shortDescription);
+      if (addr && s.city && !addr.toLowerCase().includes(String(s.city).toLowerCase())) addr += `, ${s.city}`;
+    }
+    if (addr) { s.addr = addr.slice(0, 120); saveProfile(); }
+  } catch (e) { /* pas de clé ou pas de réseau : on garde le lien Maps */ }
+  if (box && box.isConnected) box.innerHTML = s.addr ? firstAddrHtml(s) : firstAddrHtml({ ...s, addr: '' }).replace(/<span class="muted">[^<]*<\/span>/, '<span class="muted">adresse introuvable</span>');
+}
 function openCarSheet(id, genCode) {
   const c = CX.CARS.find((x) => x.id === id);
   if (!c) return;
@@ -621,7 +656,7 @@ function openCarSheet(id, genCode) {
       ${row('Fiche technique', '<span class="muted">pas encore renseignée (seules des données vérifiées seront ajoutées)</span>')}
     </table>
     ${d ? `<h3>Tes découvertes</h3><table class="sheet-table">
-      ${row('Première découverte', `${fmtDate(d.first.t)} · ${esc(d.first.city || '')}${d.first.place ? `, ${esc(d.first.place)}` : ''}`)}
+      ${row('Première découverte', `${fmtDate(d.first.t)} · ${esc(d.first.city || '')}${d.first.place ? `, ${esc(d.first.place)}` : ''}<span class="sheet-addr">${firstAddrHtml(d.first)}</span>`)}
       ${row('Exemplaires distincts', d.count)}
       ${row('Meilleure cote estimée', d.bestValue ? `${fmtEuro(d.bestValue)} <small class="muted">(Gemini)</small>` : '—')}
       ${row('Identifiée comme', esc(d.first.label || ''))}
@@ -651,6 +686,7 @@ function openCarSheet(id, genCode) {
   const focus = $('#car-sheet .gen-card.on') || $('#car-sheet .gen-card.seen');
   if (focus) focus.parentElement.scrollLeft = focus.offsetLeft - focus.parentElement.offsetLeft - 4;
   const head = $('#car-sheet .dex-sil');
+  if (d) fillFirstAddr(d, $('#car-sheet .sheet-addr'));
   if (!gen) { fillCarImg(head); carImgCredit(c, $('#sheet-credit')); }
   else {
     // photo de la génération si elle en a une à elle, sinon celle du modèle
