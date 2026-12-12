@@ -2106,3 +2106,21 @@ div.mode-card, div.mode-card:hover, div.mode-card:active { display: block; flex:
   .home-garage .missions-strip > span:first-child { flex: 1 1 100%; }
   .home-garage .missions-strip .ms-go { margin-left: auto; }
 }
+/* le menu des langues ne doit pas être coupé par l'en-tête */
+.home-top { overflow: visible; }
+.home-top::after { border-radius: 0 0 18px 18px; }
+
+/* mobile : en-tête rangé — langue | logo centré | réglages, puis plaque | CarDex */
+@media (max-width: 719px) {
+  .home-top { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto 44px; grid-template-areas: "lang logo logo set" "plate plate dex dex"; align-items: center; gap: 10px; padding: 10px 12px 12px; }
+  .home-logo { grid-area: logo; justify-self: center; }
+  .lang-pick { grid-area: lang; justify-self: start; }
+  .top-lang { width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .top-lang b { display: none; }
+  .lang-menu { left: 0; right: auto; }
+  .top-settings { grid-area: set; justify-self: end; width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .top-left { grid-area: dex; display: flex; }
+  .top-dex { width: 100%; height: 44px; justify-content: center; padding: 0 12px; }
+  .top-plate { grid-area: plate; width: auto; }
+  .top-plate .plate { height: 44px; }
+}
