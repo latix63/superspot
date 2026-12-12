@@ -179,3 +179,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 2026-12-12/13 (nuit) : prix neufs lot 9 (Qashqai J11, Micra K11-K13, Mini R50/R56/F56, Sportage I-III, Tucson I/ix35/III, Picanto, i20, i30, Jazz, Smart fortwo, CX-5, Mazda 3, MX-5 NC, Passat B5/B7/B8, Note, Juke, Porsche Cayman/Boxster/Cayenne/Panamera ; L'argus), 369/632 fiches avec prix. Cache `?v=127`.
 - Nuit du 12-13/12 : prix neufs lot 10 (208 I, Partner II, C5 Aircross, T-Roc, C-HR, Q5 I, Evoque I, Range Rover P38/L322/L405, Fiat 500 ; L'argus), 380/632. Cache `?v=128`.
 - Nuit du 12-13/12 : prix neufs lot 11 (Ferrari 458 Italia/Spider, 488, Portofino ; L'argus), 384/632. Cache `?v=129`.
+- 2026-12-12 : carrousel d'accueil + Porsche 911 Turbo S Cabriolet (gris craie → bleu néon, images ChatGPT de l'utilisateur déjà détourées) avec décor plage de Miami (bg-9). Cache `?v=130`.
