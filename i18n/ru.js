@@ -946,5 +946,19 @@ I18N_SET({
  "Ou choisis sur la carte": "Или выберите на карте",
  "Jouer ici": "Играть здесь",
  "Clique où tu veux jouer (molette, pincement ou boutons + et − pour zoomer). Les lignes bleues montrent les rues couvertes par Street View.": "Нажмите там, где хотите играть (колесо мыши, щипок или кнопки + и − для масштаба). Синие линии — улицы, снятые Street View.",
- "Carte indisponible : vérifie ta clé Google.": "Карта недоступна: проверьте ключ Google."
+ "Carte indisponible : vérifie ta clé Google.": "Карта недоступна: проверьте ключ Google.",
+ "Synchroniser PC et mobile": "Синхронизация ПК и телефона",
+ "Sur l'appareil A, copie ton code. Sur l'appareil B, colle-le et fusionne : les deux CarDex sont réunis, rien n'est perdu. Refais l'inverse pour avoir tout des deux côtés.": "На устройстве A скопируйте код. На устройстве B вставьте его и объедините: оба CarDex соединятся, ничего не потеряется. Повторите в обратную сторону, чтобы всё было на обоих.",
+ "Colle ici le code de ton autre appareil (SSP1.…)": "Вставьте сюда код с другого устройства (SSP1.…)",
+ "Copier mon code": "Скопировать мой код",
+ "Fusionner": "Объединить",
+ "Code copié. Colle-le sur ton autre appareil (par message, e-mail…), dans Réglages › Synchroniser.": "Код скопирован. Вставьте его на другом устройстве (через сообщение, почту…) в Настройки › Синхронизация.",
+ "Copie automatique impossible : sélectionne le code ci-dessus et copie-le.": "Автокопирование не удалось: выделите код выше и скопируйте его.",
+ "Code de transfert invalide : copie-le en entier, de « SSP » jusqu'à la fin.": "Неверный код переноса: скопируйте его целиком, от «SSP» до конца.",
+ "Ce navigateur est trop ancien pour lire ce code.": "Этот браузер слишком старый, чтобы прочитать код.",
+ "CarDex fusionné : {0} modèle{1} en plus.": "CarDex объединён: моделей добавлено — {0}.",
+ "CarDex fusionné : rien de nouveau.": "CarDex объединён: ничего нового.",
+ "Fusion faite : {0} modèle{1} en plus dans ton CarDex.": "Готово: в ваш CarDex добавлено моделей — {0}.",
+ "Fusion faite : ce CarDex avait déjà tout.": "Готово: в этом CarDex уже всё было.",
+ "Fusion impossible.": "Объединение невозможно."
 });

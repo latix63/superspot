@@ -939,5 +939,19 @@ I18N_SET({
  "Ou choisis sur la carte": "O elige en el mapa",
  "Jouer ici": "Jugar aquí",
  "Clique où tu veux jouer (molette, pincement ou boutons + et − pour zoomer). Les lignes bleues montrent les rues couvertes par Street View.": "Haz clic donde quieras jugar (rueda, pellizco o botones + y − para hacer zoom). Las líneas azules muestran las calles cubiertas por Street View.",
- "Carte indisponible : vérifie ta clé Google.": "Mapa no disponible: comprueba tu clave de Google."
+ "Carte indisponible : vérifie ta clé Google.": "Mapa no disponible: comprueba tu clave de Google.",
+ "Synchroniser PC et mobile": "Sincronizar PC y móvil",
+ "Sur l'appareil A, copie ton code. Sur l'appareil B, colle-le et fusionne : les deux CarDex sont réunis, rien n'est perdu. Refais l'inverse pour avoir tout des deux côtés.": "En el dispositivo A, copia tu código. En el dispositivo B, pégalo y fusiona: los dos CarDex se unen, no se pierde nada. Haz lo contrario para tenerlo todo en ambos.",
+ "Colle ici le code de ton autre appareil (SSP1.…)": "Pega aquí el código de tu otro dispositivo (SSP1.…)",
+ "Copier mon code": "Copiar mi código",
+ "Fusionner": "Fusionar",
+ "Code copié. Colle-le sur ton autre appareil (par message, e-mail…), dans Réglages › Synchroniser.": "Código copiado. Pégalo en tu otro dispositivo (por mensaje, correo…), en Ajustes › Sincronizar.",
+ "Copie automatique impossible : sélectionne le code ci-dessus et copie-le.": "No se pudo copiar automáticamente: selecciona el código de arriba y cópialo.",
+ "Code de transfert invalide : copie-le en entier, de « SSP » jusqu'à la fin.": "Código de transferencia no válido: cópialo entero, desde «SSP» hasta el final.",
+ "Ce navigateur est trop ancien pour lire ce code.": "Este navegador es demasiado antiguo para leer este código.",
+ "CarDex fusionné : {0} modèle{1} en plus.": "CarDex fusionado: {0} modelo{1} más.",
+ "CarDex fusionné : rien de nouveau.": "CarDex fusionado: nada nuevo.",
+ "Fusion faite : {0} modèle{1} en plus dans ton CarDex.": "Fusión hecha: {0} modelo{1} más en tu CarDex.",
+ "Fusion faite : ce CarDex avait déjà tout.": "Fusión hecha: este CarDex ya lo tenía todo.",
+ "Fusion impossible.": "No se pudo fusionar."
 });

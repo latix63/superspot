@@ -637,7 +637,7 @@ async function fillFirstAddr(d, box) {
 // Fiches extraites des encadrés Wikipédia (data/specs.json, clé id ou id~génération), chargées à la première fiche ouverte
 let specDb = null;
 function loadSpecs() {
-  if (!specDb) specDb = fetch('data/specs.json?v=116').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  if (!specDb) specDb = fetch('data/specs.json?v=117').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   return specDb;
 }
 function specHtml(spec) {
@@ -749,20 +749,54 @@ function exportSave() {
 }
 async function importSave(file) {
   if (!file) return;
-  try {
-    const p = P.importProfile(await file.text());
-    const n = Object.keys(p.discoveries).length;
-    if (!confirm(`Remplacer ta progression actuelle (${profile.xp} XP) par cette sauvegarde (${p.xp} XP, ${n} modèle${n > 1 ? 's' : ''}) ?`)) return;
-    try { localStorage.setItem(PROFILE_STORAGE + '.backup', JSON.stringify(profile)); } catch (e) { /* rien */ }
-    profile = p;
-    P.adoptCustom(profile);
-    saveProfile();
-    fillDexSelects();
-    renderCardex();
-    toast('Sauvegarde importée.', 2500);
-  } catch (e) {
-    toast(e.message || 'Import impossible.', 4000);
+  try { applyMerge(P.importProfile(await file.text())); } catch (e) { toast(e.message || 'Import impossible.', 4000); }
+}
+// Fusion d'une sauvegarde venue d'un autre appareil : on garde tout (voitures, trophées, villes), l'XP la plus haute
+function applyMerge(other) {
+  try { localStorage.setItem(PROFILE_STORAGE + '.backup', JSON.stringify(profile)); } catch (e) { /* rien */ }
+  const { profile: merged, added } = P.mergeProfiles(profile, other);
+  profile = merged;
+  P.adoptCustom(profile);
+  saveProfile();
+  fillDexSelects();
+  if ($('#screen-cardex').classList.contains('active')) renderCardex();
+  const n = added.length;
+  toast(n ? `CarDex fusionné : ${n} modèle${n > 1 ? 's' : ''} en plus.` : 'CarDex fusionné : rien de nouveau.', 4000);
+  return n;
+}
+// Code de transfert : la sauvegarde compressée en texte, à coller sur l'autre appareil
+const b64u = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+async function transferCode() {
+  const raw = new TextEncoder().encode(P.exportProfile(profile));
+  if (typeof CompressionStream === 'undefined') return 'SSP0.' + b64u(raw);
+  const z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+  return 'SSP1.' + b64u(z);
+}
+async function readTransferCode(code) {
+  const m = String(code || '').replace(/\s+/g, '').match(/^SSP([01])\.([A-Za-z0-9_-]+)$/);
+  if (!m) throw new Error('Code de transfert invalide : copie-le en entier, de « SSP » jusqu\'à la fin.');
+  let bytes = unb64u(m[2]);
+  if (m[1] === '1') {
+    if (typeof DecompressionStream === 'undefined') throw new Error('Ce navigateur est trop ancien pour lire ce code.');
+    bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
   }
+  return P.importProfile(new TextDecoder().decode(bytes));
+}
+async function copyTransferCode() {
+  const code = await transferCode();
+  $('#sync-code').value = code;
+  try { await navigator.clipboard.writeText(code); $('#sync-status').textContent = 'Code copié. Colle-le sur ton autre appareil (par message, e-mail…), dans Réglages › Synchroniser.'; }
+  catch (e) { $('#sync-code').select(); $('#sync-status').textContent = 'Copie automatique impossible : sélectionne le code ci-dessus et copie-le.'; }
+}
+async function mergeTransferCode() {
+  const box = $('#sync-code');
+  try {
+    const other = await readTransferCode(box.value);
+    const n = applyMerge(other);
+    box.value = '';
+    $('#sync-status').textContent = n ? `Fusion faite : ${n} modèle${n > 1 ? 's' : ''} en plus dans ton CarDex.` : 'Fusion faite : ce CarDex avait déjà tout.';
+  } catch (e) { $('#sync-status').textContent = e.message || 'Fusion impossible.'; }
 }
 
 // Pays et marques : refaits quand l'IA ajoute un modèle d'une nouvelle marque
@@ -808,6 +842,8 @@ function initProgress() {
   $('#btn-dex-export').addEventListener('click', exportSave);
   $('#btn-dex-import').addEventListener('click', () => $('#dex-import-file').click());
   $('#dex-import-file').addEventListener('change', (e) => { importSave(e.target.files[0]); e.target.value = ''; });
+  $('#btn-sync-copy').addEventListener('click', copyTransferCode);
+  $('#btn-sync-merge').addEventListener('click', mergeTransferCode);
   $('#modal-car').addEventListener('click', (e) => { if (e.target.id === 'modal-car') closeModal('#modal-car'); });
   $('#reveal').addEventListener('click', () => { clearTimeout(nextReveal.t); nextReveal(); });
   // le profil peut changer dans un autre onglet

@@ -2173,3 +2173,9 @@ div.mode-card, div.mode-card:hover, div.mode-card:active { display: block; flex:
 @media (prefers-reduced-motion: reduce) { .sbg { transition: opacity .3s; transform: none; } }
 /* dé « Aléatoire » : la boîte 20×15 des drapeaux décalait l'emoji vers le bas */
 .flag.flag-none { width: 20px; height: auto; line-height: 1; font-size: 1.05em; align-self: center; }
+
+/* Synchronisation PC / mobile (Réglages) */
+.sync-field textarea { width: 100%; min-height: 3.2em; resize: vertical; font: .8rem/1.3 ui-monospace, monospace; color: var(--text); background: var(--field, rgba(255,255,255,.06)); border: 1px solid var(--line); border-radius: 8px; padding: 8px; word-break: break-all; }
+.sync-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.sync-btns .btn { margin: 0; width: 100%; }
+#sync-status:empty { display: none; }

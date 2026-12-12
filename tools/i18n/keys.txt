@@ -960,3 +960,17 @@
 958	Jouer ici
 959	Clique où tu veux jouer (molette, pincement ou boutons + et − pour zoomer). Les lignes bleues montrent les rues couvertes par Street View.
 960	Carte indisponible : vérifie ta clé Google.
+961	Synchroniser PC et mobile
+962	Sur l'appareil A, copie ton code. Sur l'appareil B, colle-le et fusionne : les deux CarDex sont réunis, rien n'est perdu. Refais l'inverse pour avoir tout des deux côtés.
+963	Colle ici le code de ton autre appareil (SSP1.…)
+964	Copier mon code
+965	Fusionner
+966	Code copié. Colle-le sur ton autre appareil (par message, e-mail…), dans Réglages › Synchroniser.
+967	Copie automatique impossible : sélectionne le code ci-dessus et copie-le.
+968	Code de transfert invalide : copie-le en entier, de « SSP » jusqu'à la fin.
+969	Ce navigateur est trop ancien pour lire ce code.
+970	CarDex fusionné : {0} modèle{1} en plus.
+971	CarDex fusionné : rien de nouveau.
+972	Fusion faite : {0} modèle{1} en plus dans ton CarDex.
+973	Fusion faite : ce CarDex avait déjà tout.
+974	Fusion impossible.
