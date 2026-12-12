@@ -23,6 +23,7 @@
     'img/car-clio3.webp', 'img/car-clio3-tuned.webp', 'img/bg-10.webp', 'img/bg-10-sm.webp',
     'img/car-c3.webp', 'img/car-c3-tuned.webp', 'img/bg-11.webp', 'img/bg-11-sm.webp',
     'img/car-lfa.webp', 'img/car-lfa-tuned.webp', 'img/bg-12.webp', 'img/bg-12-sm.webp',
+    'img/car-sprinter.webp', 'img/car-sprinter-tuned.webp', 'img/bg-13.webp', 'img/bg-13-sm.webp',
     'img/eu-stars.svg', 'img/mc-badge.svg',
     ...['fr', 'us', 'es', 'de', 'ru', 'cn'].map((c) => `img/flags/${c}.svg`),
   ];
