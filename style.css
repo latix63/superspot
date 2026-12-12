@@ -2071,3 +2071,11 @@ div.mode-card, div.mode-card:hover, div.mode-card:active { display: block; flex:
 .home-top::after { content: ''; position: absolute; left: 6%; right: 6%; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--neon-cyan, #25e6ff), #ff2bd6, var(--accent), transparent); opacity: .7; pointer-events: none; }
 .top-dex { position: relative; overflow: hidden; }
 .top-dex::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--dex-pct, 0%); background: linear-gradient(90deg, var(--neon-cyan, #25e6ff), #7cf7ff); box-shadow: 0 0 8px var(--neon-cyan, #25e6ff); }
+/* plus de punch : liseré néon et barre du CarDex */
+.home-top::after { left: 0; right: 0; height: 3px; opacity: 1; background: linear-gradient(90deg, transparent, var(--neon-cyan, #25e6ff) 15%, #ff2bd6 50%, var(--accent) 85%, transparent); box-shadow: 0 0 12px rgba(255, 43, 214, .8), 0 0 24px rgba(37, 230, 255, .45); animation: top-neon 6s ease-in-out infinite; }
+@keyframes top-neon { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.35); } }
+.home-top { box-shadow: 0 18px 50px rgba(0, 0, 0, .35), 0 6px 30px -10px rgba(255, 43, 214, .35); }
+.top-dex { border-color: rgba(37, 230, 255, .7); box-shadow: 0 0 14px rgba(37, 230, 255, .25), inset 0 0 10px rgba(37, 230, 255, .08); }
+.top-dex::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(37, 230, 255, .15); }
+.top-dex::after { height: 4px; min-width: 6px; box-shadow: 0 0 10px #25e6ff, 0 0 18px rgba(37, 230, 255, .7); }
+@media (prefers-reduced-motion: reduce) { .home-top::after { animation: none; } }

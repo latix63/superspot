@@ -939,3 +939,4 @@
 937	Parties : {0}
 938	Bingos : {0}/{1}
 939	Trouvés : {0}/{1}
+940	Record : {0}

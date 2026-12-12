@@ -303,6 +303,7 @@ function renderGarageStats() {
   // statut des cartes de mode (seulement des chiffres réels)
   const chip = (id, txt) => { const e = $('#' + id); if (e) e.innerHTML = txt ? `<span class="daily-badge stat">${txt}</span>` : ''; };
   chip('duel-state', st.duels ? `Victoires : ${st.duelWins}/${st.duels}` : '');
+  chip('timed-state', st.timedBest ? `Record : ${fmtClock(st.timedBest)}` : st.timedGames ? `Parties : ${st.timedGames}` : '');
   chip('world-state', st.worldGames ? `Parties : ${st.worldGames}` : '');
   chip('bingo-state', st.bingoGames ? `Bingos : ${st.bingos}/${st.bingoGames}` : '');
   chip('wanted-state', st.wantedGames ? `Trouvés : ${st.wantedFound}/${st.wantedGames}` : '');
@@ -313,7 +314,7 @@ function renderGarageStats() {
   // dernières découvertes du CarDex
   const rec = $('#garage-recent');
   if (!rec) return;
-  const last = CX.CARS.filter((c) => profile.discoveries[c.id]).sort((a, b) => (profile.discoveries[b.id].last || 0) - (profile.discoveries[a.id].last || 0)).slice(0, 6);
+  const last = CX.CARS.filter((c) => profile.discoveries[c.id]).sort((a, b) => (profile.discoveries[b.id].last || 0) - (profile.discoveries[a.id].last || 0)).slice(0, 4);
   rec.innerHTML = `<h3 class="gr-h">Dernières découvertes</h3>` + (last.length
     ? last.map((c) => { const rr = rarityOf(c.rarity); return `<button class="gr-item" type="button" data-car="${esc(c.id)}" style="--rar:${rr.color}"><i></i><span><b>${esc(c.name)}</b><em>${esc(rr.name)}</em></span></button>`; }).join('')
     : '<p class="gr-empty">Garde une photo où une voiture est reconnue : elle rejoint ton CarDex et apparaît ici.</p>');
