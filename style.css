@@ -1716,6 +1716,8 @@ select optgroup { color: var(--muted); font-style: normal; }
 .mode-card:hover { transform: translateY(-2px); border-color: rgba(var(--mc), .7); background: linear-gradient(135deg, rgba(var(--mc), .16), rgba(var(--mc), .04) 60%), #181a20; }
 .mode-card:focus-visible { outline: 2px solid rgba(var(--mc), .9); outline-offset: 2px; }
 .mode-card:active { transform: scale(.98); }
+/* Les cartes d'aperçu des fenêtres Bingo et Wanted (div.mode-card) ne prennent pas le style des boutons de l'accueil */
+div.mode-card, div.mode-card:hover, div.mode-card:active { display: block; flex: none; min-height: 0; padding: 12px; cursor: default; text-align: center; transform: none; }
 .mc-ico { flex: none; width: 46px; height: 46px; display: grid; place-items: center; font-size: 1.5rem; border-radius: 12px; background: rgba(var(--mc), .14); border: 1px solid rgba(var(--mc), .3); }
 .mc-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .mc-txt b { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; font-size: 1.2rem; line-height: 1.1; color: #fff; }
@@ -1958,3 +1960,21 @@ select optgroup { color: var(--muted); font-style: normal; }
 .pl-sa .plate-r { width: 30px; padding: 0 2px; }
 .pl-sa .plate-r small { font-size: .38rem; white-space: nowrap; }
 .pl-kw .plate-r { width: 30px; padding-right: 3px; font-size: .46rem; white-space: nowrap; }
+
+/* sélecteur de langue (en-tête) */
+.lang-pick { position: relative; flex: none; }
+.top-lang { height: 42px; display: flex; align-items: center; gap: 7px; padding: 0 12px; margin: 0; border-radius: 10px; }
+.top-lang img, .lang-opt img { width: 22px; height: 16px; object-fit: cover; border-radius: 2px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .25); }
+.top-lang b { font-size: .85rem; letter-spacing: .04em; }
+.lang-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: 190px; padding: 6px; border-radius: 12px;
+  background: var(--panel-dark, #14161b); border: 1px solid var(--line, rgba(255, 255, 255, .12)); box-shadow: 0 18px 40px rgba(0, 0, 0, .6); display: grid; gap: 2px; }
+.lang-menu[hidden] { display: none; }
+.lang-opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 12px; border: 0; border-radius: 8px; background: none; color: var(--text, #fff); font: inherit; font-size: 1rem; text-align: left; cursor: pointer; }
+.lang-opt:hover, .lang-opt:focus-visible { background: rgba(255, 255, 255, .08); }
+.lang-opt.on { background: rgba(255, 255, 255, .12); font-weight: 700; }
+@media (min-width: 1000px) and (max-height: 820px) { .top-lang { height: 38px; } }
+@media (max-width: 719px) {
+  .home-top { grid-template-areas: "left logo set" "plate plate lang"; }
+  .lang-pick { grid-area: lang; justify-self: end; }
+  .top-lang { height: 38px; padding: 0 10px; }
+}

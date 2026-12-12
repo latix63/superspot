@@ -26,8 +26,8 @@ function saveProfile() {
 }
 const rarityOf = (r) => P.CONFIG.rarity[r];
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const countryName = (cc) => { try { return new Intl.DisplayNames(['fr'], { type: 'region' }).of(cc.toUpperCase()); } catch (e) { return cc.toUpperCase(); } };
-const fmtDate = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+const countryName = (cc) => { try { return new Intl.DisplayNames([LANG], { type: 'region' }).of(cc.toUpperCase()); } catch (e) { return cc.toUpperCase(); } };
+const fmtDate = (t) => new Date(t).toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' });
 const panoLink = (s) => (s.pano ? `https://www.google.com/maps/@?api=1&map_action=pano&pano=${encodeURIComponent(s.pano)}` : s.ll ? `https://www.google.com/maps/search/?api=1&query=${s.ll[0]},${s.ll[1]}` : '');
 
 // Silhouette maison (pas d'image sous droits) : coupé vu de profil
@@ -267,7 +267,7 @@ function renderProfileStrip() {
     <div class="ps-main">
       <div class="ps-title">${esc(li.title)}</div>
       <div class="xpbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(li.pct * 100)}"><i style="width:${Math.round(li.pct * 100)}%"></i></div>
-      <div class="ps-xp">${max ? 'Niveau maximum atteint' : `Encore <b>${left.toLocaleString('fr-FR')} XP</b> avant le niveau ${li.level + 1}`}<span class="ps-total">${li.xp.toLocaleString('fr-FR')} XP au total</span></div>
+      <div class="ps-xp">${max ? 'Niveau maximum atteint' : `Encore <b>${left.toLocaleString(LOC)} XP</b> avant le niveau ${li.level + 1}`}<span class="ps-total">${li.xp.toLocaleString(LOC)} XP au total</span></div>
     </div>`;
   const cnt = $('#top-dex-count');
   if (cnt) cnt.textContent = `${pr.found}/${pr.total}`;
@@ -316,7 +316,7 @@ function renderCardex() {
     <div class="ps-level"><small>NIV</small><b>${li.level}</b></div>
     <div class="ps-main"><div class="ps-title">${esc(li.title)}</div>
       <div class="xpbar"><i style="width:${Math.round(li.pct * 100)}%"></i></div>
-      <div class="ps-xp">${li.xp.toLocaleString('fr-FR')} XP · ${profile.stats.games} partie${profile.stats.games > 1 ? 's' : ''} · ${Object.keys(profile.cities).length} destination${Object.keys(profile.cities).length > 1 ? 's' : ''} · ${profile.stats.duelWins}/${profile.stats.duels} duels gagnés</div></div>
+      <div class="ps-xp">${li.xp.toLocaleString(LOC)} XP · ${profile.stats.games} partie${profile.stats.games > 1 ? 's' : ''} · ${Object.keys(profile.cities).length} destination${Object.keys(profile.cities).length > 1 ? 's' : ''} · ${profile.stats.duelWins}/${profile.stats.duels} duels gagnés</div></div>
     <div class="dex-total"><b>${pr.found}</b><small>/${pr.total}</small><span>${Math.round(pr.pct * 100)} %</span></div>`;
   $('#dex-demo').hidden = !state.demo;
   // progression par rareté
@@ -404,7 +404,7 @@ function renderTrophies() {
       <span class="tro-cup">${CUP_SVG}</span>
       <div><b>${hidden ? 'Trophée secret' : esc(t.name)}</b><small class="tro-tier">${esc(tier.name)} · +${tier.xp} XP</small>
       <p>${hidden ? 'Continue à jouer pour le découvrir…' : esc(t.desc)}</p>
-      ${t.unlocked ? `<small class="tro-date">Débloqué le ${fmtDate(t.unlocked)}</small>` : hidden ? '' : `<i class="tro-bar"><u style="width:${Math.round(t.current / t.goal * 100)}%"></u></i><small>${t.current.toLocaleString('fr-FR')} / ${t.goal.toLocaleString('fr-FR')}</small>`}</div>
+      ${t.unlocked ? `<small class="tro-date">Débloqué le ${fmtDate(t.unlocked)}</small>` : hidden ? '' : `<i class="tro-bar"><u style="width:${Math.round(t.current / t.goal * 100)}%"></u></i><small>${t.current.toLocaleString(LOC)} / ${t.goal.toLocaleString(LOC)}</small>`}</div>
     </div>`;
   }).join('')}</div>`).join('');
 }

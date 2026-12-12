@@ -62,7 +62,7 @@ function show(id) {
 }
 
 // Espaces insécables du français avant ! ? : ; et après « (évite un « ! » seul en début de ligne)
-const frSpaces = (x) => String(x).replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+const frSpaces = (x) => (window.LANG && LANG !== 'fr') ? String(x) : String(x).replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 function toast(msg, ms = 2200) {
   const t = $('#toast');
   t.textContent = frSpaces(msg);
@@ -80,12 +80,12 @@ function setLoading(on, text) {
 //  Accueil
 // ---------------------------------------------------------------------
 // Villes du jeu regroupées par pays : pays par ordre alphabétique, puis villes par ordre alphabétique
-const spotCountry = (cc) => { try { return new Intl.DisplayNames(['fr'], { type: 'region' }).of(String(cc).toUpperCase()); } catch (e) { return String(cc).toUpperCase(); } };
+const spotCountry = (cc) => { try { return new Intl.DisplayNames([LANG], { type: 'region' }).of(String(cc).toUpperCase()); } catch (e) { return String(cc).toUpperCase(); } };
 function spotsByCountry() {
   const m = new Map();
   for (const s of SPOTS) { const cc = String(s.country || '').toLowerCase(); if (!m.has(cc)) m.set(cc, []); m.get(cc).push(s); }
-  return [...m].map(([cc, spots]) => ({ cc, name: cc ? spotCountry(cc) : 'Autres', spots: spots.sort((a, b) => a.name.localeCompare(b.name, 'fr')) }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  return [...m].map(([cc, spots]) => ({ cc, name: cc ? spotCountry(cc) : 'Autres', spots: spots.sort((a, b) => a.name.localeCompare(b.name, LANG)) }))
+    .sort((a, b) => a.name.localeCompare(b.name, LANG));
 }
 function appendSpotGroups(sel, cls = 'og-cities') {
   for (const g of spotsByCountry()) {
@@ -496,7 +496,7 @@ async function searchWorld(q) {
   await loadMaps(state.key);
   let res;
   try {
-    res = await new google.maps.Geocoder().geocode({ address: q, language: 'fr' });
+    res = await new google.maps.Geocoder().geocode({ address: q, language: LANG });
   } catch (e) {
     const code = (e && (e.code || e.message)) || '';
     if (/ZERO_RESULTS/.test(code)) return [];
@@ -525,7 +525,7 @@ async function photonSuggest(q) {
   if (suggestCache.has(ck)) return suggestCache.get(ck);
   if (suggestCtl) suggestCtl.abort();
   suggestCtl = new AbortController();
-  const params = new URLSearchParams({ q, limit: numbered ? '12' : '8', lang: 'fr', lat: b.lat.toFixed(4), lon: b.lng.toFixed(4), zoom: String(b.zoom), location_bias_scale: '0.3' });
+  const params = new URLSearchParams({ q, limit: numbered ? '12' : '8', lang: ['en', 'de', 'fr'].includes(LANG) ? LANG : 'en', lat: b.lat.toFixed(4), lon: b.lng.toFixed(4), zoom: String(b.zoom), location_bias_scale: '0.3' });
   // une adresse qui commence par un numéro : on cherche des adresses précises et des rues
   if (numbered) { params.append('layer', 'house'); params.append('layer', 'street'); }
   const r = await fetch(`https://photon.komoot.io/api/?${params}`, { signal: suggestCtl.signal });
@@ -587,7 +587,7 @@ async function googleSuggest(q) {
     if (!gSession) gSession = new gPlaces.AutocompleteSessionToken();
     const b = suggestBias();
     const { suggestions } = await gPlaces.AutocompleteSuggestion.fetchAutocompleteSuggestions({
-      input: q, sessionToken: gSession, language: 'fr',
+      input: q, sessionToken: gSession, language: LANG,
       locationBias: { center: { lat: b.lat, lng: b.lng }, radius: 50000 },
     });
     return (suggestions || []).filter((x) => x.placePrediction).map((x) => {
@@ -614,7 +614,7 @@ function countryCode(text) {
   if (!countryNames) {
     countryNames = new Map();
     try {
-      const dn = new Intl.DisplayNames(['fr'], { type: 'region' });
+      const dn = new Intl.DisplayNames([LANG], { type: 'region' });
       const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
       for (const a of A) for (const b of A) {
         const c = a + b, n = dn.of(c);
@@ -1389,9 +1389,9 @@ function parseEuro(v) {
 // 85 000 → « 85 k€ », 1 250 000 → « 1,25 M€ »
 function fmtEuro(n) {
   if (!n) return '—';
-  if (n >= 1e6) return `${(n / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} M€`;
-  if (n >= 1e4) return `${Math.round(n / 1e3).toLocaleString('fr-FR')} k€`;
-  return `${(Math.round(n / 100) * 100).toLocaleString('fr-FR')} €`;
+  if (n >= 1e6) return `${(n / 1e6).toLocaleString(LOC, { maximumFractionDigits: 2 })} M€`;
+  if (n >= 1e4) return `${Math.round(n / 1e3).toLocaleString(LOC)} k€`;
+  return `${(Math.round(n / 100) * 100).toLocaleString(LOC)} €`;
 }
 const shotValue = (s) => (s && s.car && s.car.status === 'ok' && s.car.value) || 0;
 
@@ -1868,7 +1868,7 @@ function placeholderImage(text) {
   const g = c.getContext('2d');
   g.fillStyle = '#1d2027'; g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = '#9aa0ab'; g.font = '600 20px Inter, sans-serif'; g.textAlign = 'center';
-  text.split('\n').forEach((l, i) => g.fillText(l, c.width / 2, c.height / 2 + i * 28 - 14));
+  text.split('\n').forEach((l, i) => g.fillText(window.t(l), c.width / 2, c.height / 2 + i * 28 - 14));
   const img = new Image();
   img.src = c.toDataURL();
   return img;
@@ -2272,7 +2272,7 @@ function renderPhoto(canvas, img, e, shot) {
   if (e.caption) {
     const { town, street } = captionParts(shot);
     const title = town.toUpperCase();
-    const sub = [street.toUpperCase(), shot.by ? `PHOTO ${shot.by.toUpperCase()}` : ''].filter(Boolean).join(' · ');
+    const sub = [street.toUpperCase(), shot.by ? window.t(`PHOTO ${shot.by.toUpperCase()}`) : ''].filter(Boolean).join(' · ');
     const tSize = Math.round(W * 0.045), sSize = Math.round(W * 0.022), gap = Math.round(W * 0.016);
     const x = Math.round(W * 0.04);
     const y = H - band - Math.round(H * 0.06); // ligne de base de l'adresse
@@ -3551,7 +3551,7 @@ function renderPlatePicker() {
   const cur = myPlate();
   const txt = ($('#player-name').value.trim() || 'SUPERSPOT').slice(0, 9);
   const name = (cc) => PLATES[cc].label || spotCountry(cc);
-  box.innerHTML = Object.keys(PLATES).sort((a, b) => (a === 'FR' ? -1 : b === 'FR' ? 1 : name(a).localeCompare(name(b), 'fr')))
+  box.innerHTML = Object.keys(PLATES).sort((a, b) => (a === 'FR' ? -1 : b === 'FR' ? 1 : name(a).localeCompare(name(b), LANG)))
     .map((cc) => { const d = plateDeco(cc); return `<button type="button" class="pp-opt${cc === cur ? ' on' : ''}" data-cc="${cc}" role="radio" aria-checked="${cc === cur}"><span class="${d.cls} plate-name">${d.left}<b>${esc(txt)}</b>${d.right}${d.extra}</span><small>${esc(name(cc))}</small></button>`; }).join('');
 }
 function choosePlate(cc) {

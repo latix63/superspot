@@ -1,0 +1,907 @@
+0	Plaza del Casino
+1	Londres
+2	Dubái
+3	El Puerto
+4	Avenue Montaigne y Place Vendôme
+5	Ginebra
+6	Fábrica de Ferrari
+7	Milán
+8	Múnich
+9	Saint-Moritz
+10	Singapur
+11	Seúl
+12	Fábrica de Lamborghini
+13	Centro
+14	Módena
+15	Fábrica de Bugatti
+16	Circuito de las 24 Horas
+17	Riad
+18	Ciudad de Kuwait
+19	Bakú
+20	Macao
+21	Ciudad del Cabo
+22	Deportivo
+23	Gran turismo
+24	Lujo
+25	Diario
+26	Clásico
+27	Deportivo eléctrico
+28	SUV de lujo
+29	Común
+30	Frecuente
+31	Poco común
+32	Raro
+33	Épico
+34	Legendario
+35	Mítico
+36	Spotter novato
+37	Cazador de superdeportivos
+38	Fotógrafo aficionado
+39	Fotógrafo profesional
+40	Spotter experto
+41	Cazador de hiperdeportivos
+42	Leyenda del carspotting
+43	Maestro del carspotting
+44	Plata
+45	Oro
+46	Platino
+47	Fotografía
+48	Primer flash
+49	Haz tu primera foto.
+50	Gatillo fácil
+51	Haz 100 fotos.
+53	Haz 1000 fotos.
+54	Ante el jurado
+55	Haz que el jurado IA puntúe una foto.
+56	El ángulo perfecto
+57	Consigue 25/25 en encuadre.
+58	Perfeccionista
+59	Consigue 10 fotos con 90/100 o más.
+60	El ojo del fotógrafo
+61	Consigue 100/100.
+62	Primer descubrimiento
+63	Desbloquea tu primer modelo del CarDex.
+64	Joven coleccionista
+65	Descubre 10 modelos.
+66	Coleccionista
+67	Descubre 50 modelos.
+68	Museo del automóvil
+69	Descubre 150 modelos.
+70	Pieza legendaria
+71	Descubre un coche legendario.
+72	El Santo Grial
+73	Descubre un coche mítico.
+74	Descubre 10 hiperdeportivos distintos.
+75	Descubre 10 Ferrari distintos.
+76	Descubre 5 coches japoneses distintos.
+77	Descubre 5 coches americanos distintos.
+78	Exploración
+79	Turista
+80	Termina una partida en 5 destinos.
+81	Explorador
+82	Termina una partida en 20 destinos.
+83	Trotamundos
+84	Termina una partida en 50 destinos.
+85	Aventurero
+86	Termina una partida de Open World.
+87	Descubre 10 modelos distintos en Mónaco.
+88	Multijugador
+89	Primer duelo
+90	Termina un duelo.
+91	Campeón
+92	Gana tu primer duelo.
+93	Duelista
+94	Gana 10 duelos.
+95	Invencible
+96	Gana 10 duelos seguidos.
+97	Rivalidad
+98	Juega 10 duelos contra el mismo rival.
+99	Modos de juego
+100	¡Bingo!
+101	Gana una partida de Car Bingo.
+102	Habitual del Bingo
+103	Gana 10 partidas de Car Bingo.
+104	Temático
+105	Completa una colección temática.
+106	Conservador
+107	Completa 5 colecciones temáticas.
+108	Primer cliente
+109	Entrega un contrato.
+110	Fotógrafo solicitado
+111	Entrega 10 contratos.
+112	Cita diaria
+113	Completa un reto del día.
+114	Semana perfecta
+115	Completa el reto del día 7 días seguidos.
+116	A sus órdenes
+117	Completa 10 misiones.
+118	Agente especial
+119	Completa 100 misiones.
+120	Orden de búsqueda
+121	Encuentra un objetivo Wanted.
+122	Cazarrecompensas
+123	Encuentra 10 objetivos Wanted.
+124	Encuentra un objetivo Wanted en dificultad Experto.
+125	Cartón lleno
+126	Completa una cuadrícula de Car Bingo entera.
+127	Secreto
+128	Ave nocturna
+129	Termina una partida entre medianoche y las 5 h.
+130	El club de los millonarios
+131	Conserva un coche valorado en más de un millón de euros.
+132	Archivo ilegible (JSON no válido).
+133	Este archivo no es una partida guardada de Superspot.
+134	Partida guardada creada con una versión más reciente del juego.
+135	Suiza (Zúrich)
+136	Emiratos Árabes Unidos (Dubái)
+137	Estados Unidos (California)
+138	Canadá (Ontario)
+139	Japón (Tokio)
+140	Australia (Nueva Gales del Sur)
+141	Sudáfrica (Cabo Occidental)
+143	Otros
+144	🎲 Aleatorio
+145	Modo demo: calles simuladas, sin Street View.
+146	Pega tu clave de Google Maps para empezar la partida.
+147	Ajustes guardados.
+148	Elige un apodo en la matrícula de arriba (aparece en los duelos).
+149	Necesitas tu clave de Google Maps para explorar Street View. Pégala abajo y la partida empezará justo después.
+150	No se puede empezar.
+151	⏱ Contrarreloj: {0} para tus 10 fotos. ¡Vamos!
+152	⏱ ¡Se acabó el tiempo! {0} foto{1} en {2}. Elige las mejores.
+153	⏱ Se acabó el tiempo y ninguna foto… ¡Vuelve a intentarlo!
+154	Contrarreloj ·
+155	Cargando Google Street View…
+156	Reducir el minimapa
+157	Ampliar el minimapa
+158	Coordenadas GPS
+159	Open World necesita Google Street View: no funciona en modo demo.
+160	Búsqueda rechazada: activa «Geocoding API» en tu clave de Google (console.cloud.google.com).
+161	Búsqueda no disponible por ahora.
+162	Sugerencias de Google no disponibles, se usa OpenStreetMap
+163	No se puede localizar este lugar.
+164	🌍 Buscando «{0}»…
+165	No se encontró ningún lugar. Prueba con la ciudad o el país.
+166	Google rechazó la clave API. Comprueba que es correcta y que «Maps JavaScript API» está activada.
+167	No se puede cargar Google Maps (¿conexión a internet?).
+168	No hay carretera aquí: haz clic en el nombre de la ciudad, arriba, para cambiar de lugar.
+169	¡Bienvenido a {0}!
+170	Rumbo a {0}…
+171	No hay Street View en {0}, prueba otra ciudad.
+172	Misma salida que {0}: ¡vamos!
+174	Ubicación exacta de la foto
+175	Ver en Google Maps ↗
+176	Volver al punto de partida
+177	Foto {0}: haz clic para volver a verla (o borrarla)
+178	Carrete vacío: ¡haz tu primera foto!
+179	{0} foto(s) restante(s)
+180	Revelar
+181	Espacio: disparar · Esc: guardar
+182	Espacio: apuntar
+183	¡Carrete terminado! Borra una foto fallida para hacer otra; si no, pasamos al revelado.
+184	por defecto
+185	sin respuesta en {0} s
+186	Gemini no disponible, se usa Cloud Vision
+187	Gemini no respondió ({0}). Se usa el reconocimiento simplificado.
+188	Google rechazó tu clave Gemini ({0}). Compruébala en aistudio.google.com/apikey.
+189	Para obtener el modelo exacto y los años, añade una clave Gemini en los ajustes (aistudio.google.com/apikey).
+190	No se pudo reconocer el coche
+191	Para reconocer coches, activa «Cloud Vision API» en tu proyecto de Google y autorízala en tu clave.
+192	{0} · generación {1}
+193	· reconocimiento simplificado (Cloud Vision)
+195	· otras pistas: {0}
+196	Valor estimado por Gemini (mercado actual)
+197	Identificando…
+198	Modelo desconocido
+199	Copiar la foto y abrir Google Lens (pégala con Ctrl+V)
+200	Foto copiada: en Google Lens, pulsa Ctrl+V para buscar.
+201	No se pudo copiar: descarga la foto y arrástrala a Google Lens.
+202	Foto {0}/{1}
+203	Revelando…
+204	Reducir (clic en la imagen, tecla F o Esc)
+205	Ampliar (clic en la imagen o tecla F)
+206	Foto borrada · quedan {0}
+207	En duelo, las 3 rondas se juegan en la misma ciudad.
+208	Modo «sin moverse»: sin viajes.
+209	🌍 Cualquier lugar del mundo
+210	Buscar «{0}» (dirección, lugar, coordenadas)
+211	No se encontró ninguna ciudad.
+212	Sugerencias
+213	Open World necesita Google Street View: no funciona en modo demo.
+214	Sugerencias de OpenStreetMap. Para tener las mismas que Google Maps, activa «Places API (New)» en tu clave de Google.
+215	🔍 Buscar otro lugar…
+216	Destino: {0}
+217	Foto HD imposible, se usa una imagen simple
+218	Imagen no disponible Comprueba tu clave (Street View Static API)
+219	Retocar ({0}/{1})
+220	Cine
+221	Blanco y negro
+222	Retro 80
+224	Gélido
+225	Revista
+226	Brillo
+227	Contraste
+228	Saturación
+229	Temperatura
+230	Viñeteado
+231	Enviar mis fotos
+232	Terminar
+233	Foto {0}
+234	FOTO {0}
+235	💰 Valor de tu selección:
+236	(valores estimados por Gemini)
+237	Descargar
+239	Descargar en {0}×{1} ({2} imágenes de Google)
+240	Calculando…
+241	No se pudo crear la foto Ultra HD (Google rechazó las imágenes).
+242	El navegador bloquea la exportación de esta imagen (protección CORS de Google). Haz una captura de pantalla.
+243	en sesión de fotos
+244	ha terminado ✓
+245	ha puntuado ✓
+246	ve el resultado
+247	Reanudando tu partida…
+248	Partida reanudada donde la dejaste.
+249	No se puede cargar el módulo de duelo (¿conexión a internet?).
+250	Luego haz clic en «Duelo en directo» para unirte a la sala {0}.
+251	Sala {0} contra {1} · ronda {2}/{3}
+252	Reconectando con {0}…
+253	De vuelta en la partida (ronda {0}/{1})…
+254	{0}{1} (tú)
+255	✓ conectado
+256	Esperando a un rival…
+257	Conectando con el anfitrión de la sala {0}…
+258	Ya están todos: ¡empieza la partida!
+259	Envía el enlace (o el código) a tu rival y deja esta ventana abierta: aparecerá aquí en cuanto lo abra.
+260	Esperando a que {0} empiece la partida…
+261	Conectando con la sala…
+262	El código de la sala tiene 5 caracteres.
+263	Nadie responde en la sala «{0}». Comprueba el código y que tu rival sigue con la ventana del duelo abierta; luego vuelve a hacer clic en «Unirse».
+264	No hay ninguna partida en curso que reanudar.
+265	{0} no responde. Quizá también salió del duelo: inténtalo de nuevo en un momento con «Volver a la partida».
+266	Rival
+267	¡{0} ha vuelto!
+268	Esta sala ya está llena.
+269	💰 Regla del duelo: ganan los 3 coches más caros.
+270	🤖 Regla del duelo: el jurado IA puntúa cada foto sobre 100.
+271	🎯 Regla del duelo: Car Bingo, la misma cuadrícula para los dos.
+272	🔎 Regla del duelo: Wanted, gana el más rápido en fotografiar el objetivo.
+273	💎 Regla del duelo: Rarity Battle, ganan los coches más raros.
+274	¡De vuelta en la partida contra {0}!
+275	¡Notas enviadas!
+276	Esperando la siguiente ronda…
+277	El anfitrión cerró la sala.
+278	{0} se ha desconectado.
+279	Elige primero un lugar de Open World.
+280	No hay Street View alrededor de {0}: elige otro lugar.
+281	No se encontró una calle de salida. Inténtalo de nuevo.
+282	No se encontró ninguna calle en {0}, inténtalo de nuevo.
+283	desconectado
+284	{2}Ronda {3}/{4} ·
+285	⏱ ¡Fin de la sesión! Tienes 1 minuto para elegir y retocar tus fotos.
+286	⏱ ¡Se acabó el tiempo! Tus fotos se han enviado.
+287	Estimando el valor…
+288	Identificando los coches…
+289	Gemini está terminando de identificar tus coches.
+290	El jurado IA delibera…
+291	Gemini puntúa tus fotos sobre 100.
+292	tiempo agotado
+293	Jurado IA no disponible para una foto
+294	El jurado IA no pudo puntuar {0} foto{1}: 0 punto{2} para {3}.
+295	¡Fotos enviadas!
+296	{0} se ha desconectado. Puedes salir del duelo.
+297	Esperando las notas de {0}…
+298	Esperando a {0} ({1}, {2} foto{3})…
+299	Ronda {0}/{1} · Las fotos de {2}
+300	Estas son las fotos hechas por
+301	tu rival, {0}
+302	. Pon una nota sobre 10 a cada una. Mientras tanto, {1} puntúa las tuyas.
+303	{0} no hizo ninguna foto… Confirma para ver el resultado.
+304	Foto {0}{1}
+305	Foto anterior (←)
+306	Foto siguiente (→)
+307	Foto {0} de {1}
+308	Quedan {0} foto{1} por puntuar. Usa las flechas ‹ › (o ← →) para pasar de una foto a otra.
+309	Todas las fotos están puntuadas: haz clic en «Enviar mis notas».
+310	📸 Vuestras fotos del duelo
+311	💰 Los coches más caros
+312	🤖 Las mejores notas del jurado IA
+313	💎 Los coches más raros
+314	🏆 Clasificación de las mejores fotos
+315	tus fotos
+316	sus fotos
+317	{1} · {2} en total
+319	{0} {1} · ronda {2}
+320	¡{0} gana el duelo!
+321	¡Empate perfecto!
+322	{0} gana la ronda
+323	empate
+324	Ronda {0}/{1}: {2}
+325	Empezad la siguiente ronda cuando estéis listos.
+326	Esperando a que {0} empiece la ronda {1}…
+327	Valor de los garajes tras {0} ronda{1}: {2} {3} — {4} {5} ({6}). Valores estimados por Gemini.{7}
+328	10 puntos por casilla marcada, 30 por línea.
+329	Objetivo encontrado = 100 puntos + 1 punto por segundo restante.
+330	{0} tras {1} ronda{2}: {3} {4} pts — {5} {6} pts ({7}). {8}{9}
+331	Puntos de rareza tras {0} ronda{1}: {2} {3} pts — {4} {5} pts ({6}). Común 10, Frecuente 20, Poco común 35, Raro 60, Épico 100, Legendario 200, Mítico 400; un mismo modelo solo cuenta una vez por ronda.{7}
+332	Notas del jurado IA tras
+333	Total tras
+334	{0} {1} ronda{2}: {3} {4}/{5} — {6} {7}/{8} ({9}).{10}
+335	Volver al inicio
+336	Salir del duelo
+337	Ganador
+338	Coches de {0}
+339	{0} · valor estimado · ronda {1}/{2}
+340	Fotos de {0}
+341	{0}, puntuadas por el jurado IA · ronda {1}/{2}
+342	{0} · rareza del CarDex · ronda {1}/{2}
+343	puntuación de la cuadrícula
+344	objetivo encontrado
+345	objetivo fallado
+346	{0} · {1} · ronda {2}/{3}
+347	{0}, puntuadas por {1} · ronda {2}/{3}
+348	¡Copiado!
+349	Si sales del duelo, podrás volver desde el inicio: «Duelo en directo» y luego «Volver a la partida».
+350	Si sales, esta partida y sus fotos se perderán.
+351	Partida abandonada.
+353	Aún te quedan fotos en el carrete ({0}). ¿Terminar la sesión?
+354	🌍 Open World: elegir un lugar…
+355	Encuadre
+356	Ángulo de la toma
+357	Visibilidad del vehículo
+358	Composición y entorno
+359	Interés y rareza del vehículo
+360	respuesta no válida
+361	Imagen de Google no analizable (CORS).
+362	respuesta vacía
+363	Jurado no disponible
+364	🤖 Cuota de Gemini alcanzada: nuevo intento en {0} s…
+365	en modo demo
+366	: añade una clave Gemini en los ajustes
+367	🤖 Jurado IA no disponible{0}.
+368	🤖 El jurado IA examina tu foto…
+369	cuota gratuita de Gemini alcanzada por ahora
+370	🤖 Jurado IA no disponible ({0}).
+371	Reintentar
+372	La clave gratuita limita el número de peticiones por minuto (y por día). Espera un minuto antes de reintentar.
+373	¡Récord personal!
+374	mejor en este modelo: {0}/100
+375	Ningún coche evaluado: {0}
+376	Foto
+377	· Rareza
+378	Detalle del jurado
+379	Perfil ilegible, empezamos con un perfil nuevo (el antiguo se guarda aparte)
+380	No se pudo guardar el perfil
+381	Foto:
+382	· artículo
+383	Foto: {0}{1} (Wikimedia Commons)
+384	{0}: ya fotografiado aquí, sin nuevo descubrimiento.
+385	Nuevo modelo añadido al CarDex
+386	Nuevo descubrimiento
+387	· clasificado por la IA
+389	Nuevo ejemplar
+390	Fuera de catálogo
+391	Añadido a «Otros coches avistados»
+392	Nuevo destino: {0}
+393	Partida terminada
+394	Trofeo {1}{2}
+395	Foto excepcional
+396	Foto muy bonita
+397	Jurado IA
+398	¡Cartón lleno!
+399	{0}/{1} casillas
+400	Colección completada
+401	Misión {0} cumplida
+402	Objetivo encontrado
+403	Objetivo fallado
+404	Contrato entregado
+405	¡Nuevo récord! ·
+406	Reto del día
+408	{1}Racha: {2} día{3}
+409	Duelo ganado
+410	Duelo terminado
+411	Nivel {0} · {1}
+412	Toca para continuar
+413	Nivel máximo alcanzado
+414	Faltan
+415	para el nivel {1}
+416	{5} XP en total
+417	{3} XP · {4} partida{5} · {6} destino{7} · {8}/{9} duelos ganados
+418	de {0}
+419	{0} modelo{1}{2}
+420	Ningún modelo coincide con estos filtros.
+422	Modelo añadido y clasificado por la IA
+423	Generaciones fotografiadas
+424	{0}{1} gen.
+425	Trofeo secreto
+426	Sigue jugando para descubrirlo…
+427	Desbloqueado el {0}
+429	Completada el {0}
+431	Series de modelos que reunir. Un mismo descubrimiento cuenta para todas las colecciones en las que encaja.
+432	{0} d {1} h
+435	Misiones del día
+436	· nuevas en {0}
+437	Misiones de la semana
+438	· nuevas en {2}
+439	Las misiones son las mismas para todos los jugadores. Solo cuentan las fotos que conservas, reconocidas por Gemini. Nada en modo demo.
+440	📋 Misiones
+441	Día {0}/{1}
+442	Semana {2}/{3}
+443	– hoy
+444	{0}/{1} fotografiado{2}
+445	{0} en total
+446	✓ fotografiado
+447	Generaciones
+448	Fabricante
+449	País
+450	sin datos
+451	Categoría
+452	Producción de esta generación
+453	Producción
+454	sin datos
+455	Origen
+456	añadido a tu CarDex por la IA (Gemini) en tu primera foto; rareza y categoría estimadas por la IA
+457	Ficha técnica
+458	aún sin datos (solo se añadirán datos verificados)
+459	Ejemplares distintos
+460	Mejor valor estimado
+461	Identificado como
+462	Tus descubrimientos
+463	Aún sin descubrir. Fotografíalo y conserva la foto en tu selección para desbloquearlo.
+464	Quitar de favoritos
+465	Añadir a favoritos
+466	★ Favorito
+467	☆ Favorito
+468	{7} · {8} XP al descubrirlo
+469	Cerrar
+470	¿Sustituir tu progreso actual ({0} XP) por esta partida guardada ({1} XP, {2} modelo{3})?
+471	Partida guardada importada.
+472	No se pudo importar.
+473	Todos los países
+474	Todas las marcas
+475	Todas las rarezas
+476	Todas las categorías
+477	Descapotable
+478	Cupé
+479	SUV o 4×4
+480	Pick-up
+481	Familiar
+482	Berlina
+483	Urbano
+484	Monovolumen
+485	Furgoneta
+486	americano
+487	francés
+488	coreano
+489	sueco
+490	checo
+491	Coche {0}
+492	{0} o mejor
+493	Más de {0}
+494	Lanzado antes de 2000
+495	Lanzado después de 2020
+496	{0} {1} (todas las versiones)
+497	Clásico
+498	Un poco de todo: marcas, colores, carrocerías, valor.
+499	Para los barrios elegantes: Mónaco, Dubái, Londres…
+500	Japoneses: Tokio, Osaka… o en cualquier otro sitio con suerte.
+501	Americanos
+502	Muscle cars, pick-ups y SUV grandes: Detroit, Los Ángeles, Miami…
+503	Colores
+504	Solo colores: abre bien los ojos, la marca no cuenta.
+505	Marcas
+506	Solo marcas, de las más comunes a las más exclusivas.
+507	Un coche de cada país.
+508	1 línea
+509	una fila, una columna o una diagonal
+510	2 líneas
+511	dos filas, columnas o diagonales
+512	Cuadrícula completa
+513	Máximo de casillas
+514	el máximo de casillas antes de que acabe el tiempo
+515	Fácil
+516	Una marca o un tipo de coche, el destino recomendado se elige por ti, todas las pistas.
+518	Un modelo concreto, tú eliges dónde buscar. Una sola pista.
+519	Un modelo raro, 3 minutos, sin pistas.
+520	Categoría: {0}
+521	marca {0}
+522	País: {0}
+523	Producción: {0}
+524	Rareza: {0}
+525	Cuentan todos los modelos de la marca.
+526	Cualquier coche cuyo valor estimado por Gemini supere este importe.
+527	Cuentan todas las marcas y todos los modelos de este tipo.
+528	Conserva 3 fotos de coches alemanes.
+529	Conserva 2 fotos de coches italianos.
+530	Sol naciente
+531	Conserva una foto de un coche japonés.
+532	Conserva una foto de un coche americano.
+533	Conserva una foto de un coche rojo.
+534	Conserva una foto de un coche amarillo.
+535	Pelo al viento
+536	Conserva una foto de un descapotable.
+537	Nuevas capturas
+538	Descubre 2 modelos nuevos del CarDex.
+539	Ecléctico
+540	Conserva fotos de 3 marcas distintas.
+541	Gran calibre
+542	Conserva un coche valorado en más de 200 000 €.
+543	Ojo de profesional
+544	Consigue 80/100 o más del jurado IA.
+545	Termina una partida en 2 destinos distintos.
+546	Contrarreloj
+547	Termina una partida Contrarreloj.
+548	¡Marcado!
+549	Caza al hombre
+550	Carrete lleno
+551	Conserva 5 fotos de coches reconocidos.
+552	Descubre 15 modelos nuevos del CarDex.
+553	Conserva 5 fotos de Porsche.
+554	Club de los millonarios
+555	Gana 3 duelos.
+556	Vuelta al mundo
+557	Termina una partida en 7 destinos distintos.
+558	Book de fotos
+559	Consigue 5 fotos con 85/100 o más.
+560	Rey del Bingo
+561	Gana 3 partidas de Car Bingo.
+562	Encuentra 3 objetivos Wanted.
+563	Salón del automóvil
+564	Conserva fotos de 10 marcas distintas.
+565	Media
+566	Difícil
+567	Tour de Francia
+568	Los coches que se ven por todas partes en Francia.
+569	Muscle cars americanos
+570	Los cuatro muscle cars imprescindibles.
+571	Iconos italianos
+572	10 modelos italianos distintos.
+573	Ingeniería alemana
+574	15 modelos alemanes distintos.
+575	Lujo británico
+576	5 modelos Rolls-Royce, Bentley o Aston Martin.
+577	Heroínas japonesas
+578	6 deportivos JDM distintos.
+579	Leyendas JDM
+580	Supra, Skyline GT-R, RX-7 y NSX.
+581	Deportivos franceses
+582	Los deportivos franceses de leyenda.
+583	Los Aston Martin de 007.
+584	Leyendas BMW M
+585	M1, M3 E30, M3 y M5.
+586	La evolución del 911
+587	Seis caras del 911.
+588	Countach, Diablo, Murciélago, Aventador y Revuelto.
+589	Leyendas Ferrari
+590	F40, F50, Enzo y LaFerrari.
+591	La Santísima Trinidad
+592	LaFerrari, McLaren P1 y Porsche 918 Spyder.
+593	F1, P1, Senna y Speedtail.
+594	Deportivos eléctricos
+595	4 deportivos eléctricos distintos.
+596	Superdeportivos de los 80
+597	3 coches raros (o mejor) lanzados en los años 80.
+598	Superdeportivos de los 90
+599	3 coches raros (o mejor) lanzados en los años 90.
+600	Superdeportivos de los 2000
+601	3 coches raros (o mejor) lanzados en los años 2000.
+602	Superdeportivos de los 2010
+603	5 coches raros (o mejor) lanzados en los años 2010.
+604	Superdeportivos de los 2020
+605	5 coches raros (o mejor) lanzados desde 2020.
+606	10 modelos distintos valorados en más de un millón de euros.
+607	ya contado
+608	Agencia de alquiler de lujo
+609	Revista de motor
+610	Coleccionista privado
+611	Concesionario premium
+612	Blog JDM
+613	Productora
+614	Banco de imágenes
+615	Club de aficionados
+616	Marca de neumáticos
+618	Recomendado:
+619	aleatorio
+620	🏠 Destino de inicio ({0})
+622	⏱ {0} · {1} · {2} XP por casilla, +{3} XP por Bingo
+623	Este modo necesita el reconocimiento de Gemini: no funciona en modo demo.
+624	Añade tu clave Gemini en los ajustes: es la que reconoce los coches.
+625	🎯 Car Bingo: {0} en {1}. ¡Cada coche reconocido marca sus casillas!
+626	· {0} línea{1}
+627	Ver la cuadrícula
+628	Objetivo: {1} · {2}/{3}
+629	Ocultar la cuadrícula
+630	Fotografía un coche: Gemini lo reconoce y marca todas las casillas que cumple. Borra una foto fallida para hacer otra.
+631	Objetivo alcanzado
+632	🎯 ¡Cartón lleno!
+633	{2}/{3} casillas · {4} línea{5} · objetivo «{6}» {7}
+634	Sin pistas.
+635	⏱ {2} · +{3} XP si lo encuentras
+636	🔎 Wanted: ¡encuentra {0} en {1}!
+637	Ver la orden de búsqueda
+638	¡Encontrado!
+639	¡Encontrado! Tu puntuación de la ronda está fijada. Sigue haciendo fotos hasta el final del tiempo.
+640	El más rápido suma más: 100 puntos + 1 punto por segundo restante cuando Gemini lo reconoce.
+641	¡Bien hecho! Ahora elige tus 3 mejores fotos.
+642	Fotografíalo: en cuanto Gemini lo reconozca, la caza está ganada. Borra una foto fallida para hacer otra.
+644	Ocultar la orden
+645	¡Objetivo encontrado!
+646	Objetivo no encontrado
+647	· fotografiado: {0}
+648	· esta vez se te escapó
+650	jugado
+651	✅ Reto del día completado:
+652	. Puedes volver a jugar para entrenar, sin cambiar tu puntuación.
+653	⚠️ Intento oficial ya empezado hoy. Puedes volver a jugar para entrenar.
+654	🎯 Tu primera partida de hoy es el intento oficial. Si la abandonas, cuenta igualmente.
+655	Destino
+656	Duración
+657	Tema del día
+658	{4} · puntos ×2
+659	Todos salen del mismo sitio, en la misma dirección. Solo cuentan tus 3 fotos conservadas: puntos según la rareza del modelo reconocido ({5}), dobles si el coche encaja con el tema. Un mismo modelo solo cuenta una vez.
+660	Récord:
+662	· racha actual:
+663	{8} día(s)
+664	· mejor racha:
+665	Volver a jugar (entrenamiento)
+666	Aceptar el reto
+667	(entrenamiento)
+668	📅 Reto del día{0}: {1}. Tema: {2} (¡puntos ×2)!
+669	· entrenamiento
+670	Ver el reto del día
+671	📅 Reto del día{0}
+672	Tema · puntos ×2
+673	Al final cuentan tus 3 fotos conservadas. Quédate con los coches más raros y con los que encajan con el tema.
+674	📅 Reto del día
+675	Calculando la puntuación…
+676	· ¡nuevo récord!
+677	intento oficial{0} · racha: {1} día{2}
+678	entrenamiento (puntuación no guardada)
+679	📅 Reto del día: {0} pts
+680	{1} · tema {2} ×2 · {3}
+681	Récord: {5} pts · mejor racha: {6} día(s). Nuevo reto mañana a medianoche.
+682	📍 En {0}
+683	🤖 Nota del jurado IA de al menos {0}/100
+684	Encargo concreto
+685	Sesión temática
+686	Reportaje
+687	Portada
+688	Nuevas ofertas en {0} · {1}/{2} contrato{3} en curso
+689	Contrato
+690	✅ Entregado
+691	En curso
+692	Abandonar
+693	Aceptar
+694	💼 Contratos
+695	En curso {0}/{1}
+696	Entregados {2}/{3}
+697	SuperSpot — Fotógrafo de superdeportivos
+698	Abrir el CarDex
+699	Tu apodo
+700	TU APODO
+701	Ajustes
+703	Explora las calles en Street View para encontrar superdeportivos. Haz
+704	10 fotos
+705	3 mejores
+706	Destino de salida
+707	Jugar en solitario
+708	Coches de prestigio
+709	Tu garaje
+710	Misiones del día y de la semana
+711	Contratos
+712	Otros modos
+713	El mismo lugar y el mismo tema para todos, un intento al día.
+714	Duelo en directo
+715	Enfréntate a un amigo en 3 rondas de 5 minutos.
+716	Haz tus 10 fotos antes de que acabe el tiempo.
+717	Sal desde cualquier dirección del mundo.
+718	Marca la cuadrícula con los coches que fotografías.
+719	Encuentra el vehículo buscado antes de que se acabe el tiempo.
+720	Reglas del juego
+721	Muévete como en GeoGuessr: haz clic en la carretera o mantén pulsada una
+722	flecha
+723	para avanzar sin parar.
+724	Rueda del ratón
+725	(o pellizca en el móvil) para hacer zoom.
+726	(o el botón rojo) una vez para sacar el visor, una 2.ª vez para disparar.
+728	para guardar la cámara. Haz clic en la vista previa (o pulsa
+729	) para ampliarla.
+730	Al final, conserva tus
+731	3 mejores fotos
+732	y retócalas. Cada coche reconocido en una foto conservada se une a tu
+733	: un jugador crea una sala y envía el código, el otro se une. Salís del mismo sitio, con
+734	5 minutos
+735	por ronda para fotografiar, elegir y retocar, en
+736	3 rondas
+737	en la misma ciudad. El anfitrión elige la regla que decide el ganador: notas entre vosotros, valor de los coches, jurado IA, rareza, Car Bingo o Wanted. Si sales por error, vuelve a abrir «Duelo en directo» para volver a la partida.
+738	: cada coche reconocido marca las casillas de la cuadrícula que cumple.
+739	: encuentra y fotografía el vehículo buscado antes de que acabe el tiempo.
+740	: el mismo lugar y el mismo tema para todos, un intento oficial al día.
+741	Misiones
+742	te dan objetivos extra, en todos los modos.
+743	Cambiar de ciudad
+744	📍 Sin moverse
+745	Buscar una ciudad…
+746	Brújula
+747	Pausa y ajustes
+748	Carrete: haz clic en una foto para volver a verla
+749	Acercar el mapa
+750	Alejar el mapa
+751	Volver al punto de partida (tecla R)
+752	Volver al punto de partida
+753	Apuntar y disparar (Espacio)
+754	Hacer la foto
+755	Ampliar la vista previa
+756	Cerrar la vista previa (Esc)
+757	Cerrar la vista previa
+758	Foto anterior
+759	Foto siguiente
+760	Borrar esta foto (tecla Supr)
+761	🗑 Borrar
+762	Conservar
+763	Buscando una calle…
+764	Hoja de contactos
+765	Elige tus
+766	mejores fotos.
+767	Conservar las fotos tal cual, sin retocar
+768	Saltar
+769	Retocar (0/3)
+770	Cuarto oscuro
+771	Estilos
+772	Acabados
+773	Bandas de cine
+774	Leyenda (lugar y fotógrafo)
+775	Restablecer
+776	Tus 3 mejores fotos. ¡Lanza un duelo en directo para saber quién es el mejor fotógrafo!
+777	Nueva sesión
+778	Cada modelo reconocido en una foto que conservas se une a tu colección. Un mismo modelo solo cuenta una vez, pero cada nuevo ejemplar queda registrado.
+779	Inicio
+780	Modo demo: las partidas de demostración no hacen avanzar el CarDex.
+781	Modelos
+782	Trofeos
+783	Colecciones
+784	Buscar un modelo…
+785	Filtros
+786	Mostrar
+787	Todos los modelos
+788	Descubiertos
+789	Por descubrir
+790	Favoritos
+791	Rareza
+792	Marca
+793	Ordenar
+794	Orden: rareza
+795	Orden: marca
+796	Orden: últimos descubrimientos
+797	Orden: año
+798	Borrar filtros
+799	Progreso por marca
+800	Progreso por país
+801	Progreso por categoría
+802	Otros coches avistados (
+803	Coches reconocidos por Gemini pero aún no incluidos en el catálogo del CarDex.
+804	Tu progreso se guarda en este navegador. Expórtalo para conservarlo o pasarlo a otro dispositivo.
+805	Exportar mi partida
+806	Importar…
+807	Puntúa cada foto sobre 10.
+808	Enviar mis notas
+809	Veredicto
+810	Siguiente ronda
+811	Esperando…
+812	¿Adónde quieres ir?
+813	Quedarse aquí
+814	Juega en cualquier lugar de la Tierra por donde pase Street View.
+815	Lugar
+816	Una ciudad, una dirección… (ej.: Montpellier)
+817	Ir allí
+818	Una ciudad, una dirección, un lugar, coordenadas o un enlace de Google Maps.
+819	En la partida, haz clic en el nombre de la ciudad arriba para teletransportarte a otro sitio.
+820	Cancelar
+821	La partida empieza en cuanto eliges una duración, en el destino de inicio. Elegir las 3 mejores fotos y retocarlas no cuenta tiempo.
+822	Cada coche reconocido marca todas las casillas que cumple.
+823	Cuadrícula
+824	Tamaño
+825	Para ganar
+826	Tu cuadrícula
+827	🎲 Otra cuadrícula
+828	¡Vamos!
+829	Los clientes te encargan una foto concreta.
+830	Acepta hasta 2 contratos a la vez. Para entregar uno, conserva una foto reconocida que cumpla todas sus condiciones, en cualquier modo, en solitario o en duelo.
+831	El mismo reto para todos los jugadores, renovado cada día a medianoche.
+832	Encuentra el vehículo buscado y fotografíalo antes de que acabe el tiempo.
+833	Dificultad
+834	🎲 Otro objetivo
+835	Empezar la caza
+836	Pausa
+837	Tu partida está guardada: si sales, se perderá.
+838	Reanudar
+839	Salir de la partida
+840	🔊 Sonido del obturador
+841	Esc para reanudar
+842	Enfréntate a un amigo en tiempo real, en el mismo lugar.
+843	Volver a la partida
+844	Crear una sala
+845	Unirse
+846	3 rondas en la misma ciudad, con 5 minutos por ronda para fotografiar, elegir y retocar tus 3 fotos. El anfitrión elige la regla que decide el ganador.
+847	Código de la sala
+848	Copiar el enlace de invitación
+849	Escribe una ciudad, una dirección… (ej.: Montpellier)
+850	Buscar
+851	Cualquier lugar de la Tierra cubierto por Street View. Las 3 rondas se juegan allí, cada vez en una calle distinta.
+852	Regla
+853	⭐ Notas: cada uno puntúa las fotos del otro
+854	💰 Coches más caros (valor estimado)
+855	🤖 Jurado IA: Gemini puntúa cada foto sobre 100
+856	💎 Rarity Battle: ganan los coches más raros
+857	🎯 Car Bingo: la misma cuadrícula para los dos
+858	🔎 Wanted: el primero que fotografíe el objetivo
+859	Empezar la partida
+860	Tus claves se quedan en este navegador y solo se envían a Google.
+861	Clave API de Google Maps
+862	¿Cómo conseguir una clave?
+863	Ve a
+864	y crea un proyecto.
+865	Activa
+866	En «Credenciales», crea una
+867	clave API
+868	y pégala aquí.
+869	Restríngela a tu sitio (referentes HTTP) antes de publicarla.
+870	La clave se queda en tu navegador (localStorage) y solo se envía a Google.
+871	Clave Gemini
+872	(opcional: modelo exacto y años)
+873	AIza… desde aistudio.google.com/apikey
+874	Tu matrícula
+875	Matrícula
+876	Guardar
+877	rojo
+878	negro
+879	blanco
+880	gris o plateado
+881	azul
+882	amarillo
+883	naranja
+884	verde
+885	marrón o beige
+886	morado
+887	rosa
+888	italiano
+889	alemán
+890	japonés
+891	británico
+892	español
+893	chino
+894	rumano
+895	tu rival
+896	en la sala
+897	elige sus fotos
+898	puntúa tus fotos
+899	ningún coche nítido
+900	autor desconocido
+901	de la semana
+902	del día
+903	ver el lugar
+904	todas las casillas
+905	no reconocido
+906	no alcanzado
+907	intento oficial
+908	y conserva tus
+909	sugerencias no disponibles
+910	Imagen no disponible
+911	Comprueba tu clave (Street View Static API)
+912	{0} — {1}
+913	Aleatorio
+
+727	Esc
+914	NIV
+915	nuevo
+916	Espacio
+917	contratos
+918	Hiperdeportivo
+919	Superdeportivo
+920	Youngtimer
+921	Muscle car
+922	Coche de circuito
+923	Homologación
+924	(obligatoria)
+925	{0} · +{1} XP
+926	· 📷 {0} · {1}
+223	Neón
