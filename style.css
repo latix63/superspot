@@ -1829,7 +1829,7 @@ select optgroup { color: var(--muted); font-style: normal; }
   position: relative; background: #fff; border: 2px solid #0b0b0b; border-radius: 7px;
   box-shadow: 0 0 0 1.5px #fff, 0 4px 14px rgba(0, 0, 0, .45);
 }
-.plate::after { content: ''; flex: none; width: var(--band, 26px); background: #0039a6; border-radius: 0 4px 4px 0; }
+.plate.pl-rband::after { content: ''; flex: none; width: var(--band, 26px); background: #0039a6; border-radius: 0 4px 4px 0; }
 .plate-eu {
   flex: none; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
   width: var(--band, 26px); padding: 0 0 3px; border-radius: 4px 0 0 4px;
@@ -1846,3 +1846,83 @@ select optgroup { color: var(--muted); font-style: normal; }
   box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(255, 255, 255, .35), 0 0 18px rgba(255, 255, 255, .3);
 }
 .plate-name .plate-eu { background-position: center 12%; background-size: 64% auto; font-size: .52rem; padding-bottom: 2px; }
+
+/* ---------- Plaques du monde ---------- */
+.plate { --pl-fg: #111; align-items: center; }
+.plate > input, .plate > b { color: var(--pl-fg) !important; }
+.plate > .plate-eu { align-self: stretch; }
+.plate-r { flex: none; align-self: stretch; display: flex; align-items: center; justify-content: center; font-style: normal; }
+.plate-top, .plate-bot { position: absolute; left: 0; right: 0; text-align: center; font-style: normal; line-height: 1; pointer-events: none; white-space: nowrap; }
+.plate-top { top: 2px; font-size: .5rem; }
+.plate-bot { bottom: 2px; font-size: .42rem; letter-spacing: .12em; font-weight: 700; font-family: var(--ui); }
+.plate:has(.plate-top) > input, .plate:has(.plate-top) > b { padding-top: 9px !important; padding-bottom: 0 !important; }
+.plate:has(.plate-bot) > input, .plate:has(.plate-bot) > b { padding-bottom: 8px !important; padding-top: 0 !important; }
+.pl-ico { display: block; }
+/* Belgique : caractères rouges */
+.pl-be { --pl-fg: #a3112a; border-color: #a3112a; }
+/* Royaume-Uni : plaque arrière jaune, bande UK */
+.pl-gb { background: #f7d117; }
+.pl-gb .plate-eu { background: #0b3a9e; justify-content: center; font-size: .62rem; padding: 0; }
+/* Monaco : fond blanc, caractères bleus, écusson rouge et blanc */
+.pl-mc { --pl-fg: #1d3f9a; }
+.pl-mc .plate-eu { background: #fff; justify-content: center; padding: 0; }
+.mc-shield { width: 12px; height: 15px; border-radius: 1px 1px 6px 6px; border: 1px solid #c8102e; background: repeating-conic-gradient(#c8102e 0 25%, #fff 0 50%) 0 0 / 6px 6px; }
+/* Suisse : drapeau à gauche, écusson du canton à droite */
+.pl-ch .plate-eu, .pl-ch .plate-r { background: #fff; width: 20px; justify-content: center; padding: 0; }
+.ch-flag { width: 12px; height: 12px; background: #da291c; position: relative; }
+.ch-flag::before, .ch-flag::after { content: ''; position: absolute; background: #fff; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.ch-flag::before { width: 8px; height: 2.4px; }
+.ch-flag::after { width: 2.4px; height: 8px; }
+.ch-shield { width: 11px; height: 14px; border-radius: 1px 1px 6px 6px; background: linear-gradient(90deg, #f6c700 50%, #c8102e 50%); border: 1px solid #333; }
+/* Azerbaïdjan : drapeau + AZ */
+.pl-az .plate-eu { background: #fff; color: #111; justify-content: center; gap: 2px; padding: 0 2px; font-size: .52rem; width: 26px; border-right: 1px solid #ccc; }
+.az-flag { width: 16px; height: 10px; background: linear-gradient(#00b5e2 33%, #ef3340 33% 66%, #509e2f 66%); }
+/* Dubaï : code et nom de l'émirat à gauche */
+.pl-ae .plate-eu { background: #fff; color: #111; justify-content: center; padding: 0 2px; width: 30px; font-size: 1rem; font-weight: 800; border-right: 1px solid #222; }
+.pl-ae .plate-eu small { font-size: .38rem; letter-spacing: .06em; margin-bottom: 1px; }
+/* Qatar : bande bordeaux */
+.pl-qa .plate-eu { background: #8a1538; justify-content: center; padding: 0; font-size: .36rem; letter-spacing: .08em; writing-mode: vertical-rl; transform: rotate(180deg); }
+/* Arabie saoudite : bande KSA à droite */
+.pl-sa .plate-r { width: 18px; background: #fff; border-left: 1px solid #222; color: #0a6e3c; font-weight: 800; font-size: .48rem; line-height: 1.05; font-family: var(--ui); text-align: center; }
+/* Koweït */
+.pl-kw { border-color: #1c3f94; }
+.pl-kw .plate-eu { background: #fff; color: #1c3f94; justify-content: center; padding: 0; font-size: .36rem; font-weight: 800; letter-spacing: .06em; writing-mode: vertical-rl; transform: rotate(180deg); border-right: 1px solid #1c3f94; }
+/* Californie : caractères bleu foncé, nom en rouge manuscrit */
+.pl-us { --pl-fg: #1b2a6b; }
+.pl-us .plate-top { color: #c8102e; font-family: 'Brush Script MT', 'Leckerli One', cursive; font-size: .78rem; top: 0; }
+/* Ontario */
+.pl-ca { --pl-fg: #1b3a8c; }
+.pl-ca .plate-top { color: #1b3a8c; font-family: var(--ui); font-weight: 800; letter-spacing: .14em; }
+.pl-ca .plate-bot { color: #1b3a8c; }
+/* Japon : caractères verts, cadre vert */
+.pl-jp { --pl-fg: #1d6b3a; border-color: #1d6b3a; }
+.pl-jp .plate-top { color: #1d6b3a; font-weight: 700; font-family: var(--ui); }
+/* Corée du Sud : bande KOR à gauche */
+.pl-kr .plate-eu { background: #1c3f94; justify-content: center; gap: 2px; padding: 0; font-size: .4rem; width: 18px; }
+.kr-taeguk { width: 9px; height: 9px; border-radius: 50%; background: linear-gradient(#cd2e3a 50%, #0047a0 50%); border: 1px solid #fff; }
+/* Hong Kong (arrière, jaune), Macao, Singapour, Malaisie (noires) */
+.pl-hk { background: #f7d117; }
+.pl-mo, .pl-sg, .pl-my { background: #111; --pl-fg: #f2f2f2; box-shadow: 0 0 0 1.5px #fff, inset 0 0 0 1px #d8d8d8, 0 4px 14px rgba(0, 0, 0, .45); }
+.pl-mo > input::placeholder, .pl-sg > input::placeholder, .pl-my > input::placeholder { color: #777 !important; }
+/* Nouvelle-Galles du Sud : jaune, NSW en bas */
+.pl-au { background: #f5d800; }
+.pl-za .plate-top { color: #1b5fae; font-weight: 800; font-family: var(--ui); letter-spacing: .1em; font-size: .42rem; }
+
+/* sélecteur dans les Réglages */
+.plate-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; max-height: 300px; overflow-y: auto; padding: 4px 2px 2px; }
+.pp-opt { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 6px; border-radius: 10px; cursor: pointer; font: inherit; color: var(--text);
+  background: var(--panel-dark); border: 1px solid var(--line); }
+.pp-opt:hover { border-color: rgba(255, 255, 255, .45); }
+.pp-opt.on { border-color: #fff; box-shadow: 0 0 0 1px #fff, 0 0 14px rgba(255, 255, 255, .25); }
+.pp-opt small { font-size: .72rem; color: var(--muted); text-align: center; line-height: 1.2; }
+.pp-opt .plate-name { --band: 18px; height: 34px; }
+.pp-opt .plate-name b { font-size: 1rem !important; padding: 0 8px !important; letter-spacing: .08em; }
+.pp-opt .plate:has(.plate-top) b { padding-top: 9px !important; }
+.pp-opt .plate:has(.plate-bot) b { padding-bottom: 7px !important; }
+.settings-box .plate-field > span:first-child { display: block; margin-bottom: 6px; }
+.plate > b { flex: 1; text-align: center; }
+.pp-opt .plate-name { width: 136px; height: 40px; }
+.pp-opt .pl-us .plate-top { font-size: .7rem; }
+.pp-opt .plate-top { font-size: .46rem; }
+.pp-opt .plate-bot { font-size: .36rem; }
+.pl-au .plate-bot { color: #111; }

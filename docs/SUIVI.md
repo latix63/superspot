@@ -133,3 +133,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 2026-12-12 · En-tête : même espace entre CarDex et le logo qu'entre le logo et la plaque. Cache `?v=81`.
 - 2026-12-12 · En-tête : logo descendu de quelques pixels (centrage visuel). Cache `?v=82`.
 - 2026-12-12 · Plaques façon plaque française (bande UE 12 étoiles + F, bande bleue à droite, liseré noir, contour blanc) ; contour blanc au lieu de rouge pendant la saisie du pseudo. Cache `?v=83`.
+- 2026-12-12 · Plaques du monde (plates.js) : 23 plaques dessinées en CSS, une par pays des destinations (UE, UK, Suisse, Monaco, Dubaï, Californie, Ontario, Japon…), choix dans les Réglages (localStorage superspot.plate), envoyée à l'adversaire en duel (champ pl du hello). Cache `?v=84`.
