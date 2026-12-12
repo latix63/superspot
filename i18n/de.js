@@ -933,5 +933,8 @@ I18N_SET({
  "Dimensions": "Abmessungen",
  "Poids": "Gewicht",
  "Prix neuf": "Neupreis",
- "Sources": "Quellen"
+ "Sources": "Quellen",
+ "Puissance": "Leistung",
+ "Batterie": "Batterie",
+ "Autonomie": "Reichweite"
 });

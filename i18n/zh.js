@@ -939,5 +939,8 @@ I18N_SET({
  "Dimensions": "尺寸",
  "Poids": "重量",
  "Prix neuf": "新车价格",
- "Sources": "来源"
+ "Sources": "来源",
+ "Puissance": "功率",
+ "Batterie": "电池",
+ "Autonomie": "续航"
 });
