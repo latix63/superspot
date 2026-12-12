@@ -3791,30 +3791,58 @@ function demoSnapshot(view) {
 // ---------------------------------------------------------------------
 //  Branchements
 // ---------------------------------------------------------------------
-// Carrousel de voitures sur l'accueil : défile tout seul toutes les 3,5 s
+// Carrousel de voitures sur l'accueil : défile tout seul toutes les 3,5 s.
+// Chaque véhicule a son décor (.street-bgs .sbg, même index). Les véhicules « easter egg »
+// (tracteur, caravane : .fan-car.egg, hors CarDex) surgissent de temps en temps entre deux supercars.
 function initHeroFan() {
-  const cars = [...document.querySelectorAll('#hero-fan .fan-car')];
-  if (!cars.length) return;
-  let cur = 0, timer = null;
-  const n = cars.length;
-  function show(i) {
-    cur = (i + n) % n;
-    cars.forEach((c, j) => {
-      let p = j - cur;
-      if (p > n / 2) p -= n;
-      if (p < -n / 2) p += n;
-      c.dataset.pos = Math.abs(p) <= 2 ? String(p) : 'off';
+  const all = [...document.querySelectorAll('#hero-fan .fan-car')];
+  if (!all.length) return;
+  const bgs = [...document.querySelectorAll('.street-bgs .sbg')];
+  const main = all.filter(c => !c.dataset.egg), eggs = all.filter(c => c.dataset.egg);
+  const EGG_CHANCE = 0.18, EGG_MAX_GAP = 12;   // ≈ 1 passage sur 6, au plus tard après 12 voitures
+  let cur = 0, mainIdx = 0, sinceEgg = 0, lastEgg = null, eggsReady = false, timer = null;
+  function place(el) {
+    all.forEach(c => {
+      if (c === el) return;
+      if (c.dataset.pos === '0') c.dataset.pos = '-1';
+      else if (c.dataset.pos === '-1') c.dataset.pos = '-2';
     });
-    // décor propre à chaque voiture : fondu en même temps que la voiture change
-    document.querySelectorAll('.street-bgs .sbg').forEach((b, j) => b.classList.toggle('on', j === cur));
+    if (el.dataset.pos !== '1') {          // la voiture entrante part toujours de la droite
+      el.style.transition = 'none'; el.dataset.pos = '1'; void el.offsetWidth; el.style.transition = '';
+    }
+    el.dataset.pos = '0';
+    cur = all.indexOf(el);
+    bgs.forEach((b, j) => b.classList.toggle('on', j === cur));
   }
-  function restart() {
-    clearInterval(timer);
-    // défilement automatique de droite à gauche : la voiture de droite avance au centre
-    timer = setInterval(() => { if (!$('#screen-home').classList.contains('active') || document.hidden) return; show(cur + 1); }, 3500);
+  function next() {
+    const canEgg = eggsReady && eggs.length && !all[cur].dataset.egg && sinceEgg >= 2;
+    if (canEgg && (Math.random() < EGG_CHANCE || sinceEgg >= EGG_MAX_GAP)) {
+      const pool = eggs.length > 1 ? eggs.filter(e => e !== lastEgg) : eggs;
+      lastEgg = pool[Math.floor(Math.random() * pool.length)];
+      sinceEgg = 0;
+      return place(lastEgg);
+    }
+    sinceEgg++;
+    mainIdx = (mainIdx + 1) % main.length;
+    place(main[mainIdx]);
   }
-  show(0);
-  restart();
+  // les easter eggs (images + décors) ne se chargent qu'après la page, pour ne pas la ralentir
+  function loadEggs() {
+    const imgs = eggs.flatMap(e => [...e.querySelectorAll('img[data-src]')]);
+    let left = imgs.length;
+    document.querySelector('.street-bgs')?.classList.add('eggs');
+    imgs.forEach(img => {
+      img.onload = img.onerror = () => { if (--left === 0) eggsReady = true; };
+      img.src = img.dataset.src;
+    });
+  }
+  if (document.readyState === 'complete') setTimeout(loadEggs, 800);
+  else window.addEventListener('load', () => setTimeout(loadEggs, 800), { once: true });
+  all.forEach(c => { c.dataset.pos = 'off'; });
+  main.forEach((c, j) => { if (j) c.dataset.pos = '1'; });
+  place(main[0]);
+  clearInterval(timer);
+  timer = setInterval(() => { if (!$('#screen-home').classList.contains('active') || document.hidden) return; next(); }, 3500);
 }
 
 // ---------- Pause (Échap) ----------

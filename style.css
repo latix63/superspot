@@ -2145,6 +2145,8 @@ div.mode-card, div.mode-card:hover, div.mode-card:active { display: block; flex:
 .sbg.b3 { background-image: url(img/bg-3.webp?v=100); }
 .sbg.b4 { background-image: url(img/bg-4.webp?v=100); }
 .sbg.b5 { background-image: url(img/bg-5.webp?v=100); }
+.eggs .sbg.b6 { background-image: url(img/bg-6.webp?v=101); }
+.eggs .sbg.b7 { background-image: url(img/bg-7.webp?v=101); }
 @media (max-width: 719px) {
   .sbg.b0 { background-image: url(img/bg-0-sm.webp?v=100); }
   .sbg.b1 { background-image: url(img/bg-1-sm.webp?v=100); }
@@ -2152,6 +2154,8 @@ div.mode-card, div.mode-card:hover, div.mode-card:active { display: block; flex:
   .sbg.b3 { background-image: url(img/bg-3-sm.webp?v=100); }
   .sbg.b4 { background-image: url(img/bg-4-sm.webp?v=100); }
   .sbg.b5 { background-image: url(img/bg-5-sm.webp?v=100); }
+  .eggs .sbg.b6 { background-image: url(img/bg-6-sm.webp?v=101); }
+  .eggs .sbg.b7 { background-image: url(img/bg-7-sm.webp?v=101); }
 }
 /* ombre de contact sous la voiture (derrière les images, donc les néons restent visibles) */
 .fan-car::before { content: ''; position: absolute; left: 12%; right: 10%; bottom: 0; height: 14%;
