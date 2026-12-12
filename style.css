@@ -1174,7 +1174,7 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .sheet-table td { padding: 5px 0; border-bottom: 1px solid #22252d; }
 .car-sheet h3 { margin: 12px 0 2px; font-family: var(--display); font-style: italic; text-transform: uppercase; }
 .sheet-history { margin: 0 0 10px; padding-left: 18px; font-size: .8rem; color: var(--muted); max-height: 140px; overflow: auto; }
-.sheet-history a { color: var(--neon-cyan); }
+.sheet-history a, .sheet-addr a { color: var(--neon-cyan); }
 .sheet-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 
 /* Animation de découverte */
