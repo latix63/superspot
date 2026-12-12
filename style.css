@@ -1521,6 +1521,7 @@ select optgroup { color: var(--muted); font-style: normal; }
   .page-head > .head-actions .btn:not(.primary):disabled { opacity: 1; color: rgba(255, 255, 255, .4); }
 }
 .travel-row.mine { box-shadow: inset 3px 0 0 var(--neon-cyan); }
+@media (max-width: 760px) { .travel-row.mine { box-shadow: inset 3px 0 0 #fff; } }
 
 /* Mini-carte : bouton agrandir / réduire (mobile) */
 .minimap-size { display: none; position: absolute; top: 4px; right: 4px; z-index: 1; width: 28px; height: 28px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, .35);
