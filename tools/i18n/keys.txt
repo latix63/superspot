@@ -955,3 +955,4 @@
 953	Puissance
 954	Batterie
 955	Autonomie
+956	Prix neuf : {0}

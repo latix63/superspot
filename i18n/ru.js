@@ -941,5 +941,6 @@ I18N_SET({
  "Sources": "Источники",
  "Puissance": "Мощность",
  "Batterie": "Батарея",
- "Autonomie": "Запас хода"
+ "Autonomie": "Запас хода",
+ "Prix neuf : {0}": "Цена новой: {0}"
 });

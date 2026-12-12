@@ -942,5 +942,6 @@ I18N_SET({
  "Sources": "来源",
  "Puissance": "功率",
  "Batterie": "电池",
- "Autonomie": "续航"
+ "Autonomie": "续航",
+ "Prix neuf : {0}": "新车价格：{0}"
 });
