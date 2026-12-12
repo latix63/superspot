@@ -593,16 +593,18 @@ function fillGenImg(slot, c, g) {
 }
 const fmtYears = (y) => (y ? y.replace('-', ' – ').replace(/ – $/, ' – aujourd\'hui') : '');
 // Adresse complète du lieu de la première découverte (pour la montrer à quelqu'un) + lien Google Maps
-function firstAddrHtml(s) {
+function firstAddrHtml(s, pending) {
   const link = panoLink(s);
-  const txt = s.addr ? esc(s.addr) : '<span class="muted">adresse en cours de recherche…</span>';
-  return s.addr || (s.pano || s.ll) ? `<br>${txt}${link ? ` · <a href="${link}" target="_blank" rel="noopener">voir sur Google Maps</a>` : ''}` : '';
+  const where = s.addr ? esc(s.addr) : pending && (s.pano || s.ll) ? '<span class="muted">adresse en cours de recherche…</span>' : esc(s.city || '');
+  return `${where}${link ? ` · <a href="${link}" target="_blank" rel="noopener">voir sur Google Maps</a>` : ''}`;
 }
 // Les découvertes faites avant l'enregistrement de l'adresse : on la retrouve via Street View (Maps JS), puis le Geocoding si la clé l'autorise
 let addrGeocodeOff = false;
 async function fillFirstAddr(d, box) {
   const s = d.first;
-  if (s.addr || !(s.pano || s.ll)) return;
+  const copyToHistory = () => { for (const h of d.history || []) if (!h.addr && h.t === s.t && h.pano === s.pano) h.addr = s.addr; };
+  if (s.addr) { copyToHistory(); return; }
+  if (!(s.pano || s.ll)) return;
   try {
     if (!(window.google && google.maps && google.maps.StreetViewService)) {
       const key = localStorage.getItem(KEY_STORAGE);
@@ -621,11 +623,15 @@ async function fillFirstAddr(d, box) {
       const { data } = await new google.maps.StreetViewService().getPanorama({ pano: s.pano });
       const loc = data && data.location;
       if (loc && (loc.description || loc.shortDescription)) addr = String(loc.description || loc.shortDescription);
-      if (addr && s.city && !addr.toLowerCase().includes(String(s.city).toLowerCase())) addr += `, ${s.city}`;
+      if (addr && s.city && !/\d/.test(s.city) && !addr.toLowerCase().includes(String(s.city).toLowerCase())) addr += `, ${s.city}`;
     }
-    if (addr) { s.addr = addr.slice(0, 120); saveProfile(); }
+    if (addr) {
+      s.addr = addr.slice(0, 120);
+      copyToHistory();
+      saveProfile();
+    }
   } catch (e) { /* pas de clé ou pas de réseau : on garde le lien Maps */ }
-  if (box && box.isConnected) box.innerHTML = s.addr ? firstAddrHtml(s) : firstAddrHtml({ ...s, addr: '' }).replace(/<span class="muted">[^<]*<\/span>/, '<span class="muted">adresse introuvable</span>');
+  if (box && box.isConnected) box.innerHTML = firstAddrHtml(s, false);
 }
 function openCarSheet(id, genCode) {
   const c = CX.CARS.find((x) => x.id === id);
@@ -656,12 +662,12 @@ function openCarSheet(id, genCode) {
       ${row('Fiche technique', '<span class="muted">pas encore renseignée (seules des données vérifiées seront ajoutées)</span>')}
     </table>
     ${d ? `<h3>Tes découvertes</h3><table class="sheet-table">
-      ${row('Première découverte', `${fmtDate(d.first.t)} · ${esc(d.first.city || '')}${d.first.place ? `, ${esc(d.first.place)}` : ''}<span class="sheet-addr">${firstAddrHtml(d.first)}</span>`)}
+      ${row('Première découverte', `${fmtDate(d.first.t)} · <span class="sheet-addr">${firstAddrHtml(d.first, true)}</span>`)}
       ${row('Exemplaires distincts', d.count)}
       ${row('Meilleure cote estimée', d.bestValue ? `${fmtEuro(d.bestValue)} <small class="muted">(Gemini)</small>` : '—')}
       ${row('Identifiée comme', esc(d.first.label || ''))}
     </table>
-    <ol class="sheet-history">${d.history.slice().reverse().map((h) => `<li>${fmtDate(h.t)} · ${esc(h.city || '')}${h.gen ? ` · ${esc(genName(h.gen))}` : ''}${panoLink(h) ? ` · <a href="${panoLink(h)}" target="_blank" rel="noopener">voir le lieu</a>` : ''}</li>`).join('')}</ol>`
+    <ol class="sheet-history">${d.history.slice().reverse().map((h) => `<li>${fmtDate(h.t)} · ${esc(h.addr || (h.t === d.first.t && h.pano === d.first.pano && d.first.addr) || h.city || '')}${h.gen ? ` · ${esc(genName(h.gen))}` : ''}${panoLink(h) ? ` · <a href="${panoLink(h)}" target="_blank" rel="noopener">voir le lieu</a>` : ''}</li>`).join('')}</ol>`
       : '<p class="muted sheet-locked">Pas encore découverte. Photographie-la et garde la photo dans ta sélection pour la débloquer.</p>'}
     <p class="sheet-credit muted small" id="sheet-credit"></p>
     </div>
