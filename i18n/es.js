@@ -922,5 +922,14 @@ I18N_SET({
  "Record : {0}": "Récord: {0}",
  "adresse en cours de recherche…": "buscando la dirección…",
  "voir sur Google Maps": "ver en Google Maps",
- "adresse introuvable": "dirección no encontrada"
+ "adresse introuvable": "dirección no encontrada",
+ "Génération": "Generación",
+ "Plateforme": "Plataforma",
+ "Moteurs": "Motores",
+ "0 à 100 km/h": "0 a 100 km/h",
+ "Boîte de vitesses": "Caja de cambios",
+ "Dimensions": "Dimensiones",
+ "Poids": "Peso",
+ "Prix neuf": "Precio nuevo",
+ "Sources": "Fuentes"
 });

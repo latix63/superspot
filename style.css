@@ -1293,6 +1293,11 @@ select optgroup { color: var(--muted); font-style: normal; }
 .reveal-car img { width: 80%; max-height: 150px; object-fit: cover; border-radius: 8px; border: 2px solid var(--rar); box-shadow: 0 0 18px var(--rar); animation: reveal-car 1s ease-out both; }
 .sheet-credit { margin: 0 0 10px; font-size: .72rem; }
 .sheet-credit a { color: var(--neon-cyan); }
+.sheet-src { margin: -4px 0 12px; font-size: .74rem; color: var(--muted); }
+.sheet-src a { color: var(--neon-cyan); }
+.sheet-spec td { font-size: .9rem; }
+.spec-line { display: block; padding: 2px 0; }
+.spec-line + .spec-line { border-top: 1px dashed rgba(255, 255, 255, .08); }
 
 /* ---------- Car Bingo ---------- */
 .home-actions .bingo-btn {

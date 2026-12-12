@@ -642,6 +642,7 @@ function openCarSheet(id, genCode) {
   const seen = gensSeen(c, d);
   const gen = c.gens && genCode ? c.gens.find((g) => g.code === genCode) : null;
   const row = (k, v) => `<tr><th>${k}</th><td>${v}</td></tr>`;
+  const spec = CX.specOf ? CX.specOf(c, gen) : null;
   const genName = (code) => { const g = c.gens && c.gens.find((x) => x.code === code); return g ? g.name : ''; };
   $('#car-sheet').style.setProperty('--rar', r.color);
   $('#car-sheet').innerHTML = `
@@ -659,8 +660,10 @@ function openCarSheet(id, genCode) {
       ${row('Catégorie', esc(CX.CATEGORIES[c.cat]))}
       ${row(gen ? 'Production de cette génération' : 'Production', (gen ? gen.years : c.years) ? esc(fmtYears(gen ? gen.years : c.years)) : '<span class="muted">non renseignée</span>')}
       ${c.ai ? row('Origine', 'ajouté à ton CarDex par l\'IA (Gemini) à ta première photo, rareté et catégorie estimées par l\'IA') : ''}
-      ${row('Fiche technique', '<span class="muted">pas encore renseignée (seules des données vérifiées seront ajoutées)</span>')}
+      ${spec ? '' : row('Fiche technique', '<span class="muted">pas encore renseignée (seules des données vérifiées seront ajoutées)</span>')}
     </table>
+    ${spec ? `<h3>Fiche technique</h3><table class="sheet-table sheet-spec">${spec.rows.map(([k, v]) => row(esc(k), v.includes('\n') ? v.split('\n').map((l) => `<span class="spec-line">${esc(l)}</span>`).join('') : esc(v))).join('')}</table>
+      <p class="sheet-src"><span>Sources</span> : ${spec.src.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p>` : ''}
     ${d ? `<h3>Tes découvertes</h3><table class="sheet-table">
       ${row('Première découverte', `${fmtDate(d.first.t)} · <span class="sheet-addr">${firstAddrHtml(d.first, true)}</span>`)}
       ${row('Exemplaires distincts', d.count)}

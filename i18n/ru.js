@@ -929,5 +929,14 @@ I18N_SET({
  "Record : {0}": "Рекорд: {0}",
  "adresse en cours de recherche…": "ищем адрес…",
  "voir sur Google Maps": "открыть в Google Maps",
- "adresse introuvable": "адрес не найден"
+ "adresse introuvable": "адрес не найден",
+ "Génération": "Поколение",
+ "Plateforme": "Платформа",
+ "Moteurs": "Двигатели",
+ "0 à 100 km/h": "0–100 км/ч",
+ "Boîte de vitesses": "Коробка передач",
+ "Dimensions": "Размеры",
+ "Poids": "Масса",
+ "Prix neuf": "Цена новой",
+ "Sources": "Источники"
 });

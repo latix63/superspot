@@ -943,3 +943,12 @@
 941	adresse en cours de recherche…
 942	voir sur Google Maps
 943	adresse introuvable
+944	Génération
+945	Plateforme
+946	Moteurs
+947	0 à 100 km/h
+948	Boîte de vitesses
+949	Dimensions
+950	Poids
+951	Prix neuf
+952	Sources

@@ -896,5 +896,14 @@ I18N_SET({
  "Record : {0}": "Record: {0}",
  "adresse en cours de recherche…": "looking up the address…",
  "voir sur Google Maps": "view on Google Maps",
- "adresse introuvable": "address not found"
+ "adresse introuvable": "address not found",
+ "Génération": "Generation",
+ "Plateforme": "Platform",
+ "Moteurs": "Engines",
+ "0 à 100 km/h": "0–100 km/h",
+ "Boîte de vitesses": "Gearbox",
+ "Dimensions": "Dimensions",
+ "Poids": "Weight",
+ "Prix neuf": "New price",
+ "Sources": "Sources"
 });
