@@ -3805,6 +3805,8 @@ function initHeroFan() {
       if (p < -n / 2) p += n;
       c.dataset.pos = Math.abs(p) <= 2 ? String(p) : 'off';
     });
+    // décor propre à chaque voiture : fondu en même temps que la voiture change
+    document.querySelectorAll('.street-bgs .sbg').forEach((b, j) => b.classList.toggle('on', j === cur));
   }
   function restart() {
     clearInterval(timer);
