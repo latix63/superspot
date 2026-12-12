@@ -2049,6 +2049,15 @@ function loadPlainShot(shot) {
 //  Planche contact (choix des 3)
 // ---------------------------------------------------------------------
 function goToSelection() {
+  // Contre la montre : parties jouées et record (temps le plus court pour les 10 clichés)
+  const tm = state.timed;
+  if (tm && !tm.counted && !huntMode() && !state.live && !state.demo && typeof profile === 'object') {
+    tm.counted = true;
+    const st = profile.stats;
+    st.timedGames = (st.timedGames || 0) + 1;
+    if (state.shots.length >= MAX_SHOTS) { const used = tm.ms - timedLeft(); if (!st.timedBest || used < st.timedBest) st.timedBest = used; }
+    if (typeof saveProfile === 'function') saveProfile();
+  }
   hidePreview();
   if (!state.shots.length) return;
   closeModal('#modal-travel');

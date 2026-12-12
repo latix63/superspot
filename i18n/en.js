@@ -892,5 +892,6 @@ I18N_SET({
  "Victoires : {0}/{1}": "Wins: {0}/{1}",
  "Parties : {0}": "Games: {0}",
  "Bingos : {0}/{1}": "Bingos: {0}/{1}",
- "Trouvés : {0}/{1}": "Found: {0}/{1}"
+ "Trouvés : {0}/{1}": "Found: {0}/{1}",
+ "Record : {0}": "Record: {0}"
 });
