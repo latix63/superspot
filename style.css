@@ -2195,3 +2195,26 @@ body.adm-editing *:not(.adm-ui):not(.adm-ui *):hover { outline: 1px dashed rgba(
 .adm-editor textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: #0d0e12; color: #fff; font: 15px/1.4 system-ui, sans-serif; resize: vertical; }
 .adm-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; flex-wrap: wrap; }
 .adm-btns .btn { margin: 0; padding: 8px 12px; font-size: 14px; }
+.adm-pill.adm-lib { left: auto; right: 12px; }
+.adm-media { position: fixed; inset: 0; z-index: 9002; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.6); font: 14px/1.4 system-ui, sans-serif; color: #fff; }
+.adm-media[hidden] { display: none; }
+.adm-media-card { width: min(900px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 16px; border-radius: 14px; background: #15161b; border: 1px solid rgba(255,255,255,.18); box-shadow: 0 12px 40px rgba(0,0,0,.6); }
+.adm-media .adm-head { display: flex; align-items: center; justify-content: space-between; font-size: 17px; }
+.adm-x { background: none; border: 0; color: #fff; font-size: 20px; cursor: pointer; padding: 4px 8px; }
+.adm-media h4 { margin: 16px 0 8px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #b9bcc6; }
+.adm-cur { display: flex; gap: 12px; align-items: center; margin: 8px 0; }
+.adm-cur[hidden] { display: none; }
+.adm-curname { margin: 0 0 4px; font-weight: 600; word-break: break-all; }
+.adm-hint { margin: 0; color: #b9bcc6; font-size: 13px; }
+.adm-tools { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
+.adm-tools .btn { margin: 0; padding: 8px 12px; font-size: 14px; cursor: pointer; }
+.adm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.adm-tile { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 10px; background: #0d0e12; border: 1px solid rgba(255,255,255,.12); min-width: 0; }
+.adm-thumb { height: 80px; display: grid; place-items: center; border-radius: 6px; background: repeating-conic-gradient(#22242b 0 25%, #1a1b21 0 50%) 0 0 / 16px 16px; overflow: hidden; color: #fff; }
+.adm-thumb.big { width: 140px; flex: none; }
+.adm-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.adm-name { font-size: 12px; color: #b9bcc6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adm-acts { display: flex; gap: 4px; }
+.adm-acts button { flex: 1; padding: 5px 4px; border-radius: 6px; border: 1px solid rgba(255,255,255,.2); background: #23252d; color: #fff; font-size: 12px; cursor: pointer; }
+.adm-acts button[data-a=use] { background: #e10600; border-color: #e10600; }
+.adm-grid > .adm-hint { grid-column: 1 / -1; }
