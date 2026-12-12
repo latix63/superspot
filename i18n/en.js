@@ -909,5 +909,9 @@ I18N_SET({
  "Puissance": "Power",
  "Batterie": "Battery",
  "Autonomie": "Range",
- "Prix neuf : {0}": "New price: {0}"
+ "Prix neuf : {0}": "New price: {0}",
+ "Ou choisis sur la carte": "Or pick on the map",
+ "Jouer ici": "Play here",
+ "Clique où tu veux jouer (molette, pincement ou boutons + et − pour zoomer). Les lignes bleues montrent les rues couvertes par Street View.": "Click where you want to play (scroll wheel, pinch or the + and − buttons to zoom). Blue lines show streets covered by Street View.",
+ "Carte indisponible : vérifie ta clé Google.": "Map unavailable: check your Google key."
 });

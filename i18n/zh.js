@@ -943,5 +943,9 @@ I18N_SET({
  "Puissance": "功率",
  "Batterie": "电池",
  "Autonomie": "续航",
- "Prix neuf : {0}": "新车价格：{0}"
+ "Prix neuf : {0}": "新车价格：{0}",
+ "Ou choisis sur la carte": "或在地图上选择",
+ "Jouer ici": "在这里玩",
+ "Clique où tu veux jouer (molette, pincement ou boutons + et − pour zoomer). Les lignes bleues montrent les rues couvertes par Street View.": "点击你想玩的地方（滚轮、双指或 + 和 − 按钮缩放）。蓝线表示 Street View 覆盖的街道。",
+ "Carte indisponible : vérifie ta clé Google.": "地图不可用：请检查你的 Google 密钥。"
 });

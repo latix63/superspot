@@ -956,3 +956,7 @@
 954	Batterie
 955	Autonomie
 956	Prix neuf : {0}
+957	Ou choisis sur la carte
+958	Jouer ici
+959	Clique où tu veux jouer (molette, pincement ou boutons + et − pour zoomer). Les lignes bleues montrent les rues couvertes par Street View.
+960	Carte indisponible : vérifie ta clé Google.

@@ -942,5 +942,9 @@ I18N_SET({
  "Puissance": "Мощность",
  "Batterie": "Батарея",
  "Autonomie": "Запас хода",
- "Prix neuf : {0}": "Цена новой: {0}"
+ "Prix neuf : {0}": "Цена новой: {0}",
+ "Ou choisis sur la carte": "Или выберите на карте",
+ "Jouer ici": "Играть здесь",
+ "Clique où tu veux jouer (molette, pincement ou boutons + et − pour zoomer). Les lignes bleues montrent les rues couvertes par Street View.": "Нажмите там, где хотите играть (колесо мыши, щипок или кнопки + и − для масштаба). Синие линии — улицы, снятые Street View.",
+ "Carte indisponible : vérifie ta clé Google.": "Карта недоступна: проверьте ключ Google."
 });

@@ -937,5 +937,9 @@ I18N_SET({
  "Puissance": "Leistung",
  "Batterie": "Batterie",
  "Autonomie": "Reichweite",
- "Prix neuf : {0}": "Neupreis: {0}"
+ "Prix neuf : {0}": "Neupreis: {0}",
+ "Ou choisis sur la carte": "Oder auf der Karte wählen",
+ "Jouer ici": "Hier spielen",
+ "Clique où tu veux jouer (molette, pincement ou boutons + et − pour zoomer). Les lignes bleues montrent les rues couvertes par Street View.": "Klicken Sie dorthin, wo Sie spielen möchten (Mausrad, Zwei-Finger-Geste oder die Tasten + und − zum Zoomen). Blaue Linien zeigen die von Street View erfassten Straßen.",
+ "Carte indisponible : vérifie ta clé Google.": "Karte nicht verfügbar: Prüfen Sie Ihren Google-Schlüssel."
 });
