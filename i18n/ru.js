@@ -912,5 +912,14 @@ I18N_SET({
  "Homologation": "Омологационная версия",
  "(requise)": "(обязательно)",
  "{0} · +{1} XP": "{0} · +{1} XP",
- "· 📷 {0} · {1}": "· 📷 {0} · {1}"
+ "· 📷 {0} · {1}": "· 📷 {0} · {1}",
+ "Tes derniers clichés": "Твои последние снимки",
+ "Ta plus rare": "Самая редкая",
+ "Aucune voiture pour l'instant": "Пока ни одной машины",
+ "Note max": "Макс. оценка",
+ "Villes": "Города",
+ "Victoires": "Победы",
+ "Tes photos gardées s'afficheront ici après ta première partie.": "Сохранённые фото появятся здесь после первой игры.",
+ "Dernières découvertes": "Последние находки",
+ "Garde une photo où une voiture est reconnue : elle rejoint ton CarDex et apparaît ici.": "Сохрани фото, где распознана машина: она попадёт в CarDex и появится здесь."
 });

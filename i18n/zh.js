@@ -913,5 +913,14 @@ I18N_SET({
  "Homologation": "认证特别版",
  "(requise)": "（必填）",
  "{0} · +{1} XP": "{0} · +{1} XP",
- "· 📷 {0} · {1}": "· 📷 {0} · {1}"
+ "· 📷 {0} · {1}": "· 📷 {0} · {1}",
+ "Tes derniers clichés": "你最近的照片",
+ "Ta plus rare": "你最稀有的",
+ "Aucune voiture pour l'instant": "暂时还没有汽车",
+ "Note max": "最高分",
+ "Villes": "城市",
+ "Victoires": "胜场",
+ "Tes photos gardées s'afficheront ici après ta première partie.": "第一局结束后，你保留的照片会显示在这里。",
+ "Dernières découvertes": "最新发现",
+ "Garde une photo où une voiture est reconnue : elle rejoint ton CarDex et apparaît ici.": "保留一张识别出汽车的照片：它会加入你的CarDex并显示在这里。"
 });

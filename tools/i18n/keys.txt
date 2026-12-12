@@ -926,3 +926,12 @@
 924	(requise)
 925	{0} · +{1} XP
 926	· 📷 {0} · {1}
+927	Tes derniers clichés
+928	Ta plus rare
+929	Aucune voiture pour l'instant
+930	Note max
+931	Villes
+932	Victoires
+933	Tes photos gardées s'afficheront ici après ta première partie.
+934	Dernières découvertes
+935	Garde une photo où une voiture est reconnue : elle rejoint ton CarDex et apparaît ici.

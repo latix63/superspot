@@ -907,5 +907,14 @@ I18N_SET({
  "Photo": "Foto",
  "Photo :": "Foto:",
  "· article": "· Artikel",
- "💎 {0} pts": "💎 {0} Pkt."
+ "💎 {0} pts": "💎 {0} Pkt.",
+ "Tes derniers clichés": "Ihre letzten Fotos",
+ "Ta plus rare": "Ihr seltenstes",
+ "Aucune voiture pour l'instant": "Noch kein Auto",
+ "Note max": "Bestnote",
+ "Villes": "Städte",
+ "Victoires": "Siege",
+ "Tes photos gardées s'afficheront ici après ta première partie.": "Ihre behaltenen Fotos erscheinen hier nach Ihrer ersten Partie.",
+ "Dernières découvertes": "Neueste Entdeckungen",
+ "Garde une photo où une voiture est reconnue : elle rejoint ton CarDex et apparaît ici.": "Behalten Sie ein Foto, auf dem ein Auto erkannt wird: Es kommt in Ihren CarDex und erscheint hier."
 });
