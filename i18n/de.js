@@ -941,5 +941,19 @@ I18N_SET({
  "Ou choisis sur la carte": "Oder auf der Karte wählen",
  "Jouer ici": "Hier spielen",
  "Clique où tu veux jouer (molette, pincement ou boutons + et − pour zoomer). Les lignes bleues montrent les rues couvertes par Street View.": "Klicken Sie dorthin, wo Sie spielen möchten (Mausrad, Zwei-Finger-Geste oder die Tasten + und − zum Zoomen). Blaue Linien zeigen die von Street View erfassten Straßen.",
- "Carte indisponible : vérifie ta clé Google.": "Karte nicht verfügbar: Prüfen Sie Ihren Google-Schlüssel."
+ "Carte indisponible : vérifie ta clé Google.": "Karte nicht verfügbar: Prüfen Sie Ihren Google-Schlüssel.",
+ "Synchroniser PC et mobile": "PC und Handy synchronisieren",
+ "Sur l'appareil A, copie ton code. Sur l'appareil B, colle-le et fusionne : les deux CarDex sont réunis, rien n'est perdu. Refais l'inverse pour avoir tout des deux côtés.": "Kopieren Sie auf Gerät A Ihren Code. Fügen Sie ihn auf Gerät B ein und führen Sie zusammen: Beide CarDex werden vereint, nichts geht verloren. Umgekehrt wiederholen, um überall alles zu haben.",
+ "Colle ici le code de ton autre appareil (SSP1.…)": "Code des anderen Geräts hier einfügen (SSP1.…)",
+ "Copier mon code": "Meinen Code kopieren",
+ "Fusionner": "Zusammenführen",
+ "Code copié. Colle-le sur ton autre appareil (par message, e-mail…), dans Réglages › Synchroniser.": "Code kopiert. Fügen Sie ihn auf dem anderen Gerät ein (per Nachricht, E-Mail…), unter Einstellungen › Synchronisieren.",
+ "Copie automatique impossible : sélectionne le code ci-dessus et copie-le.": "Automatisches Kopieren nicht möglich: Markieren Sie den Code oben und kopieren Sie ihn.",
+ "Code de transfert invalide : copie-le en entier, de « SSP » jusqu'à la fin.": "Ungültiger Übertragungscode: Kopieren Sie ihn vollständig, von „SSP“ bis zum Ende.",
+ "Ce navigateur est trop ancien pour lire ce code.": "Dieser Browser ist zu alt, um diesen Code zu lesen.",
+ "CarDex fusionné : {0} modèle{1} en plus.": "CarDex zusammengeführt: +{0} Modell(e).",
+ "CarDex fusionné : rien de nouveau.": "CarDex zusammengeführt: nichts Neues.",
+ "Fusion faite : {0} modèle{1} en plus dans ton CarDex.": "Zusammenführung erledigt: +{0} Modell(e) in Ihrem CarDex.",
+ "Fusion faite : ce CarDex avait déjà tout.": "Zusammenführung erledigt: Dieser CarDex hatte schon alles.",
+ "Fusion impossible.": "Zusammenführung nicht möglich."
 });

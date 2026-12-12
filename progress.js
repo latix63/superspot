@@ -439,7 +439,58 @@
     return migrate(p);
   }
 
-  const api = { CONFIG, levelFor, titleFor, levelInfo, matchCar, genOf, parseYears, adoptCustom, newProfile, migrate, registerShot, rewardGame, rewardBingo, rewardWanted, rewardDuel, addXp, recordScore, progress, TIER, TROPHIES, checkTrophies, trophyState, exportProfile, importProfile, meters };
+  // Fusion de deux sauvegardes (PC + mobile) : rien n'est perdu, et refaire la même fusion ne change rien
+  function mergeProfiles(a, b) {
+    a = migrate(JSON.parse(JSON.stringify(a))); b = migrate(JSON.parse(JSON.stringify(b)));
+    const out = a;
+    const added = [];
+    out.created = Math.min(a.created || Date.now(), b.created || Date.now());
+    out.xp = Math.max(a.xp, b.xp);
+    const skey = (s) => (s && (s.pano ? `p:${s.pano}` : `t:${s.t}`)) || '';
+    const unionS = (x, y, cap) => {
+      const m = new Map();
+      for (const s of [...(x || []), ...(y || [])]) if (s && !m.has(skey(s))) m.set(skey(s), s);
+      return [...m.values()].sort((u, v) => (u.t || 0) - (v.t || 0)).slice(-cap);
+    };
+    for (const [id, d] of Object.entries(b.discoveries)) {
+      const e = out.discoveries[id];
+      if (!e) { out.discoveries[id] = d; added.push(id); continue; }
+      const allS = unionS(e.sightings, d.sightings, Infinity);
+      if ((d.first && d.first.t || Infinity) < (e.first && e.first.t || Infinity)) e.first = d.first;
+      e.count = Math.max(e.count || 0, d.count || 0, allS.length);
+      e.bestValue = Math.max(e.bestValue || 0, d.bestValue || 0);
+      e.last = Math.max(e.last || 0, d.last || 0);
+      e.sightings = allS.slice(-CONFIG.caps.sightings);
+      e.history = unionS(e.history, d.history, CONFIG.caps.history);
+    }
+    for (const [k, o] of Object.entries(b.others)) {
+      const e = out.others[k];
+      if (!e) { out.others[k] = o; continue; }
+      e.panos = [...new Set([...(e.panos || []), ...(o.panos || [])])].slice(-20);
+      e.count = Math.max(e.count || 0, o.count || 0, e.panos.length);
+      if ((o.first && o.first.t || Infinity) < (e.first && e.first.t || Infinity)) e.first = o.first;
+    }
+    for (const [k, d] of Object.entries(b.custom)) if (!out.custom[k]) out.custom[k] = d;
+    for (const [k, c] of Object.entries(b.cities)) {
+      const e = out.cities[k];
+      if (!e) out.cities[k] = c; else { e.first = Math.min(e.first || Infinity, c.first || Infinity); e.games = Math.max(e.games || 0, c.games || 0); }
+    }
+    for (const key of ['trophies', 'collections']) for (const [k, v] of Object.entries(b[key])) out[key][k] = out[key][k] ? Math.min(out[key][k], v) : v;
+    for (const [k, v] of Object.entries(b.opponents)) out.opponents[k] = Math.max(out.opponents[k] || 0, +v || 0);
+    for (const [k, v] of Object.entries(b.stats)) if (typeof v === 'number') out.stats[k] = Math.max(out.stats[k] || 0, v);
+    out.favorites = [...new Set([...a.favorites, ...b.favorites])];
+    out.rewarded = [...new Set([...a.rewarded, ...b.rewarded])].slice(-CONFIG.caps.rewarded);
+    // défi du jour : jours joués des deux côtés
+    const da = out.daily, db = b.daily;
+    if (db && db.days) {
+      da.days = { ...(db.days || {}), ...(da.days || {}) };
+      for (const k of ['best', 'bestStreak']) if (db[k] != null) da[k] = Math.max(da[k] || 0, db[k]);
+      if (db.last && (!da.last || db.last > da.last)) { da.last = db.last; da.streak = db.streak; }
+    }
+    return { profile: out, added };
+  }
+
+  const api = { CONFIG, mergeProfiles, levelFor, titleFor, levelInfo, matchCar, genOf, parseYears, adoptCustom, newProfile, migrate, registerShot, rewardGame, rewardBingo, rewardWanted, rewardDuel, addXp, recordScore, progress, TIER, TROPHIES, checkTrophies, trophyState, exportProfile, importProfile, meters };
   root.PROGRESS = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

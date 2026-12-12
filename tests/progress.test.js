@@ -197,4 +197,24 @@ t('générations (code Gemini, puis années)', () => {
   assert.strictEqual(ev.gen, 'III');
   assert.strictEqual(p.discoveries['citroen-c3'].history[0].gen, 'III');
 });
+t('fusion PC + mobile', () => {
+  const a = P.newProfile(100), b = P.newProfile(50);
+  P.registerShot(a, shot(1, 'F40'));
+  a.stats.games = 4; a.favorites.push('ferrari-f40'); a.trophies.x = 300;
+  P.registerShot(b, { ...shot(2, 'F40'), pano: 'autre', ll: { lat: 10, lng: 10 } });
+  P.registerShot(b, shot(3, 'Enzo'));
+  b.stats.games = 2; b.trophies.x = 200; b.xp += 500;
+  const { profile: m, added } = P.mergeProfiles(a, b);
+  assert.strictEqual(m.created, 50);
+  assert.strictEqual(m.xp, b.xp);
+  assert.deepStrictEqual(added, ['ferrari-enzo']);
+  assert.strictEqual(m.discoveries['ferrari-f40'].count, 2);
+  assert.strictEqual(m.stats.games, 4);
+  assert.strictEqual(m.trophies.x, 200);
+  assert.deepStrictEqual(m.favorites, ['ferrari-f40']);
+  const again = P.mergeProfiles(m, b).profile;
+  assert.strictEqual(again.discoveries['ferrari-f40'].count, 2);
+  assert.strictEqual(again.xp, m.xp);
+  assert.strictEqual(a.discoveries['ferrari-enzo'], undefined);
+});
 console.log(`${n} groupes de tests OK`);

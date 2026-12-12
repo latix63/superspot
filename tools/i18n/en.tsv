@@ -914,3 +914,17 @@
 958	Play here
 959	Click where you want to play (scroll wheel, pinch or the + and − buttons to zoom). Blue lines show streets covered by Street View.
 960	Map unavailable: check your Google key.
+961	Sync PC and mobile
+962	On device A, copy your code. On device B, paste it and merge: both CarDex are combined, nothing is lost. Do it the other way round to have everything on both sides.
+963	Paste the code from your other device here (SSP1.…)
+964	Copy my code
+965	Merge
+966	Code copied. Paste it on your other device (by message, email…), in Settings › Sync.
+967	Automatic copy failed: select the code above and copy it.
+968	Invalid transfer code: copy all of it, from “SSP” to the end.
+969	This browser is too old to read this code.
+970	CarDex merged: {0} more model{1}.
+971	CarDex merged: nothing new.
+972	Merge done: {0} more model{1} in your CarDex.
+973	Merge done: this CarDex already had everything.
+974	Merge failed.

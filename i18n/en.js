@@ -913,5 +913,19 @@ I18N_SET({
  "Ou choisis sur la carte": "Or pick on the map",
  "Jouer ici": "Play here",
  "Clique où tu veux jouer (molette, pincement ou boutons + et − pour zoomer). Les lignes bleues montrent les rues couvertes par Street View.": "Click where you want to play (scroll wheel, pinch or the + and − buttons to zoom). Blue lines show streets covered by Street View.",
- "Carte indisponible : vérifie ta clé Google.": "Map unavailable: check your Google key."
+ "Carte indisponible : vérifie ta clé Google.": "Map unavailable: check your Google key.",
+ "Synchroniser PC et mobile": "Sync PC and mobile",
+ "Sur l'appareil A, copie ton code. Sur l'appareil B, colle-le et fusionne : les deux CarDex sont réunis, rien n'est perdu. Refais l'inverse pour avoir tout des deux côtés.": "On device A, copy your code. On device B, paste it and merge: both CarDex are combined, nothing is lost. Do it the other way round to have everything on both sides.",
+ "Colle ici le code de ton autre appareil (SSP1.…)": "Paste the code from your other device here (SSP1.…)",
+ "Copier mon code": "Copy my code",
+ "Fusionner": "Merge",
+ "Code copié. Colle-le sur ton autre appareil (par message, e-mail…), dans Réglages › Synchroniser.": "Code copied. Paste it on your other device (by message, email…), in Settings › Sync.",
+ "Copie automatique impossible : sélectionne le code ci-dessus et copie-le.": "Automatic copy failed: select the code above and copy it.",
+ "Code de transfert invalide : copie-le en entier, de « SSP » jusqu'à la fin.": "Invalid transfer code: copy all of it, from “SSP” to the end.",
+ "Ce navigateur est trop ancien pour lire ce code.": "This browser is too old to read this code.",
+ "CarDex fusionné : {0} modèle{1} en plus.": "CarDex merged: {0} more model{1}.",
+ "CarDex fusionné : rien de nouveau.": "CarDex merged: nothing new.",
+ "Fusion faite : {0} modèle{1} en plus dans ton CarDex.": "Merge done: {0} more model{1} in your CarDex.",
+ "Fusion faite : ce CarDex avait déjà tout.": "Merge done: this CarDex already had everything.",
+ "Fusion impossible.": "Merge failed."
 });

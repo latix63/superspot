@@ -947,5 +947,19 @@ I18N_SET({
  "Ou choisis sur la carte": "或在地图上选择",
  "Jouer ici": "在这里玩",
  "Clique où tu veux jouer (molette, pincement ou boutons + et − pour zoomer). Les lignes bleues montrent les rues couvertes par Street View.": "点击你想玩的地方（滚轮、双指或 + 和 − 按钮缩放）。蓝线表示 Street View 覆盖的街道。",
- "Carte indisponible : vérifie ta clé Google.": "地图不可用：请检查你的 Google 密钥。"
+ "Carte indisponible : vérifie ta clé Google.": "地图不可用：请检查你的 Google 密钥。",
+ "Synchroniser PC et mobile": "同步电脑和手机",
+ "Sur l'appareil A, copie ton code. Sur l'appareil B, colle-le et fusionne : les deux CarDex sont réunis, rien n'est perdu. Refais l'inverse pour avoir tout des deux côtés.": "在设备 A 上复制你的代码。在设备 B 上粘贴并合并：两个 CarDex 会合在一起，不会丢失任何内容。反向再做一次，两边就都有全部内容。",
+ "Colle ici le code de ton autre appareil (SSP1.…)": "在此粘贴另一台设备的代码（SSP1.…）",
+ "Copier mon code": "复制我的代码",
+ "Fusionner": "合并",
+ "Code copié. Colle-le sur ton autre appareil (par message, e-mail…), dans Réglages › Synchroniser.": "代码已复制。在另一台设备上（通过消息、邮件等）粘贴到 设置 › 同步。",
+ "Copie automatique impossible : sélectionne le code ci-dessus et copie-le.": "无法自动复制：请选中上方的代码并复制。",
+ "Code de transfert invalide : copie-le en entier, de « SSP » jusqu'à la fin.": "传输代码无效：请从“SSP”开始完整复制到结尾。",
+ "Ce navigateur est trop ancien pour lire ce code.": "此浏览器版本过旧，无法读取此代码。",
+ "CarDex fusionné : {0} modèle{1} en plus.": "CarDex 已合并：新增 {0} 个车型。",
+ "CarDex fusionné : rien de nouveau.": "CarDex 已合并：没有新内容。",
+ "Fusion faite : {0} modèle{1} en plus dans ton CarDex.": "合并完成：你的 CarDex 新增 {0} 个车型。",
+ "Fusion faite : ce CarDex avait déjà tout.": "合并完成：这个 CarDex 已经包含全部内容。",
+ "Fusion impossible.": "无法合并。"
 });
