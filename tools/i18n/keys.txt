@@ -974,3 +974,23 @@
 972	Fusion faite : {0} modèle{1} en plus dans ton CarDex.
 973	Fusion faite : ce CarDex avait déjà tout.
 974	Fusion impossible.
+975	Synchroniser sans compte
+976	Compte Google
+977	Se connecter avec Google
+978	Synchroniser
+979	Se déconnecter
+980	Connecté : {0}
+981	Connecté : {0} · synchronisé à {1}
+982	Connecte-toi avec Google sur ton PC et ton mobile : ton CarDex se synchronise tout seul.
+983	Connexion…
+984	Synchronisation…
+985	Te déconnecter ? Ton CarDex reste sur cet appareil.
+986	Domaine non autorisé : ajoute latix63.github.io dans Firebase › Authentication › Paramètres › Domaines autorisés.
+987	Active la connexion Google dans Firebase › Authentication › Sign-in method.
+988	Pas de connexion Internet.
+989	Connexion impossible pour le moment.
+990	Accès refusé par Firestore : vérifie les règles de la base.
+991	Base Firestore introuvable : crée-la dans Firebase.
+992	Synchronisation impossible.
+993	Synchro indisponible (connexion).
+994	Synchronisé : {0} modèle{1} venu{2} de ton autre appareil.

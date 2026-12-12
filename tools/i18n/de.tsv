@@ -955,3 +955,23 @@
 972	Zusammenführung erledigt: +{0} Modell(e) in Ihrem CarDex.
 973	Zusammenführung erledigt: Dieser CarDex hatte schon alles.
 974	Zusammenführung nicht möglich.
+975	Ohne Konto synchronisieren
+976	Google-Konto
+977	Mit Google anmelden
+978	Synchronisieren
+979	Abmelden
+980	Angemeldet: {0}
+981	Angemeldet: {0} · synchronisiert um {1}
+982	Melden Sie sich auf PC und Handy mit Google an: Ihr CarDex synchronisiert sich von selbst.
+983	Anmeldung…
+984	Synchronisierung…
+985	Abmelden? Ihr CarDex bleibt auf diesem Gerät.
+986	Nicht autorisierte Domain: latix63.github.io in Firebase › Authentication › Einstellungen › Autorisierte Domains hinzufügen.
+987	Google-Anmeldung in Firebase › Authentication › Sign-in method aktivieren.
+988	Keine Internetverbindung.
+989	Anmeldung derzeit nicht möglich.
+990	Zugriff von Firestore verweigert: Prüfen Sie die Datenbankregeln.
+991	Firestore-Datenbank nicht gefunden: Legen Sie sie in Firebase an.
+992	Synchronisierung nicht möglich.
+993	Synchronisierung nicht verfügbar (Verbindung).
+994	Synchronisiert: +{0} Modell(e) von Ihrem anderen Gerät.
