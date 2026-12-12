@@ -2129,17 +2129,32 @@ div.mode-card, div.mode-card:hover, div.mode-card:active { display: block; flex:
   .street-board { display: none !important; }
   .solo-text .hero-badge { align-self: center; }
 }
-/* décor de rue : photo fournie par l'utilisateur (remplace les immeubles dessinés) */
-.street {
-  background:
-    linear-gradient(180deg, rgba(10, 8, 20, .15) 0%, rgba(10, 8, 20, 0) 40%, rgba(10, 8, 20, .35) 100%),
-    url(img/street-bg.webp?v=97) center 62% / cover no-repeat,
-    #17142a;
-}
+/* décor de rue : un arrière-plan par voiture du carrousel (photos fournies par l'utilisateur),
+   fondu enchaîné synchronisé avec le changement de voiture, fixe pendant la transformation */
+.street { background: #17142a; }
 .street::before, .street::after, .street-lamp { display: none; }
+.street-bgs { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.street-bgs::after { content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(10, 8, 20, .15) 0%, rgba(10, 8, 20, 0) 40%, rgba(10, 8, 20, .35) 100%); }
+.sbg { position: absolute; inset: 0; background: center 62% / cover no-repeat; opacity: 0;
+  transform: scale(1.04); transition: opacity .9s cubic-bezier(.45, 0, .2, 1), transform 1.4s cubic-bezier(.2, 0, .2, 1); }
+.sbg.on { opacity: 1; transform: scale(1); }
+.sbg.b0 { background-image: url(img/bg-0.webp?v=100); }
+.sbg.b1 { background-image: url(img/bg-1.webp?v=100); }
+.sbg.b2 { background-image: url(img/bg-2.webp?v=100); }
+.sbg.b3 { background-image: url(img/bg-3.webp?v=100); }
+.sbg.b4 { background-image: url(img/bg-4.webp?v=100); }
+.sbg.b5 { background-image: url(img/bg-5.webp?v=100); }
 @media (max-width: 719px) {
-  .street { background:
-    linear-gradient(180deg, rgba(10, 8, 20, .15) 0%, rgba(10, 8, 20, 0) 40%, rgba(10, 8, 20, .35) 100%),
-    url(img/street-bg-sm.webp?v=97) center 62% / cover no-repeat,
-    #17142a; }
+  .sbg.b0 { background-image: url(img/bg-0-sm.webp?v=100); }
+  .sbg.b1 { background-image: url(img/bg-1-sm.webp?v=100); }
+  .sbg.b2 { background-image: url(img/bg-2-sm.webp?v=100); }
+  .sbg.b3 { background-image: url(img/bg-3-sm.webp?v=100); }
+  .sbg.b4 { background-image: url(img/bg-4-sm.webp?v=100); }
+  .sbg.b5 { background-image: url(img/bg-5-sm.webp?v=100); }
 }
+/* ombre de contact sous la voiture (derrière les images, donc les néons restent visibles) */
+.fan-car::before { content: ''; position: absolute; left: 12%; right: 10%; bottom: 0; height: 14%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(0, 0, 0, .75), rgba(0, 0, 0, .35) 55%, transparent 100%);
+  filter: blur(4px); z-index: -1; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .sbg { transition: opacity .3s; transform: none; } }
