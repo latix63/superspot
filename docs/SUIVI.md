@@ -171,3 +171,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - Prix neufs lot 5 : 55 fiches de plus (GR86, City, Triton, Navara, Hiace + anciennes générations Renault, Peugeot, Citroën, Dacia, Opel avec la fourchette « Prix du neuf » de L'argus sur toute la carrière), 230/632 fiches avec prix. Cache `?v=119`.
 - Prix neufs lot 6 : 24 fiches (Fiat Punto/Panda, Ford Fiesta/Focus/Kuga, Toyota Yaris III/RAV4/Prius, Renault Zoe ; fourchettes L'argus par génération), 254/632. Cache `?v=120`.
 - Prix neufs lot 7 : 43 fiches BMW, Audi, Mercedes (Série 1/3, X5, M3, M5, A3, A4, RS6, R8, Classe A/C/E/S, SL ; fourchettes L'argus par génération), 297/632. Cache `?v=121`.
+- Prix neufs lot 8 : 26 fiches VW Golf/Polo/Tiguan, Seat Ibiza/León, Skoda Octavia/Fabia, Qashqai J10, Micra K14, Sportage IV (L'argus par génération), 323/632. Cache `?v=122`.
