@@ -9,7 +9,7 @@ const PLATES = {
   ES: { cls: 'pl-eu', left: 'E' },
   BE: { cls: 'pl-eu pl-be', left: 'B' },
   GB: { cls: 'pl-gb', left: 'UK' },
-  MC: { cls: 'pl-mc', left: '<b class="pl-ico mc-shield"></b>MC', bottom: 'PRINCIPAUTE DE MONACO' },
+  MC: { cls: 'pl-mc', left: '<b class="pl-ico mc-badge"></b>', bottom: 'PRINCIPAUTE DE MONACO' },
   CH: { cls: 'pl-ch', left: '<b class="pl-ico ch-flag"></b>', right: '<b class="pl-ico ch-shield"></b>' },
   AZ: { cls: 'pl-az', left: '<b class="pl-ico az-flag"></b>AZ' },
   AE: { label: 'Émirats arabes unis (Dubaï)', cls: 'pl-ae', left: '<small>DUBAI</small>A' },
