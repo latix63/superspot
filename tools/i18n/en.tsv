@@ -1,0 +1,882 @@
+0	Casino Square
+1	London
+2	Dubai
+3	The Harbour
+4	Avenue Montaigne & Place Vendôme
+5	Geneva
+6	Ferrari factory
+9	St. Moritz
+10	Singapore
+11	Seoul
+12	Lamborghini factory
+13	Downtown
+14	Modena
+15	Bugatti factory
+16	24 Hours circuit
+17	Riyadh
+18	Kuwait City
+19	Baku
+20	Macau
+21	Cape Town
+22	Sports car
+23	Grand tourer
+24	Luxury
+25	Everyday
+26	Classic
+27	Electric sports car
+28	Luxury SUV
+29	Common
+30	Frequent
+31	Uncommon
+33	Epic
+34	Legendary
+35	Mythic
+36	Rookie spotter
+37	Supercar hunter
+38	Amateur photographer
+39	Pro photographer
+40	Expert spotter
+41	Hypercar hunter
+42	Carspotting legend
+43	Carspotting master
+44	Silver
+45	Gold
+46	Platinum
+47	Photography
+48	First flash
+49	Take your first shot.
+50	Trigger happy
+51	Take 100 shots.
+53	Take 1,000 shots.
+54	In front of the jury
+55	Get a photo rated by the AI jury.
+56	The right angle
+57	Get 25/25 for framing.
+58	Perfectionist
+59	Get 10 photos rated 90/100 or more.
+60	The photographer's eye
+61	Get 100/100.
+62	First discovery
+63	Unlock your first CarDex model.
+64	Young collector
+65	Discover 10 models.
+66	Collector
+67	Discover 50 models.
+68	Car museum
+69	Discover 150 models.
+70	Legendary piece
+71	Discover a legendary car.
+72	The Holy Grail
+73	Discover a mythic car.
+74	Discover 10 different hypercars.
+75	Discover 10 different Ferraris.
+76	Discover 5 different Japanese cars.
+77	Discover 5 different American cars.
+79	Tourist
+80	Finish a game in 5 destinations.
+81	Explorer
+82	Finish a game in 20 destinations.
+84	Finish a game in 50 destinations.
+85	Adventurer
+86	Finish an Open World game.
+87	Discover 10 different models in Monaco.
+88	Multiplayer
+89	First duel
+90	Finish a duel.
+92	Win your first duel.
+93	Duellist
+94	Win 10 duels.
+96	Win 10 duels in a row.
+97	Rivalry
+98	Play 10 duels against the same opponent.
+99	Game modes
+101	Win a game of Car Bingo.
+102	Bingo regular
+103	Win 10 games of Car Bingo.
+104	Themed
+105	Complete a themed collection.
+106	Curator
+107	Complete 5 themed collections.
+108	First client
+109	Deliver a contract.
+110	Wanted photographer
+111	Deliver 10 contracts.
+112	Daily appointment
+113	Complete a daily challenge.
+114	Perfect week
+115	Complete the daily challenge 7 days in a row.
+116	Reporting for duty
+117	Complete 10 missions.
+118	Special agent
+119	Complete 100 missions.
+120	Wanted notice
+121	Find a Wanted target.
+122	Bounty hunter
+123	Find 10 Wanted targets.
+124	Find a Wanted target on Expert difficulty.
+125	Full card
+126	Fill an entire Car Bingo grid.
+128	Night owl
+129	Finish a game between midnight and 5 a.m.
+130	The millionaires' club
+131	Keep a car valued at over one million euros.
+132	Unreadable file (invalid JSON).
+133	This file is not a Superspot save.
+134	Save created by a newer version of the game.
+135	Switzerland (Zurich)
+136	United Arab Emirates (Dubai)
+137	United States (California)
+139	Japan (Tokyo)
+140	Australia (New South Wales)
+141	South Africa (Western Cape)
+143	Others
+144	🎲 Random
+145	Demo mode: simulated streets, no Street View.
+146	Paste your Google Maps key to start the game.
+147	Settings saved.
+148	Pick a nickname on the plate at the top (it shows in duels).
+149	You need your Google Maps key to explore Street View. Paste it below and the game will start right after.
+150	Unable to start.
+151	⏱ Time attack: {0} for your 10 shots. Go!
+152	⏱ Time's up! {0} shot{1} in {2}. Pick your best ones.
+153	⏱ Time's up, and no shots… Try again!
+154	Time attack ·
+155	Loading Google Street View…
+156	Shrink the minimap
+157	Enlarge the minimap
+158	GPS coordinates
+159	Open World needs Google Street View: it doesn't work in demo mode.
+160	Search refused: enable “Geocoding API” on your Google key (console.cloud.google.com).
+161	Search unavailable for now.
+162	Google suggestions unavailable, falling back to OpenStreetMap
+163	Unable to locate this place.
+164	🌍 Searching for “{0}”…
+165	No place found. Try the city or the country.
+166	Google refused the API key. Check that it is correct and that “Maps JavaScript API” is enabled.
+167	Unable to load Google Maps (internet connection?).
+168	No road here: click the city name at the top to change location.
+169	Welcome to {0}!
+170	Heading to {0}…
+171	No Street View found in {0}, try another city.
+172	Same start as {0}: let's go!
+174	Exact location of the shot
+175	View on Google Maps ↗
+176	Back to the starting point
+177	Photo {0}: click to view it again (or delete it)
+178	Empty film: take your first photo!
+179	{0} photo(s) left
+180	Develop
+181	Space: shoot · Esc: put away
+182	Space: aim
+183	Film finished! Delete a bad photo to take another one, otherwise we move on to developing.
+184	default
+185	no answer within {0} s
+186	Gemini unavailable, falling back to Cloud Vision
+187	Gemini didn't answer ({0}). Simplified recognition used.
+188	Your Gemini key was refused by Google ({0}). Check it at aistudio.google.com/apikey.
+189	To get the exact model and years, add a Gemini key in the settings (aistudio.google.com/apikey).
+190	Car recognition failed
+191	To recognise cars, enable “Cloud Vision API” in your Google project and allow it on your key.
+192	{0} · generation {1}
+193	· simplified recognition (Cloud Vision)
+195	· other guesses: {0}
+196	Value estimated by Gemini (current market)
+197	Identifying…
+198	Unknown model
+199	Copy the photo and open Google Lens (paste it with Ctrl+V)
+200	Photo copied: in Google Lens, press Ctrl+V to search.
+201	Copy failed: download the photo, then drag it into Google Lens.
+203	Developing…
+204	Shrink (click the image, F key or Esc)
+205	Enlarge (click the image or F key)
+206	Photo deleted · {0} left
+207	In a duel, all 3 rounds are played in the same city.
+208	“Stay put” mode: no travelling.
+209	🌍 Anywhere in the world
+210	Search “{0}” (address, place, coordinates)
+211	No city found.
+213	Open World needs Google Street View: it doesn't work in demo mode.
+214	OpenStreetMap suggestions. To get the same ones as Google Maps, enable “Places API (New)” on your Google key.
+215	🔍 Search another place…
+217	HD photo failed, simple image used
+218	Image unavailable Check your key (Street View Static API)
+219	Edit ({0}/{1})
+220	Cinema
+221	Black & White
+222	Retro 80s
+223	Neon
+224	Icy
+226	Brightness
+227	Contrast
+229	Temperature
+230	Vignette
+231	Send my photos
+232	Finish
+235	💰 Value of your selection:
+236	(values estimated by Gemini)
+237	Download
+239	Download in {0}×{1} ({2} Google images)
+240	Calculating…
+241	Unable to create the Ultra HD photo (Google refused the images).
+242	The browser blocks exporting this image (Google CORS protection). Take a screenshot instead.
+243	shooting photos
+244	finished ✓
+245	rated ✓
+246	viewing the result
+247	Resuming your game…
+248	Game resumed where you left it.
+249	Unable to load the duel module (internet connection?).
+250	Then click “Live duel” to join room {0}.
+251	Room {0} vs {1} · round {2}/{3}
+252	Reconnecting to {0}…
+253	Back in the game (round {0}/{1})…
+254	{0}{1} (you)
+255	✓ connected
+256	Waiting for an opponent…
+257	Connecting to the host of room {0}…
+258	Everyone is here: start the game!
+259	Send the link (or the code) to your opponent and keep this window open: they will appear here as soon as they open it.
+260	Waiting for {0} to start the game…
+261	Connecting to the room…
+262	The room code is 5 characters long.
+263	Nobody answers in room “{0}”. Check the code, and that your opponent still has the duel window open, then click “Join” again.
+264	No game in progress to resume.
+265	{0} isn't responding. They may have left the duel too: try again in a moment with “Back to the game”.
+266	Opponent
+267	{0} is back!
+268	This room is already full.
+269	💰 Duel rule: the 3 most expensive cars win.
+270	🤖 Duel rule: the AI jury rates each photo out of 100.
+271	🎯 Duel rule: Car Bingo, the same grid for both of you.
+272	🔎 Duel rule: Wanted, the fastest to photograph the target wins.
+273	💎 Duel rule: Rarity Battle, the rarest cars win.
+274	Back in the game against {0}!
+275	Ratings sent!
+276	Waiting for the next round…
+277	The host closed the room.
+278	{0} disconnected.
+279	Pick an Open World location first.
+280	No Street View around {0}: pick another place.
+281	Unable to find a starting street. Try again.
+282	No street found in {0}, try again.
+283	disconnected
+284	{2}Round {3}/{4} ·
+285	⏱ Shooting over! You have 1 minute to pick and edit your photos.
+286	⏱ Time's up! Your photos have been sent.
+287	Estimating value…
+288	Identifying the cars…
+289	Gemini is finishing identifying your cars.
+290	The AI jury is deliberating…
+291	Gemini rates your photos out of 100.
+292	timed out
+293	AI jury unavailable for one photo
+294	The AI jury couldn't rate {0} photo{1}: 0 point{2} for {3}.
+295	Photos sent!
+296	{0} disconnected. You can leave the duel.
+297	Waiting for {0}'s ratings…
+298	Waiting for {0} ({1}, {2} photo{3})…
+299	Round {0}/{1} · {2}'s photos
+300	Here are the photos taken by
+301	your opponent, {0}
+302	. Rate each one out of 10. Meanwhile, {1} is rating yours.
+303	{0} took no photos… Confirm to see the result.
+305	Previous photo (←)
+306	Next photo (→)
+307	Photo {0} of {1}
+308	{0} more photo{1} to rate. Use the ‹ › arrows (or ← →) to switch photos.
+309	All photos are rated: click “Submit my ratings”.
+310	📸 Your duel photos
+311	💰 The most expensive cars
+312	🤖 The best AI jury scores
+313	💎 The rarest cars
+314	🏆 Best photos ranking
+315	your photos
+316	their photos
+317	{1} · {2} in total
+319	{0} {1} · round {2}
+320	{0} wins the duel!
+321	Perfect tie!
+322	{0} wins the round
+323	tie
+324	Round {0}/{1}: {2}
+325	Start the next round when you're both ready.
+326	Waiting for {0} to start round {1}…
+327	Garage value after {0} round{1}: {2} {3} — {4} {5} ({6}). Values estimated by Gemini.{7}
+328	10 points per ticked box, 30 per line.
+329	Target found = 100 points + 1 point per second left.
+330	{0} after {1} round{2}: {3} {4} pts — {5} {6} pts ({7}). {8}{9}
+331	Rarity points after {0} round{1}: {2} {3} pts — {4} {5} pts ({6}). Common 10, Frequent 20, Uncommon 35, Rare 60, Epic 100, Legendary 200, Mythic 400; the same model only counts once per round.{7}
+332	AI jury scores after
+333	Total after
+334	{0} {1} round{2}: {3} {4}/{5} — {6} {7}/{8} ({9}).{10}
+335	Back to home
+336	Leave the duel
+337	Winner
+338	{0}'s cars
+339	{0} · estimated value · round {1}/{2}
+340	{0}'s photos
+341	{0}, rated by the AI jury · round {1}/{2}
+342	{0} · CarDex rarity · round {1}/{2}
+343	grid score
+344	target found
+345	target missed
+346	{0} · {1} · round {2}/{3}
+347	{0}, rated by {1} · round {2}/{3}
+348	Copied!
+349	If you leave the duel, you can come back from the home screen: “Live duel”, then “Back to the game”.
+350	If you leave, this game and its photos will be lost.
+351	Game left.
+353	You still have photos left on your film ({0}). End the session?
+354	🌍 Open World: pick a place…
+355	Framing
+356	Shooting angle
+357	Visibility of the car
+358	Composition and surroundings
+359	Interest and rarity of the car
+360	invalid answer
+361	Google image can't be analysed (CORS).
+362	empty answer
+363	Jury unavailable
+364	🤖 Gemini quota reached: retrying in {0} s…
+365	in demo mode
+366	: add a Gemini key in the settings
+367	🤖 AI jury unavailable{0}.
+368	🤖 The AI jury is examining your photo…
+369	free Gemini quota reached for now
+370	🤖 AI jury unavailable ({0}).
+371	Retry
+372	The free key limits the number of requests per minute (and per day). Wait a minute before retrying.
+373	Personal best!
+374	best on this model: {0}/100
+375	No car judged: {0}
+377	· Rarity
+378	Jury details
+379	Unreadable profile, starting a fresh one (the old one is kept aside)
+380	Unable to save the profile
+383	Photo: {0}{1} (Wikimedia Commons)
+384	{0}: already photographed here, no new discovery.
+385	New model added to the CarDex
+386	New discovery
+387	· classified by the AI
+389	New specimen
+390	Off-catalogue
+391	Added to “Other cars spotted”
+392	New destination: {0}
+393	Game over
+394	Trophy {1}{2}
+395	Exceptional photo
+396	Very nice photo
+397	AI jury
+398	Full card!
+399	{0}/{1} boxes
+400	Collection complete
+401	Mission {0} complete
+402	Target found
+403	Target missed
+404	Contract delivered
+405	New record! ·
+406	Daily challenge
+408	{1}Streak: {2} day{3}
+409	Duel won
+410	Duel over
+411	Level {0} · {1}
+412	Tap to continue
+413	Maximum level reached
+414	Only
+415	to level {1}
+416	{5} XP in total
+417	{3} XP · {4} game{5} · {6} destination{7} · {8}/{9} duels won
+418	of {0}
+419	{0} model{1}{2}
+420	No model matches these filters.
+422	Model added and classified by the AI
+423	Generations photographed
+424	{0}{1} gen.
+425	Secret trophy
+426	Keep playing to discover it…
+427	Unlocked on {0}
+429	Completed on {0}
+431	Sets of models to gather. One discovery counts for every collection it belongs to.
+432	{0} d {1} h
+435	Daily missions
+436	· new ones in {0}
+437	Weekly missions
+438	· new ones in {2}
+439	Missions are the same for all players. Only the photos you keep, recognised by Gemini, count. Nothing in demo mode.
+441	Day {0}/{1}
+442	Week {2}/{3}
+443	– today
+444	{0}/{1} photographed{2}
+445	{0} in total
+446	✓ photographed
+447	Generations
+448	Manufacturer
+449	Country
+450	not specified
+451	Category
+452	Production of this generation
+454	not specified
+455	Origin
+456	added to your CarDex by the AI (Gemini) on your first photo, rarity and category estimated by the AI
+457	Specifications
+458	not filled in yet (only verified data will be added)
+459	Distinct specimens
+460	Best estimated value
+461	Identified as
+462	Your discoveries
+463	Not discovered yet. Photograph it and keep the photo in your selection to unlock it.
+464	Remove from favourites
+465	Add to favourites
+466	★ Favourite
+467	☆ Favourite
+468	{7} · {8} XP on discovery
+469	Close
+470	Replace your current progress ({0} XP) with this save ({1} XP, {2} model{3})?
+471	Save imported.
+472	Import failed.
+473	All countries
+474	All brands
+475	All rarities
+476	All categories
+477	Convertible
+478	Coupé
+479	SUV or 4×4
+480	Pickup
+481	Estate
+482	Saloon
+483	City car
+484	MPV
+485	Van
+486	American
+487	French
+488	Korean
+489	Swedish
+490	Czech
+491	{0} car
+492	{0} or better
+493	Over {0}
+494	Released before 2000
+495	Released after 2020
+496	{0} {1} (all versions)
+497	Classic
+498	A bit of everything: brands, colours, body types, value.
+499	For posh neighbourhoods: Monaco, Dubai, London…
+500	Japanese cars: Tokyo, Osaka… or anywhere else with some luck.
+501	American cars
+502	Muscle cars, pickups and big SUVs: Detroit, Los Angeles, Miami…
+503	Colours
+504	Colours only: keep your eyes open, the brand doesn't matter.
+505	Brands
+506	Brands only, from the most common to the most exclusive.
+507	One car from each country.
+508	1 line
+509	a row, a column or a diagonal
+510	2 lines
+511	two rows, columns or diagonals
+512	Full grid
+513	Most boxes
+514	as many boxes as possible before the timer ends
+515	Easy
+516	A brand or a type of car, the recommended destination is chosen for you, all the clues.
+518	A specific model, you choose where to look. Only one clue.
+519	A rare model, 3 minutes, no clues.
+520	Category: {0}
+521	brand {0}
+522	Country: {0}
+523	Production: {0}
+524	Rarity: {0}
+525	All the brand's models count.
+526	Any car whose value estimated by Gemini exceeds this amount.
+527	All brands and models of this type count.
+528	Keep 3 photos of German cars.
+529	Keep 2 photos of Italian cars.
+530	Rising sun
+531	Keep a photo of a Japanese car.
+532	Keep a photo of an American car.
+533	Keep a photo of a red car.
+534	Keep a photo of a yellow car.
+535	Wind in your hair
+536	Keep a photo of a convertible.
+537	New catches
+538	Discover 2 new CarDex models.
+539	Eclectic
+540	Keep photos of 3 different brands.
+541	Big calibre
+542	Keep a car valued at over €200,000.
+543	Pro eye
+544	Get 80/100 or more from the AI jury.
+545	Finish a game in 2 different destinations.
+546	Time attack
+547	Finish a Time attack game.
+548	Ticked!
+549	Manhunt
+550	Full film
+551	Keep 5 photos of recognised cars.
+552	Discover 15 new CarDex models.
+553	Keep 5 photos of Porsches.
+554	Millionaires' club
+555	Win 3 duels.
+556	World tour
+557	Finish a game in 7 different destinations.
+558	Photo book
+559	Get 5 photos rated 85/100 or more.
+560	Bingo king
+561	Win 3 games of Car Bingo.
+562	Find 3 Wanted targets.
+563	Motor show
+564	Keep photos of 10 different brands.
+565	Medium
+566	Hard
+567	Tour de France
+568	The cars you see everywhere in France.
+569	American muscle cars
+570	The four essential muscle cars.
+571	Italian icons
+572	10 different Italian models.
+573	German engineering
+574	15 different German models.
+575	British luxury
+576	5 Rolls-Royce, Bentley or Aston Martin models.
+577	Japanese heroines
+578	6 different JDM sports cars.
+579	JDM legends
+580	Supra, Skyline GT-R, RX-7 and NSX.
+581	French sports cars
+582	Legendary French sports cars.
+583	007's Aston Martins.
+584	BMW M legends
+585	M1, M3 E30, M3 and M5.
+586	The evolution of the 911
+587	Six faces of the 911.
+588	Countach, Diablo, Murciélago, Aventador and Revuelto.
+589	Ferrari legends
+590	F40, F50, Enzo and LaFerrari.
+591	The Holy Trinity
+592	LaFerrari, McLaren P1 and Porsche 918 Spyder.
+593	F1, P1, Senna and Speedtail.
+594	Electric sports cars
+595	4 different electric sports cars.
+596	1980s supercars
+597	3 rare (or better) cars released in the 1980s.
+598	1990s supercars
+599	3 rare (or better) cars released in the 1990s.
+600	2000s supercars
+601	3 rare (or better) cars released in the 2000s.
+602	2010s supercars
+603	5 rare (or better) cars released in the 2010s.
+604	2020s supercars
+605	5 rare (or better) cars released since 2020.
+606	10 different models valued at over one million euros.
+607	already counted
+608	Luxury rental agency
+609	Car magazine
+610	Private collector
+611	Premium dealership
+612	JDM blog
+613	Production company
+614	Stock photo agency
+615	Enthusiasts' club
+616	Tyre brand
+618	Recommended:
+619	random
+620	🏠 Home destination ({0})
+622	⏱ {0} · {1} · {2} XP per box, +{3} XP for Bingo
+623	This mode needs Gemini recognition: it doesn't work in demo mode.
+624	Add your Gemini key in the settings: it's what recognises the cars.
+625	🎯 Car Bingo: {0} in {1}. Each recognised car ticks its boxes!
+626	· {0} line{1}
+627	View the grid
+628	Goal: {1} · {2}/{3}
+629	Hide the grid
+630	Photograph a car: Gemini recognises it and ticks every box it fills. Delete a bad photo to take another one.
+631	Goal reached
+632	🎯 Full card!
+633	{2}/{3} boxes · {4} line{5} · goal “{6}” {7}
+634	No clues.
+635	⏱ {2} · +{3} XP if you find it
+636	🔎 Wanted: find {0} in {1}!
+637	View the wanted notice
+638	Found!
+639	Found! Your round score is locked. Keep shooting until the timer ends.
+640	The fastest scores the most: 100 points + 1 point per second left when Gemini recognises it.
+641	Well done! Now pick your 3 best photos.
+642	Photograph it: as soon as Gemini recognises it, the hunt is won. Delete a bad photo to take another one.
+644	Hide the notice
+645	Target found!
+646	Target not found
+647	· photographed: {0}
+648	· it escaped you this time
+650	played
+651	✅ Daily challenge done:
+652	. You can play again to practise, without changing your score.
+653	⚠️ Official attempt already started today. You can play again to practise.
+654	🎯 Your first game today is the official attempt. If you abandon it, it still counts.
+656	Duration
+657	Theme of the day
+658	{4} · points ×2
+659	Everyone starts from the same place, facing the same way. Only your 3 kept photos count: points by rarity of the recognised model ({5}), doubled if the car fits the theme. The same model only counts once.
+660	Record:
+662	· current streak:
+663	{8} day(s)
+664	· best streak:
+665	Play again (practice)
+666	Take the challenge
+667	(practice)
+668	📅 Daily challenge{0}: {1}. Theme: {2} (points ×2)!
+669	· practice
+670	View the daily challenge
+671	📅 Daily challenge{0}
+672	Theme · points ×2
+673	Your 3 kept photos are what counts at the end. Keep the rarest cars, and the ones that fit the theme.
+674	📅 Daily challenge
+675	Calculating score…
+676	· new record!
+677	official attempt{0} · streak: {1} day{2}
+678	practice (score not saved)
+679	📅 Daily challenge: {0} pts
+680	{1} · theme {2} ×2 · {3}
+681	Record: {5} pts · best streak: {6} day(s). New challenge tomorrow at midnight.
+682	📍 In {0}
+683	🤖 AI jury score of at least {0}/100
+684	Specific order
+685	Themed shoot
+686	Report
+687	Cover
+688	New offers in {0} · {1}/{2} contract{3} in progress
+689	Contract
+690	✅ Delivered
+691	In progress
+692	Abandon
+693	Accept
+694	💼 Contracts
+695	In progress {0}/{1}
+696	Delivered {2}/{3}
+697	SuperSpot — Supercar photographer
+698	Open the CarDex
+699	Your nickname
+700	YOUR NICKNAME
+701	Settings
+703	Explore the streets on Street View to hunt down supercars. Take
+704	10 shots
+705	3 best
+706	Starting destination
+707	Play solo
+708	Prestige cars
+709	Your garage
+710	Daily and weekly missions
+711	Contracts
+712	Other modes
+713	The same place and theme for everyone, one try per day.
+714	Live duel
+715	Take on a friend in 3 rounds of 5 minutes.
+716	Take your 10 shots before the timer runs out.
+717	Start from any address in the world.
+718	Tick the grid with the cars you photograph.
+719	Find the wanted vehicle before time runs out.
+720	Game rules
+721	Move like in GeoGuessr: click on the road or hold an
+722	arrow key
+723	to keep moving.
+724	Mouse wheel
+725	(or pinch on mobile) to zoom.
+726	(or the red button) once to bring up the viewfinder, a 2nd time to shoot.
+727	Esc
+728	to put the camera away. Click the preview (or press
+729	) to enlarge it.
+730	At the end, keep your
+731	3 best photos
+732	and edit them. Every car recognised in a kept photo joins your
+733	: one player creates a room and sends the code, the other joins it. You start from the same place, with
+734	5 minutes
+735	per round to photograph, pick and edit, over
+736	3 rounds
+737	in the same city. The host chooses the rule that decides the winner: ratings between you, car value, AI jury, rarity, Car Bingo or Wanted. If you leave by mistake, reopen “Live duel” to get back into the game.
+738	: every recognised car ticks the grid boxes it fills.
+739	: find and photograph the wanted vehicle before the timer runs out.
+740	: the same place and theme for everyone, one official attempt per day.
+742	give you extra goals, in every mode.
+743	Change city
+744	📍 Stay put
+745	Search for a city…
+746	Compass
+747	Pause and settings
+748	Film: click a photo to view it again
+749	Zoom in on the map
+750	Zoom out of the map
+751	Back to the starting point (R key)
+752	Back to the starting point
+753	Aim then shoot (Space)
+754	Take the photo
+755	Enlarge the preview
+756	Close the preview (Esc)
+757	Close the preview
+758	Previous photo
+759	Next photo
+760	Delete this photo (Del key)
+761	🗑 Delete
+762	Keep
+763	Looking for a street…
+764	Contact sheet
+765	Pick your
+766	best photos.
+767	Keep the photos as they are, without editing
+768	Skip
+769	Edit (0/3)
+770	Darkroom
+772	Finishing
+773	Cinema bars
+774	Caption (place & photographer)
+775	Reset
+776	Your 3 best photos. Start a live duel to find out who's the best photographer!
+777	New session
+778	Every model recognised in a photo you keep joins your collection. The same model only counts once, but every new specimen is recorded.
+779	Home
+780	Demo mode: demo games don't advance the CarDex.
+781	Models
+782	Trophies
+784	Search for a model…
+785	Filters
+786	Show
+787	All models
+788	Discovered
+789	To discover
+790	Favourites
+791	Rarity
+792	Brand
+793	Sort
+794	Sort: rarity
+795	Sort: brand
+796	Sort: latest discoveries
+797	Sort: year
+798	Clear filters
+799	Progress by brand
+800	Progress by country
+801	Progress by category
+802	Other cars spotted (
+803	Cars recognised by Gemini but not yet in the CarDex catalogue.
+804	Your progress is saved in this browser. Export it to keep it or move it to another device.
+805	Export my save
+806	Import…
+807	Rate each photo out of 10.
+808	Submit my ratings
+810	Next round
+811	Waiting…
+812	Where do you want to go?
+813	Stay here
+814	Play anywhere on Earth, wherever Street View goes.
+815	Place
+816	A city, an address… (e.g. Montpellier)
+817	Go there
+818	A city, an address, a place, coordinates or a Google Maps link.
+819	In game, click the city name at the top of the screen to teleport elsewhere.
+820	Cancel
+821	The game starts as soon as you choose a duration, at the home destination. Picking the 3 best photos and editing are not timed.
+822	Every recognised car ticks all the boxes it fills.
+823	Grid
+824	Size
+825	To win
+826	Your grid
+827	🎲 Another grid
+828	Let's go
+829	Clients order a specific photo from you.
+830	Accept up to 2 contracts at a time. To deliver one, keep a recognised photo that meets all its conditions, in any mode, solo or duel.
+831	The same challenge for all players, renewed every day at midnight.
+832	Find the wanted vehicle and photograph it before the timer runs out.
+833	Difficulty
+834	🎲 Another target
+835	Start the hunt
+837	Your game is saved: if you leave, it will be lost.
+838	Resume
+839	Quit the game
+840	🔊 Shutter sound
+841	Esc to resume
+842	Take on a friend in real time, at the same place.
+843	Back to the game
+844	Create a room
+845	Join
+846	3 rounds in the same city, with 5 minutes per round to photograph, pick and edit your 3 photos. The host chooses the rule that decides the winner.
+847	Room code
+848	Copy the invitation link
+849	Type a city, an address… (e.g. Montpellier)
+850	Search
+851	Anywhere on Earth covered by Street View. All 3 rounds are played there, each time on a different street.
+852	Rule
+853	⭐ Ratings: each player rates the other's photos
+854	💰 Most expensive cars (estimated value)
+855	🤖 AI jury: Gemini rates each photo out of 100
+856	💎 Rarity Battle: the rarest cars win
+857	🎯 Car Bingo: the same grid for both of you
+858	🔎 Wanted: the first to photograph the target
+859	Start the game
+860	Your keys stay in this browser and are only sent to Google.
+861	Google Maps API key
+862	How do I get a key?
+863	Go to
+864	and create a project.
+865	Enable
+866	In “Credentials”, create an
+867	API key
+868	and paste it here.
+869	Restrict it to your site (HTTP referrers) before putting it online.
+870	The key stays in your browser (localStorage), it is only sent to Google.
+871	Gemini key
+872	(optional: exact model and years)
+873	AIza… from aistudio.google.com/apikey
+874	Your licence plate
+875	Licence plate
+876	Save
+877	red
+878	black
+879	white
+880	grey or silver
+881	blue
+882	yellow
+883	orange
+884	green
+885	brown or beige
+886	purple
+887	pink
+888	Italian
+889	German
+890	Japanese
+891	British
+892	Spanish
+893	Chinese
+894	Romanian
+895	your opponent
+896	in the room
+897	is picking photos
+898	is rating your photos
+899	no clear car
+900	unknown author
+901	of the week
+902	of the day
+903	see the place
+904	all the boxes
+905	not recognised
+906	not reached
+907	official attempt
+908	and keep your
+909	suggestions unavailable
+910	Image unavailable
+911	Check your key (Street View Static API)
+912	{0} — {1}
+913	Random
+
+727	Esc
+914	LVL
+915	new
+916	Space
+917	contracts
+918	Hypercar
+919	Supercar
+920	Youngtimer
+921	Muscle car
+922	Track toy
+923	Homologation special
+924	(required)
+925	{0} · +{1} XP
+926	· 📷 {0} · {1}
+100	Bingo!
+216	Destination: {0}
+381	Photo:

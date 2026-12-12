@@ -304,7 +304,7 @@ function wantedResults() {
 const todayKey = () => MX.dayKey(Date.now());
 function dailyToday() { return MX.dailyChallenge(todayKey(), SPOTS); }
 function dailyThemeLabel(theme) { const c = MX.criterion(theme); return c ? `${c.icon} ${c.label}` : theme; }
-function fmtDay(day) { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); }
+function fmtDay(day) { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' }); }
 function initDailyUi() {
   $('#btn-start-daily').addEventListener('click', () => { $('#home-error').textContent = ''; $('#daily-error').textContent = ''; renderDailyModal(); openModal('#modal-daily'); });
   $('#btn-daily-cancel').addEventListener('click', () => closeModal('#modal-daily'));
