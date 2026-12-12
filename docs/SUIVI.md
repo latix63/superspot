@@ -148,3 +148,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - Mobile : panneau néon des dernières photos masqué dans la rue (trop chargé), badge « Carspotting · Supercars · Street View » centré. Cache `?v=96`.
 - Accueil : décor de rue remplacé par la photo de nuit fournie par l'utilisateur (img/street-bg.webp, 1747 px, et street-bg-sm.webp pour le mobile), immeubles et lampadaires dessinés retirés, carrousel inchangé. Cache `?v=97`.
 - Carrousel : Maybach remplacée par la Mercedes Classe S d'origine et sa version custom fournies par l'utilisateur (1600×720, au lieu de 600×270), mêmes fichiers img/car-maybach*.webp. Cache `?v=98`.
+- Carrousel : les 5 autres voitures (Aventador SVJ, LaFerrari, Chiron, Jesko, Cullinan) remplacées par les images d'origine et custom fournies par l'utilisateur, 1600×720, cadrage normalisé (voiture d'origine à 81 % de la largeur, roues à 97 % de la hauteur, même transformation pour la custom). Cache `?v=99`.
