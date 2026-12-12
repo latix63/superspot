@@ -1817,3 +1817,6 @@ select optgroup { color: var(--muted); font-style: normal; }
   .home-top { display: flex; justify-content: space-between; align-items: center; }
   .top-left, .top-tools { flex: none; }
 }
+/* le logo a son relief en bas : on le descend un peu pour qu'il paraisse centré */
+.home-logo img { transform: translateY(5px); }
+@media (max-width: 719px) { .home-logo img { transform: translateY(3px); } }
