@@ -45,7 +45,19 @@ let carImgActive = 0;
 const carImgQueue = [];
 function saveCarImgCache() { try { localStorage.setItem(CARIMG_STORAGE, JSON.stringify(carImgCache)); } catch (e) { /* plein : tant pis */ } }
 // Recherche de l'article Wikipédia du modèle ; pageimages ne renvoie que des images libres (pilicense=free par défaut)
+// Photo choisie et vérifiée à la main (fichier Wikimedia, car.img) : pas de recherche
+const fileThumb = (f) => `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(f)}?width=480`;
+// Voitures ajoutées par l'IA dont le nom seul mène à un autre modèle (même nom, autre époque)
+const AI_IMG = [
+  { key: 'citroenami', from: 2020, img: '2021_Citroen_Ami.jpg', wiki: 'Citroën Ami (electric vehicle)' },
+];
 function carImage(car) {
+  if (car.ai && !car.img) {
+    const k = CX.key(`${car.brandName} ${car.model}`), y = parseInt(String(car.years || '').match(/\d{4}/), 10);
+    const hit = AI_IMG.find((a) => a.key === k && y >= a.from);
+    if (hit) return Promise.resolve({ u: fileThumb(hit.img), f: hit.img, p: hit.wiki });
+  }
+  if (car.img) return Promise.resolve({ u: fileThumb(car.img), f: car.img, p: car.wiki || '' });
   const c = carImgCache[car.id];
   if (c && (c.u || Date.now() - c.t < 7 * 864e5)) return Promise.resolve(c.u ? c : null); // échec : on réessaie après 7 jours
   if (carImgPending.has(car.id)) return carImgPending.get(car.id);
@@ -98,7 +110,7 @@ async function carImgCredit(car, box) {
   const r = await carImage(car);
   if (!r || !r.f) return;
   const file = `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(r.f)}`;
-  box.innerHTML = `Photo : <a href="${file}" target="_blank" rel="noopener">Wikimedia Commons</a> · article <a href="https://en.wikipedia.org/wiki/${encodeURIComponent(r.p)}" target="_blank" rel="noopener">${esc(r.p)}</a>`;
+  box.innerHTML = `Photo : <a href="${file}" target="_blank" rel="noopener">Wikimedia Commons</a>${r.p ? ` · article <a href="https://en.wikipedia.org/wiki/${encodeURIComponent(r.p)}" target="_blank" rel="noopener">${esc(r.p)}</a>` : ''}`;
   try {
     const d = await (await fetch(`https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&titles=File:${encodeURIComponent(r.f)}&prop=imageinfo&iiprop=extmetadata`)).json();
     const meta = ((Object.values(d.query.pages)[0].imageinfo || [])[0] || {}).extmetadata || {};
@@ -568,8 +580,8 @@ function gensSeen(c, d) {
 }
 // Photo d'une génération (article Wikipédia de la génération) ; si c'est la même photo que le modèle, on garde la silhouette
 function fillGenImg(slot, c, g) {
-  Promise.all([carImage(c), carImage({ id: `${c.id}~${g.code}`, wiki: g.wiki, brandName: c.brandName, model: g.name })]).then(([main, r]) => {
-    if (!r || !slot.isConnected || (main && main.u === r.u)) return;
+  Promise.all([carImage(c), carImage({ id: `${c.id}~${g.code}`, wiki: g.wiki, img: g.img, brandName: c.brandName, model: g.name })]).then(([main, r]) => {
+    if (!r || !slot.isConnected || (main && (main.u === r.u || (main.f && main.f === r.f)))) return;
     const img = new Image();
     img.alt = `${c.brandName} ${g.name}`;
     img.loading = 'lazy';
@@ -642,10 +654,10 @@ function openCarSheet(id, genCode) {
   if (!gen) { fillCarImg(head); carImgCredit(c, $('#sheet-credit')); }
   else {
     // photo de la génération si elle en a une à elle, sinon celle du modèle
-    const gc = { id: `${c.id}~${gen.code}`, wiki: gen.wiki, brandName: c.brandName, model: gen.name };
+    const gc = { id: `${c.id}~${gen.code}`, wiki: gen.wiki, img: gen.img, brandName: c.brandName, model: gen.name };
     Promise.all([carImage(c), carImage(gc)]).then(([m, g]) => {
       if (!head.isConnected) return;
-      const own = g && !(m && m.u === g.u);
+      const own = g && !(m && (m.u === g.u || (m.f && m.f === g.f)));
       if (own) fillGenImg(head, c, gen); else fillCarImg(head);
       carImgCredit(own ? gc : c, $('#sheet-credit'));
     });
