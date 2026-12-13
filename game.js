@@ -1,4 +1,10 @@
 'use strict';
+// Version du jeu = numéro de cache ?v=N du fichier chargé (affiché en bas à droite de l'accueil)
+const GAME_VERSION = ((document.currentScript && document.currentScript.src.match(/[?&]v=(\d+)/)) || [])[1] || '';
+document.addEventListener('DOMContentLoaded', () => {
+  const v = document.getElementById('app-version');
+  if (v && GAME_VERSION) v.textContent = `v${GAME_VERSION}`;
+});
 // =====================================================================
 //  SUPERSPOT — logique du jeu
 //  Écrans : accueil → jeu (Street View) → planche contact → retouche
