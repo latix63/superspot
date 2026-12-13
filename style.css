@@ -2240,3 +2240,8 @@ body.adm-editing *:not(.adm-ui):not(.adm-ui *):hover { outline: 1px dashed rgba(
 .adm-acts button { flex: 1; padding: 5px 4px; border-radius: 6px; border: 1px solid rgba(255,255,255,.2); background: #23252d; color: #fff; font-size: 12px; cursor: pointer; }
 .adm-acts button[data-a=use] { background: #e10600; border-color: #e10600; }
 .adm-grid > .adm-hint { grid-column: 1 / -1; }
+/* logo d'en-tête agrandi (×1,27 : lettres de 44 à 56 px sur ordinateur), mêmes proportions partout */
+.home-logo img { height: 66px; }
+@media (min-width: 720px) and (max-width: 999px) { .home-logo img { height: 56px; } }
+@media (max-width: 719px) { .home-logo img { height: 43px; } }
+@media (max-width: 380px) { .home-logo img { height: 36px; } }
