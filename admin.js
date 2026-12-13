@@ -143,6 +143,9 @@
     const img = window.MEDIA && window.MEDIA.imageKeyAt(e.target);
     if (img) { close(); window.MEDIA.open(img); return; }
     if (e.target.closest('input,textarea,select,script,style,[translate="no"]')) return;
+    // case d'une fiche technique : correction propre à ce champ de cette fiche
+    const td = e.target.closest('td[data-spec-key]');
+    if (td) { openSpec(td); return; }
     const node = textAt(e);
     if (!node) return;
     open(node);
@@ -166,7 +169,56 @@
     return list.length && list.length <= 12 && list.some((p) => p.node === node) ? list : [{ node, hi: false }];
   }
   const norm = (v) => v.trim().replace(/\s+/g, ' ');
+  // ---------- Fiches techniques : un champ d'une fiche (all._specs[fiche][champ], toutes langues) ----------
+  function editorMode(spec) {
+    ui.querySelector('.adm-head').textContent = spec ? 'Corriger la fiche technique' : 'Modifier le texte';
+    ui.querySelector('.adm-align').hidden = !!spec;
+    ui.querySelector('textarea').rows = spec ? 6 : 3;
+  }
+  function openSpec(td) {
+    const key = td.dataset.specKey, row = td.dataset.specRow;
+    const orig = ((window.SPEC_ORIG || {})[key] || {})[row];
+    if (orig == null) return;
+    const fixed = all._specs && all._specs[key] && all._specs[key][row];
+    cur = { spec: { key, row, orig } };
+    editorMode(true);
+    ui.querySelector('.adm-orig').textContent = `Fiche ${key} · ${row}` + (fixed != null ? ` · d'origine : « ${orig.replace(/\n/g, ' / ')} »` : '');
+    ui.querySelector('.adm-msg').textContent = 'Une entrée par ligne (Maj + Entrée pour aller à la ligne). La correction vaut pour toutes les langues.';
+    const ta = ui.querySelector('textarea');
+    ta.value = fixed != null ? fixed : orig;
+    ta.style.textAlign = '';
+    ui.hidden = false;
+    document.querySelectorAll('.adm-target').forEach((x) => x.classList.remove('adm-target'));
+    td.classList.add('adm-target');
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(ta.scrollHeight + 4, window.innerHeight * 0.4) + 'px';
+    ta.focus();
+  }
+  async function actSpec(a) {
+    const msg = ui.querySelector('.adm-msg');
+    const { key, row, orig } = cur.spec;
+    const val = a === 'reset' ? orig : ui.querySelector('textarea').value.split('\n').map((l) => l.trim().replace(/\s+/g, ' ')).filter(Boolean).join('\n');
+    if (!val) { msg.textContent = 'Le champ ne peut pas être vide.'; return; }
+    const prev = JSON.stringify(all);
+    all._specs = all._specs || {};
+    all._specs[key] = all._specs[key] || {};
+    if (val === orig) delete all._specs[key][row]; else all._specs[key][row] = val;
+    if (!Object.keys(all._specs[key]).length) delete all._specs[key];
+    if (!Object.keys(all._specs).length) delete all._specs;
+    msg.textContent = 'Enregistrement…';
+    try {
+      await save();
+      window.TEXTS_SET(all);
+      close();
+      if (window.refreshSpecs) window.refreshSpecs();
+      if (typeof toast === 'function') toast(val === orig ? 'Valeur d’origine rétablie.' : 'Fiche corrigée pour tous les joueurs.', 2500);
+    } catch (e) {
+      all = JSON.parse(prev);
+      msg.textContent = e.message || 'Enregistrement impossible.';
+    }
+  }
   function open(node) {
+    editorMode(false);
     const parts = partsOf(node).map((p) => {
       const shown = norm(p.node.data);
       return { ...p, shown, key: window.TEXT_ORIGIN(shown) };
@@ -232,6 +284,7 @@
   }
   async function act(a) {
     if (a === 'cancel' || !cur) return close();
+    if (cur.spec) return actSpec(a);
     const msg = ui.querySelector('.adm-msg');
     const parts = cur.parts;
     let vals;
