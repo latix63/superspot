@@ -976,5 +976,6 @@ I18N_SET({
  "Synchronisé : {0} modèle{1} venu{2} de ton autre appareil.": "Sincronizado: {0} modelo{1} de tu otro dispositivo.",
  "Conversion au taux du 10/12/2026 et au taux fixe de l’euro, sans inflation": "Conversión al tipo del 10/12/2026 y al tipo fijo del euro, sin inflación",
  "Conversion au taux fixe de l’euro, sans inflation": "Conversión al tipo fijo del euro, sin inflación",
- "Conversion au taux du 10/12/2026, sans inflation": "Conversión al tipo del 10/12/2026, sin inflación"
+ "Conversion au taux du 10/12/2026, sans inflation": "Conversión al tipo del 10/12/2026, sin inflación",
+ "lecture de la fiche sur Wikipédia…": "leyendo la ficha en Wikipedia…"
 });
