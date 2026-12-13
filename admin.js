@@ -85,6 +85,12 @@
       <div class="adm-head">Modifier le texte</div>
       <p class="adm-orig"></p>
       <textarea rows="3" spellcheck="true"></textarea>
+      <div class="adm-align" role="group" aria-label="Alignement">
+        <span>Alignement</span>
+        <button type="button" data-al="">Par défaut</button>
+        <button type="button" data-al="center">Centrer</button>
+        <button type="button" data-al="justify">Justifier</button>
+      </div>
       <p class="adm-msg" aria-live="polite"></p>
       <div class="adm-btns">
         <button type="button" class="btn ghost" data-a="reset">Texte d'origine</button>
@@ -92,7 +98,11 @@
         <button type="button" class="btn primary" data-a="save">Enregistrer</button>
       </div>`;
     document.body.appendChild(ui);
-    ui.addEventListener('click', (e) => { const a = e.target.closest('[data-a]'); if (a) act(a.dataset.a); });
+    ui.addEventListener('click', (e) => {
+      const al = e.target.closest('[data-al]');
+      if (al) { if (cur) { cur.align = al.dataset.al; showAlign(); } return; }
+      const a = e.target.closest('[data-a]'); if (a) act(a.dataset.a);
+    });
     ui.querySelector('textarea').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); act('save'); } if (e.key === 'Escape') act('cancel'); });
     render();
   }
@@ -140,15 +150,22 @@
   function open(node) {
     const shown = node.data.trim().replace(/\s+/g, ' ');
     const key = window.TEXT_ORIGIN(shown);
-    cur = { node, key, shown };
+    cur = { node, key, shown, align: (window.TEXT_ALIGN && window.TEXT_ALIGN(key)) || '' };
+    cur.align0 = cur.align;
     ui.querySelector('.adm-orig').textContent = key !== shown ? `Texte d'origine : « ${key} »` : (lang !== 'fr' ? `Langue : ${lang.toUpperCase()} (la modification ne vaut que pour cette langue)` : '');
     ui.querySelector('.adm-msg').textContent = /\d/.test(key) ? 'Attention : si ce texte contient un nombre qui change, la modification ne s’appliquera que tant que le nombre reste le même.' : '';
     const ta = ui.querySelector('textarea');
     ta.value = shown;
     ui.hidden = false;
+    showAlign();
     document.querySelectorAll('.adm-target').forEach((x) => x.classList.remove('adm-target'));
     node.parentElement && node.parentElement.classList.add('adm-target');
     ta.focus(); ta.select();
+  }
+  function showAlign() {
+    ui.querySelectorAll('[data-al]').forEach((b) => b.classList.toggle('on', !!cur && b.dataset.al === cur.align));
+    const ta = ui.querySelector('textarea');
+    ta.style.textAlign = cur && cur.align ? cur.align : '';
   }
   function close() {
     if (ui) ui.hidden = true;
@@ -164,6 +181,13 @@
     all[lang] = all[lang] || {};
     if (val === cur.key) delete all[lang][cur.key]; else all[lang][cur.key] = val;
     if (!Object.keys(all[lang]).length) delete all[lang];
+    // alignement : rangé à part (all._align[langue][texte d'origine]) ; « Texte d'origine » le remet par défaut
+    const al = a === 'reset' ? '' : cur.align;
+    all._align = all._align || {};
+    all._align[lang] = all._align[lang] || {};
+    if (al) all._align[lang][cur.key] = al; else delete all._align[lang][cur.key];
+    if (!Object.keys(all._align[lang]).length) delete all._align[lang];
+    if (!Object.keys(all._align).length) delete all._align;
     msg.textContent = 'Enregistrement…';
     try {
       await save();

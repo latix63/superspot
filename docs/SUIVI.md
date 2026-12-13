@@ -201,3 +201,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - Prix neufs, lot 21 : Mustang S550 (L'argus), Mustang S197/SN95/Fox, Corvette C4/C5, Camaro 4e gén., Viper SR I/SR II/ZB I/ZB II (cars.com). Cache `?v=149`.
 - Prix neufs, lot 22 : 86 prix proposés par ChatGPT (fichier de l'utilisateur), chaque source vérifiée une à une ; 24 refusés (source illisible ou ne confirmant pas le prix). Cache `?v=150`.
 - Logo de l'en-tête agrandi (lettres de 44 à 56 px sur ordinateur, même rapport ×1,27 sur tablette et mobile), à la demande de l'utilisateur. Cache `?v=151`.
+- Mode admin : boutons Alignement (Par défaut / Centrer / Justifier) dans l'éditeur de texte ; enregistré dans site/texts (_align par langue). Cache `?v=152`.
