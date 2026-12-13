@@ -638,7 +638,7 @@ async function fillFirstAddr(d, box) {
 // Fiches extraites des encadrés Wikipédia (data/specs.json, clé id ou id~génération), chargées à la première fiche ouverte
 let specDb = null;
 function loadSpecs() {
-  if (!specDb) specDb = fetch('data/specs.json?v=159').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  if (!specDb) specDb = fetch('data/specs.json?v=160').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   return specDb;
 }
 function specHtml(spec) {
@@ -648,7 +648,7 @@ function specHtml(spec) {
     const c = window.PRICE_CONV && window.PRICE_CONV.convertPrice(v);
     return val(v) + (c ? `<span class="spec-conv">${c.lines.map((l) => `<b>${esc(l)}</b>`).join('')}<small>${esc(c.note)}</small></span>` : '');
   };
-  const attr = (k) => (spec.key ? ` data-spec-key="${esc(spec.key)}" data-spec-row="${esc(k)}"` : '');
+  const attr = (k) => (spec.key ? ` data-spec-key="${esc(spec.key)}" data-spec-row="${esc(k)}"${spec.pre && spec.pre[k] ? ` data-spec-pre="${esc(spec.pre[k])}"` : ''}` : '');
   return `<h3>Fiche technique</h3><table class="sheet-table sheet-spec">${spec.rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td${attr(k)}>${k === 'Prix neuf' ? price(v) : val(v)}</td></tr>`).join('')}</table>
     <p class="sheet-src"><span>Sources</span> : ${spec.src.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p>`;
 }
@@ -669,10 +669,11 @@ async function fillSpec(c, gen, box) {
   const fix = specFixes()[key] || {};
   window.SPEC_ORIG[key] = Object.fromEntries(e.r);
   const rows = e.r.map(([k, v]) => [k, fix[k] != null ? fix[k] : v]);
-  if (latest && rows[0] && rows[0][0] === 'Production' && !/^dernière/.test(rows[0][1])) rows[0] = ['Production', `dernière génération : ${rows[0][1]}`];
+  const pre = {};
+  if (latest && rows[0] && rows[0][0] === 'Production' && !/^dernière/.test(rows[0][1])) { pre.Production = 'dernière génération : '; rows[0] = ['Production', pre.Production + rows[0][1]]; }
   const src = [[`Wikipédia (en) : ${e.s}`, `https://en.wikipedia.org/wiki/${encodeURIComponent(e.s.replace(/ /g, '_'))}`]];
   if (e.p) src.push([`Prix neuf : ${/largus\.fr/.test(e.p) ? "L'argus" : new URL(e.p).hostname.replace(/^www\./, '')}`, e.p]);
-  box.innerHTML = specHtml({ rows, src, key });
+  box.innerHTML = specHtml({ rows, src, key, pre });
 }
 // après une correction dans le mode administrateur : fiches ouvertes redessinées
 // fiche écrite à la main dans cars.js (Audi Q7) : mêmes corrections

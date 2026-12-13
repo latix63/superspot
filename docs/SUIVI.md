@@ -209,3 +209,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - Prix neufs : 5 derniers prix (T4, Fiesta Mk4, Astra F, Ibiza I, Porter), extraits confirmés par l'utilisateur ; 632 / 632 fiches avec prix. Cache `?v=157`.
 - Fiche technique : prix neuf converti en € et en $ sous le prix d'origine (price-conv.js ; taux BCE du 10/12/2026, dong via la Banque d'État du Vietnam, anciennes monnaies au taux fixe de l'euro, sans inflation ; Reichsmark non converti). 631 / 632. Cache `?v=158`.
 - Mode admin : chaque champ des fiches techniques est corrigeable (clic sur la valeur en mode édition) ; corrections dans site/texts, clé _specs (fiche → champ → texte), toutes langues ; « Texte d'origine » rétablit la valeur. Cache `?v=159`.
+- Mode admin, fiches : l'éditeur montre la ligne entière, « dernière génération : » compris (retiré à l'enregistrement, ajouté à l'affichage). Cache `?v=160`.
