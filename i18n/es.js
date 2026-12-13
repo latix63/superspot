@@ -1,5 +1,8 @@
 // SUPERSPOT — traduction es (clé = texte français, {n} = partie variable)
 I18N_SET({
+ "Retrouver mes spots par destination": "Mis avistamientos por destino",
+ "Ces liens ouvrent les lieux enregistrés dans le CarDex. Le cadrage peut avoir changé.": "Estos enlaces abren los lugares guardados en el CarDex. El encuadre puede haber cambiado.",
+ "La synchronisation inclut les 8 derniers clichés gardés, toutes cartes confondues.": "Se sincronizan las 8 últimas fotos guardadas entre todos los mapas.",
  "Place du Casino": "Plaza del Casino",
  "Londres": "Londres",
  "Dubaï": "Dubái",
