@@ -74,13 +74,13 @@ if (typeof document !== 'undefined') {
         c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
         content = c.toDataURL('image/jpeg', 0.9).split(',')[1];
       } catch (e) { throw Object.assign(new Error('Image Google non analysable (CORS).'), { soft: true }); }
-      // modèles légers d'abord : quota gratuit plus large, et la reconnaissance vient déjà d'utiliser le modèle complet
+      // modèles légers d'abord : quota gratuit plus large, puis les modèles complets
       const models = [...GEMINI_FAST_MODELS, ...GEMINI_MODELS];
       let last, waited = false;
       for (let i = 0; i < models.length; i++) {
         const m = models[i];
         try {
-          const data = await googleJson(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(state.geminiKey || state.key)}`, {
+          const data = await geminiRequest(m, {
             contents: [{ parts: [{ text: JURY.PROMPT }, { inline_data: { mime_type: 'image/jpeg', data: content } }] }],
             generationConfig: { responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: 'low' } },
           }, 40000);
@@ -94,7 +94,7 @@ if (typeof document !== 'undefined') {
           last = e;
           if (e.setup) { juryOff = true; break; }
           // quota par minute dépassé partout : on attend le délai indiqué par Google (40 s max), puis un seul nouvel essai
-          if (e.status === 429 && i === models.length - 1 && !waited) {
+          if (e.status === 429 && i === models.length - 1 && !e.daily && e.retryAfter <= 40 && !waited) {
             waited = true;
             const wait = Math.min(40, Math.max(5, e.retryAfter || 20));
             if (typeof onJuryWait === 'function') onJuryWait(wait);

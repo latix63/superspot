@@ -106,8 +106,47 @@
     ui.querySelector('textarea').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); act('save'); } if (e.key === 'Escape') act('cancel'); });
     render();
   }
+  const diagnostics = document.getElementById('ai-diagnostics');
+  const report = document.getElementById('ai-report');
+  let updating = false;
+  async function displayStats() {
+    if (!isAdmin() || !diagnostics.open || !diagnostics.closest('.modal.open') || updating) return;
+    updating = true;
+    try {
+      const key = state.geminiKey || localStorage.getItem(GEMINI_KEY_STORAGE) || state.key || localStorage.getItem(KEY_STORAGE);
+      const rows = key ? await GeminiQuota.stats([...GEMINI_FAST_MODELS, ...GEMINI_MODELS], key) : [];
+      if (!isAdmin()) return;
+      const lines = [];
+      const last = lastIdentification;
+      if (last) {
+        const duration = ms => (ms / 1000).toLocaleString('fr-FR',{maximumFractionDigits:2}) + ' s';
+        lines.push('Dernière identification · ' + last.model + (last.cached ? ' (cache)' : ''));
+        lines.push((last.previewMs != null ? 'Aperçu ' + duration(last.previewMs) + ' · ' : '') +
+          'Résultat ' + duration(last.ms) + (last.confidence != null ? ' · Confiance estimée ' + Math.round(100*last.confidence) + ' %' : ''));
+      } else lines.push('Aucune identification pendant cette session.');
+      lines.push('Appels Gemini tentés dans ce navigateur depuis minuit, heure du Pacifique, jury inclus.');
+      for (const row of rows) {
+        const left = Math.max(0, Math.ceil((row.until-Date.now())/1000));
+        const timer = [Math.floor(left/3600), Math.floor(left/60)%60, left%60].map(n=>String(n).padStart(2,'0')).join(':');
+        lines.push(row.model + ' · ' + row.count + (left ? ' · quota ' + (row.daily ? 'journalier' : 'temporaire') + ' · reprise dans ' + timer : ''));
+      }
+      if (!key) lines.push('Aucune clé enregistrée.');
+      report.replaceChildren(...lines.map(text => {
+        const line = document.createElement('div');
+        line.style.marginTop = '6px';
+        line.style.overflowWrap = 'anywhere';
+        line.textContent = text;
+        return line;
+      }));
+    } finally { updating = false; }
+  }
+  diagnostics.addEventListener('toggle',displayStats);
+  setInterval(displayStats,1000);
+
   function render() {
     const show = isAdmin();
+    diagnostics.hidden = !show;
+    if (!show) { diagnostics.open = false; report.replaceChildren(); }
     if (!show && on) toggle(false);
     if (!pill) { if (show) build(); return; }
     pill.hidden = !show;
