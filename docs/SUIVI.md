@@ -192,3 +192,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - Carrousel : 6e easter egg « Tuk-Tuk Royal » (tuk-tuk bleu/rouge → cuivre, dragon doré, néon turquoise) devant un marché de nuit de Bangkok (bg-17). Cache `?v=140`.
 - Prix neufs, lot 14 (L'argus) : NSX I/II, S2000, GranTurismo, F-Type, 4C, RC F, Model S. Cache `?v=141`.
 - Carrousel : BMW M4 (jaune → rose widebody, jantes BBS, néon rose) devant la porte de Brandebourg (bg-18). Cache `?v=142`.
+- Prix neufs, lot 15 (L'argus) : M3 E46, SLR, Corvette C6/C7, Camaro 5e/6e gén., RS4 B9, Outlander, CR-V, Santa Fe, Sorento, Jimny, Niva, Granta, Ranger. Cache `?v=143`.
