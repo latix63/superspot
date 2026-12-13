@@ -203,3 +203,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - Logo de l'en-tête agrandi (lettres de 44 à 56 px sur ordinateur, même rapport ×1,27 sur tablette et mobile), à la demande de l'utilisateur. Cache `?v=151`.
 - Mode admin : boutons Alignement (Par défaut / Centrer / Justifier) dans l'éditeur de texte ; enregistré dans site/texts (_align par langue). Cache `?v=152`.
 - Mode admin : l'éditeur affiche et modifie le paragraphe entier, mots en couleur compris (entre [crochets]). Cache `?v=153`.
+- Prix neufs : 15 prix de la liste ChatGPT (modèles asiatiques et autres) vérifiés sur leur source ; 588 / 632 fiches avec prix. Cache `?v=154`.
