@@ -1301,6 +1301,9 @@ select optgroup { color: var(--muted); font-style: normal; }
 .sheet-spec td { font-size: .9rem; }
 .spec-line { display: block; padding: 2px 0; }
 .spec-line + .spec-line { border-top: 1px dashed rgba(255, 255, 255, .08); }
+.spec-conv { display: block; margin-top: 4px; }
+.spec-conv b { display: block; font-weight: 600; color: var(--text-2, #c9ccd6); }
+.spec-conv small { display: block; font-size: 11px; color: #8d92a0; }
 
 /* ---------- Car Bingo ---------- */
 .home-actions .bingo-btn {

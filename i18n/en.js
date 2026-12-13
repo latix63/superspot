@@ -947,5 +947,8 @@ I18N_SET({
  "Base Firestore introuvable : crée-la dans Firebase.": "Firestore database not found: create it in Firebase.",
  "Synchronisation impossible.": "Sync failed.",
  "Synchro indisponible (connexion).": "Sync unavailable (connection).",
- "Synchronisé : {0} modèle{1} venu{2} de ton autre appareil.": "Synced: {0} model{1} from your other device."
+ "Synchronisé : {0} modèle{1} venu{2} de ton autre appareil.": "Synced: {0} model{1} from your other device.",
+ "Conversion au taux du 10/12/2026 et au taux fixe de l’euro, sans inflation": "Converted at the 10/12/2026 rate and the fixed euro rate, not adjusted for inflation",
+ "Conversion au taux fixe de l’euro, sans inflation": "Converted at the fixed euro rate, not adjusted for inflation",
+ "Conversion au taux du 10/12/2026, sans inflation": "Converted at the 10/12/2026 rate, not adjusted for inflation"
 });

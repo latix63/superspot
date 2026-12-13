@@ -980,5 +980,8 @@ I18N_SET({
  "Base Firestore introuvable : crée-la dans Firebase.": "База Firestore не найдена: создайте её в Firebase.",
  "Synchronisation impossible.": "Синхронизация невозможна.",
  "Synchro indisponible (connexion).": "Синхронизация недоступна (соединение).",
- "Synchronisé : {0} modèle{1} venu{2} de ton autre appareil.": "Синхронизировано: моделей с другого устройства — {0}."
+ "Synchronisé : {0} modèle{1} venu{2} de ton autre appareil.": "Синхронизировано: моделей с другого устройства — {0}.",
+ "Conversion au taux du 10/12/2026 et au taux fixe de l’euro, sans inflation": "Пересчёт по курсу на 10.12.2026 и по фиксированному курсу евро, без учёта инфляции",
+ "Conversion au taux fixe de l’euro, sans inflation": "Пересчёт по фиксированному курсу евро, без учёта инфляции",
+ "Conversion au taux du 10/12/2026, sans inflation": "Пересчёт по курсу на 10.12.2026, без учёта инфляции"
 });

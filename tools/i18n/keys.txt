@@ -994,3 +994,6 @@
 992	Synchronisation impossible.
 993	Synchro indisponible (connexion).
 994	Synchronisé : {0} modèle{1} venu{2} de ton autre appareil.
+995	Conversion au taux du 10/12/2026 et au taux fixe de l’euro, sans inflation
+996	Conversion au taux fixe de l’euro, sans inflation
+997	Conversion au taux du 10/12/2026, sans inflation

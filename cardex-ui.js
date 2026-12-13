@@ -638,12 +638,17 @@ async function fillFirstAddr(d, box) {
 // Fiches extraites des encadrés Wikipédia (data/specs.json, clé id ou id~génération), chargées à la première fiche ouverte
 let specDb = null;
 function loadSpecs() {
-  if (!specDb) specDb = fetch('data/specs.json?v=157').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  if (!specDb) specDb = fetch('data/specs.json?v=158').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   return specDb;
 }
 function specHtml(spec) {
   const val = (v) => (v.includes('\n') ? v.split('\n').map((l) => `<span class="spec-line">${esc(l)}</span>`).join('') : esc(v));
-  return `<h3>Fiche technique</h3><table class="sheet-table sheet-spec">${spec.rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${val(v)}</td></tr>`).join('')}</table>
+  // prix neuf : équivalents en euros et en dollars sous le prix d'origine
+  const price = (v) => {
+    const c = window.PRICE_CONV && window.PRICE_CONV.convertPrice(v);
+    return val(v) + (c ? `<span class="spec-conv">${c.lines.map((l) => `<b>${esc(l)}</b>`).join('')}<small>${esc(c.note)}</small></span>` : '');
+  };
+  return `<h3>Fiche technique</h3><table class="sheet-table sheet-spec">${spec.rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${k === 'Prix neuf' ? price(v) : val(v)}</td></tr>`).join('')}</table>
     <p class="sheet-src"><span>Sources</span> : ${spec.src.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p>`;
 }
 const noSpecHtml = () => '<h3>Fiche technique</h3><p class="muted sheet-nospec">pas encore renseignée (seules des données vérifiées seront ajoutées)</p>';

@@ -981,5 +981,8 @@ I18N_SET({
  "Base Firestore introuvable : crée-la dans Firebase.": "找不到 Firestore 数据库：请在 Firebase 中创建。",
  "Synchronisation impossible.": "无法同步。",
  "Synchro indisponible (connexion).": "同步不可用（网络）。",
- "Synchronisé : {0} modèle{1} venu{2} de ton autre appareil.": "已同步：来自另一台设备的 {0} 个车型。"
+ "Synchronisé : {0} modèle{1} venu{2} de ton autre appareil.": "已同步：来自另一台设备的 {0} 个车型。",
+ "Conversion au taux du 10/12/2026 et au taux fixe de l’euro, sans inflation": "按 2026年12月10日汇率及欧元固定兑换率换算，未计通胀",
+ "Conversion au taux fixe de l’euro, sans inflation": "按欧元固定兑换率换算，未计通胀",
+ "Conversion au taux du 10/12/2026, sans inflation": "按 2026年12月10日汇率换算，未计通胀"
 });
