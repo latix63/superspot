@@ -1444,8 +1444,10 @@ async function identifyWithGemini(content, models = GEMINI_MODELS, timeoutMs = 3
   let lastErr;
   // réflexion réduite au minimum pour le modèle léger, « low » pour le complet ; si un réglage est refusé, on essaie le suivant
   const levels = fast ? ['minimal', 'low', null] : ['low', null];
+  let waited = false; // quota par minute dépassé (429) : on attend le délai indiqué par Google, une fois, puis on réessaie
   for (const m of models) {
-    for (const level of levels) {
+    for (let li = 0; li < levels.length; li++) {
+      const level = levels[li];
       if (level && thinkRefused.has(`${m}|${level}`)) continue;
       const t0 = performance.now();
       try {
@@ -1470,6 +1472,12 @@ async function identifyWithGemini(content, models = GEMINI_MODELS, timeoutMs = 3
         if (e.setup || e.name === 'TimeoutError') throw lastErr;
         // réglage de réflexion refusé par ce modèle : on essaie le suivant
         if (level && e.status === 400 && /think/i.test(e.message)) { thinkRefused.add(`${m}|${level}`); continue; }
+        // trop de photos d'affilée : Google limite le nombre de requêtes par minute (offre gratuite)
+        if (e.status === 429 && !waited && (e.retryAfter || 0) <= 40) {
+          waited = true;
+          await new Promise((r) => setTimeout(r, ((e.retryAfter || 10) + 1) * 1000));
+          li--; continue;
+        }
         break;
       }
     }
@@ -2388,7 +2396,7 @@ function finishEditing() {
   });
   saveShowcase(shots);
   if (state.live) submitMine(shots);  // duel : j'envoie mes photos à l'adversaire
-  else goToResults(shots);
+  else { shots.forEach(retryWithGemini); goToResults(shots); }
 }
 
 // Vitrine de l'accueil : miniatures des dernières photos gardées (localStorage, 8 au plus)
@@ -3372,8 +3380,28 @@ function forceFinish() {
   finishEditing();
 }
 
+// Voiture identifiée seulement par la reconnaissance simplifiée (Gemini saturé pendant la séance) : on redemande à Gemini
+function retryWithGemini(shot) {
+  const c = shot.car;
+  if (!c || !(c.src === 'vision' || c.status === 'error') || geminiState === 'off' || !(state.geminiKey || state.key)) return null;
+  const prev = c;
+  shot.car = { status: 'pending' };
+  refreshCarTags(shot);
+  return shotJpeg(shot, 1024).then((img) => identifyWithGemini(img, GEMINI_MODELS, 30000))
+    .then((r) => { shot.car = r ? { status: 'ok', ...r, src: 'gemini' } : prev; }, () => { shot.car = prev; })
+    .then(() => { refreshCarTags(shot); if (shot.kept) registerKept(shot); });
+}
+
 async function submitMine(shots) {
   const live = state.live;
+  // Gemini n'avait pas répondu pour certaines photos gardées (quota par minute) : nouvel essai avant l'envoi
+  const again = shots.map(retryWithGemini).filter(Boolean);
+  if (again.length) {
+    showWait('Identification des voitures…');
+    $('#wait-sub').textContent = 'Gemini termine l\'identification de tes voitures.';
+    await Promise.race([Promise.allSettled(again), new Promise((r) => setTimeout(r, 45000))]);
+    if (state.live !== live) return;
+  }
   progressAfterGame(shots, `${live.code}:${live.round}`);
   if ((live.rule === 'price' || live.rule === 'rarity') && shots.some((s) => s.car && s.car.status === 'pending')) {
     // règles « voitures les plus chères » et « Rarity Battle » : on attend l'identification de chaque voiture (25 s au plus)
@@ -3617,7 +3645,7 @@ async function renderRanking(ch) {
       const card = el('div', 'result-card ranking-card');
       const canvas = await photoCanvas(shot);
       card.appendChild(canvas);
-      const body = el('div', 'body', `<div class="title-row"><b>${isMode ? '' : medals[k] || `#${k + 1}`} ${esc(shot.city)} · manche ${it.r}</b><span class="pts">${isMode ? '' : isPrice ? `💰 ${fmtEuro(it.note)}` : isRar ? `💎 ${it.note || 0} pts` : `${it.note || '–'}<small>/${isJury ? 100 : 10}</small>`}</span></div>${(isPrice || isRar) && shot.car && shot.car.label ? `<div class="muted small">🚘 ${esc(shot.car.label)}</div>` : ''}${locHtml(shot)}`);
+      const body = el('div', 'body', `<div class="title-row"><b>${isMode ? '' : medals[k] || `#${k + 1}`} ${esc(shot.city)} · manche ${it.r}</b><span class="pts">${isMode ? '' : isPrice ? `💰 ${fmtEuro(it.note)}` : isRar ? `💎 ${it.note || 0} pts` : `${it.note || '–'}<small>/${isJury ? 100 : 10}</small>`}</span></div>${(isPrice || isRar) && shot.car && shot.car.label ? `<div class="muted small">🚘 ${shot.car.src === 'vision' ? '≈ ' : ''}${esc(shot.car.label)}</div>` : ''}${locHtml(shot)}`);
       const dl = el('button', 'btn small', 'Télécharger');
       const fname = `superspot-top-${name}-${k + 1}.png`;
       dl.addEventListener('click', () => downloadCanvas(canvas, fname));
@@ -3725,7 +3753,7 @@ async function showVerdict() {
       const note = notes && notes[i] ? notes[i] : '–';
       const rc = shot.rarCode && P.CONFIG.rarity[shot.rarCode];
       const ptsHtml = isMode ? '' : isPrice ? `💰 ${fmtEuro(notes && notes[i])}` : isRar ? `💎 ${notes && notes[i] ? notes[i] : 0} pts` : isJury ? `🤖 ${notes && notes[i] != null ? notes[i] : '–'}<small>/100</small>` : `${note}<small>/10</small>`;
-      const label = (isPrice || isRar) && shot.car && shot.car.label ? `<div class="muted small">🚘 ${esc(shot.car.label)}${isRar && rc ? ` · <b style="color:${rc.color}">${esc(rc.name)}</b>` : ''}</div>` : isRar ? '<div class="muted small">Voiture non reconnue</div>' : '';
+      const label = (isPrice || isRar) && shot.car && shot.car.label ? `<div class="muted small">🚘 ${shot.car.src === 'vision' ? '≈ ' : ''}${esc(shot.car.label)}${isRar && rc ? ` · <b style="color:${rc.color}">${esc(rc.name)}</b>` : ''}</div>` : isRar ? '<div class="muted small">Voiture non reconnue</div>' : '';
       const body = el('div', 'body', `<div class="title-row"><b>${esc(shot.city)}</b><span class="pts">${ptsHtml}</span></div>${label}${locHtml(shot)}`);
       const dl = el('button', 'btn small', 'Télécharger');
       dl.addEventListener('click', () => downloadCanvas(canvas, `superspot-duel-${p.name}-${i + 1}.png`));
