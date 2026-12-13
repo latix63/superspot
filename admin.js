@@ -180,12 +180,14 @@
     const orig = ((window.SPEC_ORIG || {})[key] || {})[row];
     if (orig == null) return;
     const fixed = all._specs && all._specs[key] && all._specs[key][row];
-    cur = { spec: { key, row, orig } };
+    // texte ajouté à l'affichage (« dernière génération : ») : montré dans l'éditeur, retiré à l'enregistrement
+    const pre = td.dataset.specPre || '';
+    cur = { spec: { key, row, orig, pre } };
     editorMode(true);
     ui.querySelector('.adm-orig').textContent = `Fiche ${key} · ${row}` + (fixed != null ? ` · d'origine : « ${orig.replace(/\n/g, ' / ')} »` : '');
     ui.querySelector('.adm-msg').textContent = 'Une entrée par ligne (Maj + Entrée pour aller à la ligne). La correction vaut pour toutes les langues.';
     const ta = ui.querySelector('textarea');
-    ta.value = fixed != null ? fixed : orig;
+    ta.value = pre + (fixed != null ? fixed : orig);
     ta.style.textAlign = '';
     ui.hidden = false;
     document.querySelectorAll('.adm-target').forEach((x) => x.classList.remove('adm-target'));
@@ -196,8 +198,9 @@
   }
   async function actSpec(a) {
     const msg = ui.querySelector('.adm-msg');
-    const { key, row, orig } = cur.spec;
-    const val = a === 'reset' ? orig : ui.querySelector('textarea').value.split('\n').map((l) => l.trim().replace(/\s+/g, ' ')).filter(Boolean).join('\n');
+    const { key, row, orig, pre } = cur.spec;
+    let val = a === 'reset' ? orig : ui.querySelector('textarea').value.split('\n').map((l) => l.trim().replace(/\s+/g, ' ')).filter(Boolean).join('\n');
+    if (pre && val.startsWith(pre.trim())) val = val.slice(pre.trim().length).trim();
     if (!val) { msg.textContent = 'Le champ ne peut pas être vide.'; return; }
     const prev = JSON.stringify(all);
     all._specs = all._specs || {};
