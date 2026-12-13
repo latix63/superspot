@@ -334,25 +334,6 @@ function renderGarageStats() {
   rec.querySelectorAll('.gr-item').forEach((x) => x.addEventListener('click', () => { openCardex(); openCarSheet(x.dataset.car); }));
 }
 
-// Panneau lumineux de la scène de rue : tes dernières photos, une toutes les 6 s
-function streetBoard(list) {
-  const board = $('#street-board');
-  if (!board) return;
-  clearInterval(streetBoard.t);
-  board.hidden = !list.length;
-  if (!list.length) return;
-  const img = $('#street-board-img'), cap = $('#street-board-cap');
-  let i = 0;
-  const show = () => {
-    const it = list[i % list.length];
-    board.classList.remove('on');
-    setTimeout(() => { img.src = it.img; cap.textContent = it.car || it.city; board.classList.add('on'); }, list.length > 1 ? 350 : 0);
-    i++;
-  };
-  show();
-  if (list.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) streetBoard.t = setInterval(show, 6000);
-}
-
 // Vitrine : dernières photos gardées (miniatures enregistrées par game.js en fin de partie)
 function renderShowcase() {
   const grid = $('#show-grid');
@@ -361,13 +342,11 @@ function renderShowcase() {
   try { list = JSON.parse(localStorage.getItem('superspot.showcase') || '[]'); } catch (e) { list = []; }
   $('#show-count').textContent = '';
   if (!list.length) {
-    streetBoard([]);
     grid.innerHTML = `<div class="show-empty"><svg class="ico"><use href="#i-camera"/></svg><p>Tes photos gardées s'afficheront ici après ta première partie.</p></div>`
       + '<div class="show-slot"></div>'.repeat(3);
     return;
   }
   grid.innerHTML = '';
-  streetBoard(list);
   for (const it of list.slice(0, 8)) {
     const f = el('figure', 'show-item');
     const img = new Image();
@@ -638,7 +617,7 @@ async function fillFirstAddr(d, box) {
 // Fiches extraites des encadrés Wikipédia (data/specs.json, clé id ou id~génération), chargées à la première fiche ouverte
 let specDb = null;
 function loadSpecs() {
-  if (!specDb) specDb = fetch('data/specs.json?v=165').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  if (!specDb) specDb = fetch('data/specs.json?v=166').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   return specDb;
 }
 function specHtml(spec) {
