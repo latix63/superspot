@@ -2248,6 +2248,6 @@ body.adm-editing *:not(.adm-ui):not(.adm-ui *):hover { outline: 1px dashed rgba(
 .cp.dd .dd-group { top: -6px; }
 
 /* Numéro de version (accueil, bas à droite) : pour vérifier qu'on a bien la dernière version après Ctrl+F5 */
-.app-version { position: fixed; right: 10px; bottom: 8px; z-index: 5; pointer-events: none; font: 600 .72rem var(--ui); letter-spacing: .04em; color: rgba(255, 255, 255, .45); }
+.app-version { position: fixed; right: 30px; bottom: 8px; z-index: 5; pointer-events: none; font: 600 .72rem var(--ui); letter-spacing: .04em; color: rgba(255, 255, 255, .45); }
 .app-version:empty { display: none; }
 #screen-home:not(.active) .app-version { display: none; }
