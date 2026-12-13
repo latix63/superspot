@@ -1,5 +1,8 @@
 // SUPERSPOT — traduction zh (clé = texte français, {n} = partie variable)
 I18N_SET({
+ "Retrouver mes spots par destination": "按目的地查看拍摄地点",
+ "Ces liens ouvrent les lieux enregistrés dans le CarDex. Le cadrage peut avoir changé.": "这些链接可打开 CarDex 中保存的地点。取景角度可能已改变。",
+ "La synchronisation inclut les 8 derniers clichés gardés, toutes cartes confondues.": "同步所有地图中最近保存的 8 张照片。",
  "Place du Casino": "赌场广场",
  "Londres": "伦敦",
  "Dubaï": "迪拜",

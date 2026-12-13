@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=167">
+  <link rel="stylesheet" href="style.css?v=170">
 </head>
 <body>
 <!-- icônes (traits, couleur héritée) -->
@@ -125,6 +125,11 @@
       <section class="home-show" aria-labelledby="show-title">
         <div class="show-head"><h2 class="home-h" id="show-title">Tes derniers clichés</h2><span class="muted small" id="show-count"></span></div>
         <div class="show-grid" id="show-grid"></div>
+        <details class="rules" id="show-spots" hidden>
+          <summary>Retrouver mes spots par destination</summary>
+          <p class="mode-hint">Ces liens ouvrent les lieux enregistrés dans le CarDex. Le cadrage peut avoir changé.</p>
+          <div id="show-places"></div>
+        </details>
       </section>
     </main>
   </div>
@@ -589,6 +594,7 @@
       <label class="toggle sound-toggle"><input type="checkbox" class="opt-shutter" id="opt-shutter"> 🔊 Bruit de l'obturateur</label>
       <div class="field sync-field" id="cloud-box">
         <span>Compte Google</span>
+        <p class="mode-hint">La synchronisation inclut les 8 derniers clichés gardés, toutes cartes confondues.</p>
         <p class="mode-hint" id="cloud-status" aria-live="polite"></p>
         <p class="error cloud-error" id="cloud-error" hidden></p>
         <div class="sync-btns">
@@ -610,18 +616,19 @@
   </div>
 </div>
 
-<script src="i18n.js?v=167"></script>
+<script src="i18n.js?v=170"></script>
 <script src="data.js?v=167" defer></script>
 <script src="cars.js?v=167" defer></script>
 <script src="progress.js?v=167" defer></script>
 <script src="plates.js?v=167" defer></script>
 <script src="gemini-quota.js?v=169" defer></script>
-<script src="game.js?v=169" defer></script>
+<script src="showcase.js?v=170" defer></script>
+<script src="game.js?v=170" defer></script>
 <script src="jury.js?v=169" defer></script>
 <script src="price-conv.js?v=167" defer></script>
 <script src="wikispec.js?v=167" defer></script>
-<script src="cardex-ui.js?v=167" defer></script>
-<script src="sync.js?v=167" defer></script>
+<script src="cardex-ui.js?v=170" defer></script>
+<script src="sync.js?v=170" defer></script>
 <script src="admin-media.js?v=167" defer></script>
 <script src="admin.js?v=169" defer></script>
 <script src="modes.js?v=167" defer></script>

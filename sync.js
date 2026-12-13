@@ -32,6 +32,8 @@
     fb = au;
     au.onAuthStateChanged(auth, (u) => {
       user = u;
+      if (u) Showcase.migrate(u.uid);
+      renderShowcase();
       if (u) { localStorage.setItem(ON_KEY, '1'); syncNow(); } else render();
     });
     try { await au.getRedirectResult(auth); } catch (e) { lastErr = errText(e); render(); }
@@ -60,13 +62,14 @@
     if (!confirm('Te déconnecter ? Ton CarDex reste sur cet appareil.')) return;
     localStorage.removeItem(ON_KEY); localStorage.removeItem(BASE_KEY);
     try { await loadFirebase(); await fb.signOut(auth); } catch (e) { /* rien */ }
-    user = null; render();
+    user = null; renderShowcase(); render();
   }
 
   // ---------- Lecture / écriture du document Firestore ----------
-  async function req(method, body) {
-    const token = await user.getIdToken();
-    const r = await fetch(DOC_URL(user.uid) + (method === 'PATCH' ? '?updateMask.fieldPaths=data&updateMask.fieldPaths=updated&updateMask.fieldPaths=v' : ''), {
+  async function req(account, method, body, query = '') {
+    const token = await account.getIdToken();
+    if (account !== user) throw new Error('Compte modifié.');
+    const r = await fetch(DOC_URL(account.uid) + query, {
       method, headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined,
     });
     if (r.status === 404 && method === 'GET') return null;
@@ -76,14 +79,28 @@
     }
     return r.json();
   }
-  async function pull() {
-    const d = await req('GET');
+  async function pull(account) {
+    const d = await req(account, 'GET', null, '?mask.fieldPaths=data');
     const s = d && d.fields && d.fields.data && d.fields.data.stringValue;
     return s ? readTransferCode(s) : null;
   }
-  async function push() {
-    const code = await transferCode();
-    await req('PATCH', { fields: { data: { stringValue: code }, updated: { timestampValue: new Date().toISOString() }, v: { integerValue: '1' } } });
+
+  // La réponse du PATCH CarDex contient la galerie actuelle. Son écriture
+  // reste indépendante pour ne jamais bloquer la progression du joueur.
+  async function syncPhotos(account, doc, code) {
+    if (user !== account) return;
+    const remote = doc.fields?.showcase?.stringValue || '';
+    const local = Showcase.read(account.uid);
+    const list = Showcase.merge(local, JSON.parse(remote || '[]'));
+    if (JSON.stringify(local) !== JSON.stringify(list)) {
+      const count = Showcase.save(account.uid, list);
+      renderShowcase();
+      if (count < list.length) throw new Error('Espace insuffisant pour les clichés sur cet appareil.');
+    }
+    const packed = Showcase.pack(list, code);
+    if (!packed || packed === remote) return;
+    await req(account, 'PATCH', { fields: { showcase: { stringValue: packed } } },
+      '?updateMask.fieldPaths=showcase&mask.fieldPaths=updated&currentDocument.updateTime=' + encodeURIComponent(doc.updateTime));
   }
 
   // Fusion avec le compte : voitures réunies ; XP et compteurs = valeur du compte + progrès faits ici depuis la dernière synchro
@@ -104,11 +121,13 @@
 
   async function syncNow() {
     if (!user) return;
-    if (busy) return busy;
+    if (busy) { schedulePush(); return busy; }
+    const account = user;
     render('Synchronisation…');
     busy = (async () => {
       try {
-        const cloud = await pull();
+        const cloud = await pull(account);
+        if (user !== account) return;
         let added = [];
         if (cloud) {
           const r = combine(profile, cloud);
@@ -121,12 +140,23 @@
           if (typeof fillDexSelects === 'function') fillDexSelects();
           if ($('#screen-cardex').classList.contains('active') && typeof renderCardex === 'function') renderCardex();
         }
-        await push();
-        localStorage.setItem(BASE_KEY, JSON.stringify({ xp: profile.xp, stats: profile.stats }));
+        const baseline = JSON.stringify({ xp: profile.xp, stats: profile.stats });
+        const code = await transferCode();
+        const doc = await req(account, 'PATCH', { fields: { data: { stringValue: code }, updated: { timestampValue: new Date().toISOString() }, v: { integerValue: '1' } } },
+          '?updateMask.fieldPaths=data&updateMask.fieldPaths=updated&updateMask.fieldPaths=v&mask.fieldPaths=showcase');
+        if (user !== account) return;
+        localStorage.setItem(BASE_KEY, baseline);
+        await syncPhotos(account, doc, code);
+        if (user !== account) return;
         lastSync = Date.now(); lastErr = '';
         if (added.length) toast(`Synchronisé : ${added.length} modèle${added.length > 1 ? 's' : ''} venu${added.length > 1 ? 's' : ''} de ton autre appareil.`, 4000);
-      } catch (e) { console.warn('Synchro', e); lastErr = e.message || 'Synchronisation impossible.'; }
-      busy = null; render();
+      } catch (e) {
+        if (user === account) {
+          console.warn('Synchro', e);
+          lastErr = e.message || 'Synchronisation impossible.';
+          if (/Firestore (409|412)/.test(lastErr)) schedulePush();
+        }
+      } finally { busy = null; render(); }
     })();
     return busy;
   }

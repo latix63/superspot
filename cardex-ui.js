@@ -334,12 +334,57 @@ function renderGarageStats() {
   rec.querySelectorAll('.gr-item').forEach((x) => x.addEventListener('click', () => { openCardex(); openCarSheet(x.dataset.car); }));
 }
 
+// Les anciennes observations conservent le lieu, même sans miniature.
+function renderSpotHistory() {
+  const box = $('#show-spots'), places = $('#show-places');
+  if (!box) return;
+  const groups = new Map();
+  const names = new Map(CX.CARS.map(c => [c.id, c.name]));
+  for (const entries of [profile.discoveries, profile.others]) {
+    for (const [id, d] of Object.entries(entries || {})) {
+      const seen = new Set();
+      for (const h of [d.first, ...(d.sightings || []), ...(d.history || [])]) {
+        if (!h || (!h.pano && !(Array.isArray(h.ll) && h.ll.length === 2 && h.ll.every(Number.isFinite)))) continue;
+        const url = panoLink(h);
+        if (seen.has(url)) continue;
+        seen.add(url);
+        const city = h.city || h.place || 'Google Maps';
+        if (!groups.has(city)) groups.set(city, []);
+        groups.get(city).push({ url, t: h.t, name: names.get(id) || d.label || d.first?.label || id });
+      }
+    }
+  }
+  box.hidden = !groups.size;
+  const opened = new Set([...places.querySelectorAll('details[open]')].map(e => e.dataset.city));
+  places.replaceChildren();
+  for (const city of [...groups.keys()].sort((a,b) => a.localeCompare(b, LOC))) {
+    const group = document.createElement('details');
+    group.dataset.city = city;
+    group.open = opened.has(city);
+    const rows = groups.get(city).sort((a,b) => b.t - a.t);
+    group.appendChild(el('summary', '', esc(city) + ' (' + rows.length + ')'));
+    const list = el('ol', 'sheet-history');
+    for (const row of rows) {
+      const li = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = row.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = row.name + (row.t ? ' · ' + fmtDate(row.t) : '') + ' ↗';
+      li.appendChild(link);
+      list.appendChild(li);
+    }
+    group.appendChild(list);
+    places.appendChild(group);
+  }
+}
+
 // Vitrine : dernières photos gardées (miniatures enregistrées par game.js en fin de partie)
 function renderShowcase() {
   const grid = $('#show-grid');
   if (!grid) return;
-  let list = [];
-  try { list = JSON.parse(localStorage.getItem('superspot.showcase') || '[]'); } catch (e) { list = []; }
+  const list = Showcase.read(window.CLOUD?.user?.uid);
+  renderSpotHistory();
   $('#show-count').textContent = '';
   if (!list.length) {
     grid.innerHTML = `<div class="show-empty"><svg class="ico"><use href="#i-camera"/></svg><p>Tes photos gardées s'afficheront ici après ta première partie.</p></div>`

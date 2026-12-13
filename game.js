@@ -2520,11 +2520,9 @@ function finishEditing() {
 }
 
 // Vitrine de l'accueil : miniatures des dernières photos gardées (localStorage, 8 au plus)
-const SHOWCASE_STORAGE = 'superspot.showcase';
 async function saveShowcase(shots) {
   if (state.demo) return; // photos de démonstration : pas de vitrine
-  let list = [];
-  try { list = JSON.parse(localStorage.getItem(SHOWCASE_STORAGE) || '[]'); } catch (e) { list = []; }
+  const uid = window.CLOUD?.user?.uid;
   const fresh = [];
   for (const shot of shots) {
     try {
@@ -2535,10 +2533,10 @@ async function saveShowcase(shots) {
       fresh.push({ img: c.toDataURL('image/jpeg', 0.72), city: shot.city || '', car: (shot.car && shot.car.label) || '', at: Date.now() });
     } catch (e) { /* image Google non exportable (CORS) : pas de miniature */ }
   }
-  list = [...fresh, ...list].slice(0, 8);
-  for (;;) { // si le stockage est plein, on retire les plus anciennes
-    try { localStorage.setItem(SHOWCASE_STORAGE, JSON.stringify(list)); break; } catch (e) { if (!list.length) break; list.pop(); }
-  }
+  if (!fresh.length) return;
+  const owner = uid || window.CLOUD?.user?.uid;
+  Showcase.save(owner, Showcase.merge(fresh, Showcase.read(owner)));
+  if (owner && owner === window.CLOUD?.user?.uid) window.CLOUD.schedulePush();
   if (typeof renderShowcase === 'function') renderShowcase();
 }
 
