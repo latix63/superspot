@@ -59,9 +59,10 @@
   // Copie locale pour l'affichage immédiat ; admin.js la remplace par la version en ligne.
   const OV_KEY = 'superspot.texts';
   let OV = {};
+  let AL = {}; // alignement choisi par l'administrateur : texte d'origine → 'center' | 'justify'
   const REV = new Map(); // nouveau texte → texte d'origine (pour pouvoir le modifier à nouveau)
-  try { OV = (JSON.parse(localStorage.getItem(OV_KEY) || '{}') || {})[lang] || {}; } catch (e) { OV = {}; }
-  const hasOv = () => Object.keys(OV).length > 0;
+  try { const a = JSON.parse(localStorage.getItem(OV_KEY) || '{}') || {}; OV = a[lang] || {}; AL = (a._align && a._align[lang]) || {}; } catch (e) { OV = {}; AL = {}; }
+  const hasOv = () => Object.keys(OV).length > 0 || Object.keys(AL).length > 0;
 
   // traduit une chaîne affichée (garde les espaces autour) ; renvoie la chaîne telle quelle si inconnue
   function t(s) {
@@ -87,6 +88,8 @@
   window.TEXTS_SET = (all) => {
     try { localStorage.setItem(OV_KEY, JSON.stringify(all || {})); } catch (e) { /* stockage plein */ }
     OV = (all && all[lang]) || {};
+    AL = (all && all._align && all._align[lang]) || {};
+    document.querySelectorAll('[data-adm-align]').forEach((el) => { el.style.textAlign = ''; el.removeAttribute('data-adm-align'); });
     cache.clear();
     if (hasOv()) { startObserver(); if (document.body) walk(document.body); }
   };
@@ -117,7 +120,19 @@
 
   const ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   const skipEl = (el) => !el || (el.closest && el.closest('script,style,textarea,[translate="no"]'));
-  function trText(n) { if (skipEl(n.parentElement)) return; const r = t(n.data); if (r !== n.data) n.data = r; }
+  function trText(n) { if (skipEl(n.parentElement)) return; const r = t(n.data); if (r !== n.data) n.data = r; align(n); }
+  // alignement (centré / justifié) : posé sur le premier bloc qui contient le texte
+  function align(n) {
+    if (!Object.keys(AL).length) return;
+    const shown = n.data.trim().replace(/\s+/g, ' ');
+    if (!shown) return;
+    const a = AL[REV.get(shown) || shown];
+    if (!a) return;
+    let el = n.parentElement;
+    while (el && el !== document.body && getComputedStyle(el).display.startsWith('inline')) el = el.parentElement;
+    if (el && el !== document.body) { el.style.textAlign = a; el.setAttribute('data-adm-align', a); }
+  }
+  window.TEXT_ALIGN = (key) => AL[key] || '';
   function trAttr(el, a) { const v = el.getAttribute(a); if (v) { const r = t(v); if (r !== v) el.setAttribute(a, r); } }
   function walk(root) {
     if (root.nodeType === 3) return trText(root);
