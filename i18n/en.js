@@ -950,5 +950,6 @@ I18N_SET({
  "Synchronisé : {0} modèle{1} venu{2} de ton autre appareil.": "Synced: {0} model{1} from your other device.",
  "Conversion au taux du 10/12/2026 et au taux fixe de l’euro, sans inflation": "Converted at the 10/12/2026 rate and the fixed euro rate, not adjusted for inflation",
  "Conversion au taux fixe de l’euro, sans inflation": "Converted at the fixed euro rate, not adjusted for inflation",
- "Conversion au taux du 10/12/2026, sans inflation": "Converted at the 10/12/2026 rate, not adjusted for inflation"
+ "Conversion au taux du 10/12/2026, sans inflation": "Converted at the 10/12/2026 rate, not adjusted for inflation",
+ "lecture de la fiche sur Wikipédia…": "reading the spec sheet on Wikipedia…"
 });

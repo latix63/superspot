@@ -978,5 +978,6 @@ I18N_SET({
  "Synchronisé : {0} modèle{1} venu{2} de ton autre appareil.": "Synchronisiert: +{0} Modell(e) von Ihrem anderen Gerät.",
  "Conversion au taux du 10/12/2026 et au taux fixe de l’euro, sans inflation": "Umgerechnet zum Kurs vom 10.12.2026 und zum festen Euro-Kurs, ohne Inflation",
  "Conversion au taux fixe de l’euro, sans inflation": "Umgerechnet zum festen Euro-Kurs, ohne Inflation",
- "Conversion au taux du 10/12/2026, sans inflation": "Umgerechnet zum Kurs vom 10.12.2026, ohne Inflation"
+ "Conversion au taux du 10/12/2026, sans inflation": "Umgerechnet zum Kurs vom 10.12.2026, ohne Inflation",
+ "lecture de la fiche sur Wikipédia…": "Datenblatt wird von Wikipedia geladen…"
 });

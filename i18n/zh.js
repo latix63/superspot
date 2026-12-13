@@ -984,5 +984,6 @@ I18N_SET({
  "Synchronisé : {0} modèle{1} venu{2} de ton autre appareil.": "已同步：来自另一台设备的 {0} 个车型。",
  "Conversion au taux du 10/12/2026 et au taux fixe de l’euro, sans inflation": "按 2026年12月10日汇率及欧元固定兑换率换算，未计通胀",
  "Conversion au taux fixe de l’euro, sans inflation": "按欧元固定兑换率换算，未计通胀",
- "Conversion au taux du 10/12/2026, sans inflation": "按 2026年12月10日汇率换算，未计通胀"
+ "Conversion au taux du 10/12/2026, sans inflation": "按 2026年12月10日汇率换算，未计通胀",
+ "lecture de la fiche sur Wikipédia…": "正在从维基百科读取技术参数…"
 });

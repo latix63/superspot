@@ -638,7 +638,7 @@ async function fillFirstAddr(d, box) {
 // Fiches extraites des encadrés Wikipédia (data/specs.json, clé id ou id~génération), chargées à la première fiche ouverte
 let specDb = null;
 function loadSpecs() {
-  if (!specDb) specDb = fetch('data/specs.json?v=160').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  if (!specDb) specDb = fetch('data/specs.json?v=161').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   return specDb;
 }
 function specHtml(spec) {
@@ -665,6 +665,14 @@ async function fillSpec(c, gen, box) {
   else if (c.gens) { for (const g of c.gens.slice().reverse()) if ((e = db[(key = `${c.id}~${g.code}`)])) { latest = true; break; } }
   else e = db[(key = c.id)];
   if (!box.isConnected) return;
+  // modèle ajouté par l'IA : fiche lue dans l'infobox de son article Wikipédia (celui de sa photo)
+  if (!e && c.ai && window.WIKISPEC) {
+    box.innerHTML = '<h3>Fiche technique</h3><p class="muted sheet-nospec">lecture de la fiche sur Wikipédia…</p>';
+    const img = carImgCache[c.id];
+    const w = await window.WIKISPEC.aiSpec(c, img && img.p);
+    if (!box.isConnected) return;
+    if (w) { e = { r: w.r, s: w.s }; key = c.id; }
+  }
   if (!e) { box.innerHTML = noSpecHtml(); return; }
   const fix = specFixes()[key] || {};
   window.SPEC_ORIG[key] = Object.fromEntries(e.r);

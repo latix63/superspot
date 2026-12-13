@@ -997,3 +997,4 @@
 995	Conversion au taux du 10/12/2026 et au taux fixe de l’euro, sans inflation
 996	Conversion au taux fixe de l’euro, sans inflation
 997	Conversion au taux du 10/12/2026, sans inflation
+998	lecture de la fiche sur Wikipédia…
