@@ -638,7 +638,7 @@ async function fillFirstAddr(d, box) {
 // Fiches extraites des encadrés Wikipédia (data/specs.json, clé id ou id~génération), chargées à la première fiche ouverte
 let specDb = null;
 function loadSpecs() {
-  if (!specDb) specDb = fetch('data/specs.json?v=158').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  if (!specDb) specDb = fetch('data/specs.json?v=159').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   return specDb;
 }
 function specHtml(spec) {
@@ -648,25 +648,44 @@ function specHtml(spec) {
     const c = window.PRICE_CONV && window.PRICE_CONV.convertPrice(v);
     return val(v) + (c ? `<span class="spec-conv">${c.lines.map((l) => `<b>${esc(l)}</b>`).join('')}<small>${esc(c.note)}</small></span>` : '');
   };
-  return `<h3>Fiche technique</h3><table class="sheet-table sheet-spec">${spec.rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${k === 'Prix neuf' ? price(v) : val(v)}</td></tr>`).join('')}</table>
+  const attr = (k) => (spec.key ? ` data-spec-key="${esc(spec.key)}" data-spec-row="${esc(k)}"` : '');
+  return `<h3>Fiche technique</h3><table class="sheet-table sheet-spec">${spec.rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td${attr(k)}>${k === 'Prix neuf' ? price(v) : val(v)}</td></tr>`).join('')}</table>
     <p class="sheet-src"><span>Sources</span> : ${spec.src.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p>`;
 }
 const noSpecHtml = () => '<h3>Fiche technique</h3><p class="muted sheet-nospec">pas encore renseignée (seules des données vérifiées seront ajoutées)</p>';
 // Fiche Wikipédia d'un modèle ou d'une génération (sans génération choisie : la plus récente qui en a une)
+// corrections des fiches faites dans le mode administrateur (site/texts, clé _specs : fiche → champ → texte)
+const specFixes = () => { try { return (JSON.parse(localStorage.getItem('superspot.texts') || '{}') || {})._specs || {}; } catch (e) { return {}; } };
+window.SPEC_ORIG = {};
 async function fillSpec(c, gen, box) {
+  box._spec = [c, gen];
   const db = await loadSpecs();
-  let e = null, latest = false;
-  if (gen) e = db[`${c.id}~${gen.code}`];
-  else if (c.gens) { for (const g of c.gens.slice().reverse()) if ((e = db[`${c.id}~${g.code}`])) { latest = true; break; } }
-  else e = db[c.id];
+  let e = null, latest = false, key = null;
+  if (gen) e = db[(key = `${c.id}~${gen.code}`)];
+  else if (c.gens) { for (const g of c.gens.slice().reverse()) if ((e = db[(key = `${c.id}~${g.code}`)])) { latest = true; break; } }
+  else e = db[(key = c.id)];
   if (!box.isConnected) return;
   if (!e) { box.innerHTML = noSpecHtml(); return; }
-  const rows = e.r.map(([k, v]) => [k, v]);
+  const fix = specFixes()[key] || {};
+  window.SPEC_ORIG[key] = Object.fromEntries(e.r);
+  const rows = e.r.map(([k, v]) => [k, fix[k] != null ? fix[k] : v]);
   if (latest && rows[0] && rows[0][0] === 'Production' && !/^dernière/.test(rows[0][1])) rows[0] = ['Production', `dernière génération : ${rows[0][1]}`];
   const src = [[`Wikipédia (en) : ${e.s}`, `https://en.wikipedia.org/wiki/${encodeURIComponent(e.s.replace(/ /g, '_'))}`]];
   if (e.p) src.push([`Prix neuf : ${/largus\.fr/.test(e.p) ? "L'argus" : new URL(e.p).hostname.replace(/^www\./, '')}`, e.p]);
-  box.innerHTML = specHtml({ rows, src });
+  box.innerHTML = specHtml({ rows, src, key });
 }
+// après une correction dans le mode administrateur : fiches ouvertes redessinées
+// fiche écrite à la main dans cars.js (Audi Q7) : mêmes corrections
+function staticSpec(spec, c) {
+  const key = `${c.id}~${spec.gen || spec.from}`;
+  const fix = specFixes()[key] || {};
+  window.SPEC_ORIG[key] = Object.fromEntries(spec.rows);
+  return { ...spec, key, rows: spec.rows.map(([k, v]) => [k, fix[k] != null ? fix[k] : v]) };
+}
+window.refreshSpecs = () => document.querySelectorAll('.sheet-spec-box').forEach((b) => {
+  if (b._spec) fillSpec(b._spec[0], b._spec[1], b);
+  else if (b._static) b.innerHTML = specHtml(staticSpec(b._static[0], b._static[1]));
+});
 function openCarSheet(id, genCode) {
   const c = CX.CARS.find((x) => x.id === id);
   if (!c) return;
@@ -695,7 +714,7 @@ function openCarSheet(id, genCode) {
       ${row(gen ? 'Production de cette génération' : 'Production', (gen ? gen.years : c.years) ? esc(fmtYears(gen ? gen.years : c.years)) : '<span class="muted">non renseignée</span>')}
       ${c.ai ? row('Origine', 'ajouté à ton CarDex par l\'IA (Gemini) à ta première photo, rareté et catégorie estimées par l\'IA') : ''}
     </table>
-    <div class="sheet-spec-box">${spec ? specHtml(spec) : ''}</div>
+    <div class="sheet-spec-box">${spec ? specHtml(staticSpec(spec, c)) : ''}</div>
     ${d ? `<h3>Tes découvertes</h3><table class="sheet-table">
       ${row('Première découverte', `${fmtDate(d.first.t)} · <span class="sheet-addr">${firstAddrHtml(d.first, true)}</span>`)}
       ${row('Exemplaires distincts', d.count)}
@@ -729,6 +748,7 @@ function openCarSheet(id, genCode) {
   const head = $('#car-sheet .dex-sil');
   if (d) fillFirstAddr(d, $('#car-sheet .sheet-addr'));
   if (!spec) fillSpec(c, gen, $('#car-sheet .sheet-spec-box'));
+  else $('#car-sheet .sheet-spec-box')._static = [spec, c];
   if (!gen) { fillCarImg(head); carImgCredit(c, $('#sheet-credit')); }
   else {
     // photo de la génération si elle en a une à elle, sinon celle du modèle
