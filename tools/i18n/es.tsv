@@ -201,7 +201,7 @@
 204	Reducir (clic en la imagen, tecla F o Esc)
 205	Ampliar (clic en la imagen o tecla F)
 206	Foto borrada · quedan {0}
-207	En duelo, las 3 rondas se juegan en la misma ciudad.
+207	En duelo, no se cambia de lugar durante una ronda.
 208	Modo «sin moverse»: sin viajes.
 209	🌍 Cualquier lugar del mundo
 210	Buscar «{0}» (dirección, lugar, coordenadas)
@@ -712,7 +712,7 @@
 734	5 minutos
 735	por ronda para fotografiar, elegir y retocar, en
 736	3 rondas
-737	en la misma ciudad. El anfitrión elige la regla que decide el ganador: notas entre vosotros, valor de los coches, jurado IA, rareza, Car Bingo o Wanted. Si sales por error, vuelve a abrir «Duelo en directo» para volver a la partida.
+737	cada una en un lugar distinto. El anfitrión elige la regla que decide el ganador: notas entre vosotros, valor de los coches, jurado IA, rareza, Car Bingo o Wanted. Si sales por error, vuelve a abrir «Duelo en directo» para volver a la partida.
 738	: cada coche reconocido marca las casillas de la cuadrícula que cumple.
 739	: encuentra y fotografía el vehículo buscado antes de que acabe el tiempo.
 740	: el mismo lugar y el mismo tema para todos, un intento oficial al día.
@@ -821,7 +821,7 @@
 843	Volver a la partida
 844	Crear una sala
 845	Unirse
-846	3 rondas en la misma ciudad, con 5 minutos por ronda para fotografiar, elegir y retocar tus 3 fotos. El anfitrión elige la regla que decide el ganador.
+846	3 rondas, cada una en un lugar distinto, con 5 minutos por ronda para fotografiar, elegir y retocar tus 3 fotos. El anfitrión elige la regla que decide el ganador.
 847	Código de la sala
 848	Copiar el enlace de invitación
 849	Escribe una ciudad, una dirección… (ej.: Montpellier)
