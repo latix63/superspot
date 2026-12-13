@@ -204,3 +204,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - Mode admin : boutons Alignement (Par défaut / Centrer / Justifier) dans l'éditeur de texte ; enregistré dans site/texts (_align par langue). Cache `?v=152`.
 - Mode admin : l'éditeur affiche et modifie le paragraphe entier, mots en couleur compris (entre [crochets]). Cache `?v=153`.
 - Prix neufs : 15 prix de la liste ChatGPT (modèles asiatiques et autres) vérifiés sur leur source ; 588 / 632 fiches avec prix. Cache `?v=154`.
+- Prix neufs : 28 prix de la 2e liste ChatGPT vérifiés sur leur source ; 616 / 632 fiches avec prix. Cache `?v=155`.
