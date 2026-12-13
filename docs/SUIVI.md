@@ -192,3 +192,10 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - Carrousel : 6e easter egg « Tuk-Tuk Royal » (tuk-tuk bleu/rouge → cuivre, dragon doré, néon turquoise) devant un marché de nuit de Bangkok (bg-17). Cache `?v=140`.
 - Prix neufs, lot 14 (L'argus) : NSX I/II, S2000, GranTurismo, F-Type, 4C, RC F, Model S. Cache `?v=141`.
 - Carrousel : BMW M4 (jaune → rose widebody, jantes BBS, néon rose) devant la porte de Brandebourg (bg-18). Cache `?v=142`.
+- Prix neufs, lot 15 (L'argus) : M3 E46, SLR, Corvette C6/C7, Camaro 5e/6e gén., RS4 B9, Outlander, CR-V, Santa Fe, Sorento, Jimny, Niva, Granta, Ranger. Cache `?v=143`.
+- Prix neufs, lot 16 (hors Europe : cars.com, nissan.co.jp) : Escape, Camry, G80, Ram 1500, Wrangler TJ, Note E13. Cache `?v=144`.
+- Prix neufs, lot 17 (italpassion.fr) : SF90, 296, F8, 488 Pista, Veneno. Cache `?v=145`.
+- Prix neufs, lot 18 (italpassion.fr) : LaFerrari Aperta, Huayra, Zonda, MC12, 458 Speciale/A, F50. Cache `?v=146`.
+- Prix neufs, lot 19 (carwhere.com, prix annoncés) : Regera, Jesko, CCX, Veyron, Divo, La Voiture Noire, Nevera. Cache `?v=147`.
+- Prix neufs, lot 20 (cars.com) : Challenger III, Viper VX, Acura NSX. Cache `?v=148`.
+- Prix neufs, lot 21 : Mustang S550 (L'argus), Mustang S197/SN95/Fox, Corvette C4/C5, Camaro 4e gén., Viper SR I/SR II/ZB I/ZB II (cars.com). Cache `?v=149`.
