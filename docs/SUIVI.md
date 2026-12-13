@@ -206,3 +206,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - Prix neufs : 15 prix de la liste ChatGPT (modèles asiatiques et autres) vérifiés sur leur source ; 588 / 632 fiches avec prix. Cache `?v=154`.
 - Prix neufs : 28 prix de la 2e liste ChatGPT vérifiés sur leur source ; 616 / 632 fiches avec prix. Cache `?v=155`.
 - Prix neufs : 11 prix de la 3e liste ChatGPT vérifiés (Evo I–V, R32, STI, Elise S2, Camaro 1, Alphard, Tanto) ; 627 / 632. Cache `?v=156`.
+- Prix neufs : 5 derniers prix (T4, Fiesta Mk4, Astra F, Ibiza I, Porter), extraits confirmés par l'utilisateur ; 632 / 632 fiches avec prix. Cache `?v=157`.
