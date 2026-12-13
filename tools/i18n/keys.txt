@@ -205,7 +205,7 @@
 204	Réduire (clic sur l'image, touche F ou Échap)
 205	Agrandir (clic sur l'image ou touche F)
 206	Photo supprimée · {0} restante{1}
-207	En duel, les 3 manches se jouent dans la même ville.
+207	En duel, on ne change pas de lieu pendant une manche.
 208	Mode « sans bouger » : pas de voyage.
 209	🌍 Partout dans le monde
 210	Chercher « {0} » (adresse, lieu, coordonnées)
@@ -735,7 +735,7 @@
 734	5 minutes
 735	par manche pour photographier, choisir et retoucher, sur
 736	3 manches
-737	dans la même ville. L'hôte choisit la règle qui désigne le vainqueur : notes entre vous, cote des voitures, jury IA, rareté, Car Bingo ou Wanted. Si tu quittes par erreur, rouvre « Duel en direct » pour revenir dans la partie.
+737	chacune dans un lieu différent. L'hôte choisit la règle qui désigne le vainqueur : notes entre vous, cote des voitures, jury IA, rareté, Car Bingo ou Wanted. Si tu quittes par erreur, rouvre « Duel en direct » pour revenir dans la partie.
 738	: chaque voiture reconnue coche les cases de la grille qu'elle remplit.
 739	: retrouve et photographie le véhicule recherché avant la fin du chrono.
 740	: le même lieu et le même thème pour tout le monde, une tentative officielle par jour.
@@ -844,7 +844,7 @@
 843	Revenir dans la partie
 844	Créer une salle
 845	Rejoindre
-846	3 manches dans la même ville, avec 5 minutes par manche pour photographier, choisir et retoucher tes 3 photos. L'hôte choisit la règle qui désigne le vainqueur.
+846	3 manches, chacune dans un lieu différent, avec 5 minutes par manche pour photographier, choisir et retoucher tes 3 photos. L'hôte choisit la règle qui désigne le vainqueur.
 847	Code de la salle
 848	Copier le lien d'invitation
 849	Tape une ville, une adresse… (ex. : Montpellier)

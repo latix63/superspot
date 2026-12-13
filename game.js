@@ -417,7 +417,7 @@ async function beginSession({ spot, start, oppName }) {
 // Mode « sans bouger » : on photographie uniquement depuis le point de départ
 function applyMoveMode() {
   const fixed = !!state.noMove;
-  // en duel, toutes les manches se jouent dans la même ville : pas de changement de ville
+  // en duel, pas de changement de ville pendant une manche (l'hôte change de lieu entre les manches)
   $('#hud-loc').classList.toggle('locked', fixed || !!state.live || !!state.daily);
   closeTravelMenu();
   $('#btn-back-start').hidden = fixed;
@@ -795,13 +795,25 @@ async function travelTo(spot) {
   }
 
   setLoading(true, `Direction ${spot.name}…`);
-  const points = spot.fixedHeading != null ? [...spot.points] : [...spot.points].sort(() => Math.random() - 0.5);
+  let points = spot.fixedHeading != null ? [...spot.points] : [...spot.points].sort(() => Math.random() - 0.5);
+  // duel, ville choisie : chaque manche part d'un autre point de départ de la ville, et plus loin (±400 m)
+  const lv = state.live, later = lv && lv.round > 1 && !spot.world;
+  if (later) {
+    const usedPts = lv.usedPts || [];
+    points = [...points.filter((pt) => !usedPts.includes(`${spot.id}|${pt}`)), ...points.filter((pt) => usedPts.includes(`${spot.id}|${pt}`))];
+  }
   let data = null;
   for (const [lat, lng] of points) {
+    if (later) {
+      data = await findPanorama(lat + rand(-0.004, 0.004), lng + rand(-0.004, 0.004));
+      if (data) { lv.usedPts = [...(lv.usedPts || []), `${spot.id}|${[lat, lng]}`]; break; }
+      continue;
+    }
     // petit décalage aléatoire pour ne jamais apparaître exactement au même endroit
     // Open World : point exact au départ ; en duel, manches suivantes dans une autre rue à quelques centaines de mètres
     const spread = spot.world && state.live && state.live.round > 1 ? 0.004 : 0;
     data = spot.fixedHeading != null ? await findPanorama(lat, lng) : spot.world ? await findPanorama(lat + rand(-spread, spread), lng + rand(-spread, spread), true) : await findPanorama(lat + rand(-0.0006, 0.0006), lng + rand(-0.0006, 0.0006));
+    if (data && lv && !spot.world) lv.usedPts = [...(lv.usedPts || []), `${spot.id}|${[lat, lng]}`];
     if (data) break;
   }
   setLoading(false);
@@ -1702,7 +1714,7 @@ function closeModal(sel) { $(sel).classList.remove('open'); }
 // Menu déroulant sous le nom de la ville : changer de ville, avec recherche
 function openTravel() {
   if (state.noMove || state.live) {
-    toast(state.live ? 'En duel, les 3 manches se jouent dans la même ville.' : 'Mode « sans bouger » : pas de voyage.');
+    toast(state.live ? 'En duel, on ne change pas de lieu pendant une manche.' : 'Mode « sans bouger » : pas de voyage.');
     return;
   }
   setAiming(false);
@@ -2494,7 +2506,7 @@ function downloadCanvas(canvas, name) {
 //    rA = notes données par A aux photos de B, rB = notes données par B à A.
 // =====================================================================
 const DUEL_MS = 5 * 60 * 1000;           // 5 minutes par manche pour photographier, choisir et retoucher
-const ROUNDS = 3;                        // 3 manches, toutes dans la même ville
+const ROUNDS = 3;                        // 3 manches, chacune dans un lieu différent
 const SAVE_KEY = 'superspot.duel';       // partie en cours, pour pouvoir revenir après avoir quitté
 const SAVE_TTL = 30 * 60 * 1000;
 const PEER_PREFIX = 'superspot-v1-';
@@ -2756,7 +2768,7 @@ function saveDuel() {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       code: live.code, role: live.role, id: live.id, oppId: live.oppId, oppName: live.opp.name,
       round: live.round, scores: live.scores, spotId: live.spotId, start: live.start, endsAt: live.endsAt + (live.pausedAt ? Date.now() - live.pausedAt : 0), graceUsed: live.graceUsed,
-      noMove: live.noMove, history: live.history, rule: live.rule,
+      noMove: live.noMove, history: live.history, rule: live.rule, dest: live.dest, used: live.used, usedPts: live.usedPts,
       myPacked: live.myPacked, myNotes: live.myNotes, oppPhotos: live.oppPhotos, oppNotes: live.oppNotes, mySc: live.mySc || 0, oppSc: live.oppSc || 0,
       t: Date.now(),
     }));
@@ -2907,7 +2919,7 @@ async function rejoinDuel() {
   const live = newLive(sv.role, sv.code, sv.id);
   Object.assign(live, {
     oppId: sv.oppId, round: sv.round || 1, scores: sv.scores || [], spotId: sv.spotId, start: sv.start,
-    endsAt: sv.endsAt || 0, graceUsed: !!sv.graceUsed, noMove: !!sv.noMove, history: sv.history || [], rule: ruleOf(sv.rule), myPacked: sv.myPacked, myNotes: sv.myNotes, oppPhotos: sv.oppPhotos, oppNotes: sv.oppNotes, mySc: +sv.mySc || 0, oppSc: +sv.oppSc || 0,
+    endsAt: sv.endsAt || 0, graceUsed: !!sv.graceUsed, noMove: !!sv.noMove, history: sv.history || [], rule: ruleOf(sv.rule), dest: sv.dest, used: sv.used, usedPts: sv.usedPts, myPacked: sv.myPacked, myNotes: sv.myNotes, oppPhotos: sv.oppPhotos, oppNotes: sv.oppNotes, mySc: +sv.mySc || 0, oppSc: +sv.oppSc || 0,
     back: true,
   });
   live.opp.name = sv.oppName || '';
@@ -3221,24 +3233,33 @@ async function hostStart() {
   if (!state.start) { homeError(picked && picked.world ? `Pas de Street View autour de ${picked.name} : choisis un autre lieu.` : 'Impossible de trouver une rue de départ. Réessaie.'); leaveDuel(); return; }
   live.spotId = state.start.s;
   live.start = state.start;
+  live.dest = choice;
+  live.used = [live.spotId];
   send({ t: 'start', r: live.round, spot: live.spotId, scores: live.scores, start: live.start, nm: live.noMove ? 1 : 0, rule: live.rule });
   startDuelClock();
 }
 
-// L'hôte lance la manche suivante, dans la même ville
+// L'hôte lance la manche suivante, dans un autre lieu (demande de l'utilisateur : pas 3 fois la même carte)
+//  - destination aléatoire : une nouvelle ville à chaque manche ;
+//  - ville choisie : un autre quartier de la même ville (autre point de départ, plus loin) ;
+//  - Open World : une autre rue à quelques centaines de mètres.
 async function nextRound() {
   const live = state.live;
   if (!live || live.role !== 'host' || live.phase !== 'result' || live.round >= ROUNDS) return;
   resetRound(live, live.round + 1);
-  const spot = spotById(live.spotId);
+  const prev = spotById(live.spotId);
+  const used = new Set(live.used || [live.spotId]);
+  const tries = prev.world || (live.dest && live.dest !== 'random') ? [prev] : [...SPOTS].filter((s) => !used.has(s.id)).sort(() => Math.random() - 0.5);
   try {
-    await beginSession({ spot });
-    for (let i = 1; !state.start && i < 4; i++) await travelTo(spot); // autre rue de la même ville
+    await beginSession({ spot: tries[0] });
+    for (let i = 1; !state.start && i < 4; i++) await travelTo(tries[Math.min(i, tries.length - 1)]);
   } catch (e) {
     console.error(e);
   }
   if (state.live !== live) return;
-  if (!state.start) { toast(`Pas de rue trouvée à ${spot.name}, réessaie.`, 3500); live.phase = 'result'; showVerdict(); return; }
+  if (!state.start) { toast(`Pas de rue trouvée à ${tries[0].name}, réessaie.`, 3500); live.phase = 'result'; showVerdict(); return; }
+  live.spotId = state.start.s;
+  live.used = [...used, live.spotId];
   live.start = state.start;
   send({ t: 'start', r: live.round, spot: live.spotId, scores: live.scores, start: live.start, nm: live.noMove ? 1 : 0, rule: live.rule });
   startDuelClock();

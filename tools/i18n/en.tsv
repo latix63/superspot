@@ -190,7 +190,7 @@
 204	Shrink (click the image, F key or Esc)
 205	Enlarge (click the image or F key)
 206	Photo deleted · {0} left
-207	In a duel, all 3 rounds are played in the same city.
+207	In a duel, you can't change location during a round.
 208	“Stay put” mode: no travelling.
 209	🌍 Anywhere in the world
 210	Search “{0}” (address, place, coordinates)
@@ -690,7 +690,7 @@
 734	5 minutes
 735	per round to photograph, pick and edit, over
 736	3 rounds
-737	in the same city. The host chooses the rule that decides the winner: ratings between you, car value, AI jury, rarity, Car Bingo or Wanted. If you leave by mistake, reopen “Live duel” to get back into the game.
+737	each in a different place. The host chooses the rule that decides the winner: ratings between you, car value, AI jury, rarity, Car Bingo or Wanted. If you leave by mistake, reopen “Live duel” to get back into the game.
 738	: every recognised car ticks the grid boxes it fills.
 739	: find and photograph the wanted vehicle before the timer runs out.
 740	: the same place and theme for everyone, one official attempt per day.
@@ -794,7 +794,7 @@
 843	Back to the game
 844	Create a room
 845	Join
-846	3 rounds in the same city, with 5 minutes per round to photograph, pick and edit your 3 photos. The host chooses the rule that decides the winner.
+846	3 rounds, each in a different place, with 5 minutes per round to photograph, pick and edit your 3 photos. The host chooses the rule that decides the winner.
 847	Room code
 848	Copy the invitation link
 849	Type a city, an address… (e.g. Montpellier)

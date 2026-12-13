@@ -200,7 +200,7 @@
 204	Verkleinern (Klick auf das Bild, Taste F oder Esc)
 205	Vergrößern (Klick auf das Bild oder Taste F)
 206	Foto gelöscht · {0} übrig
-207	Im Duell werden alle 3 Runden in derselben Stadt gespielt.
+207	Im Duell wird der Ort während einer Runde nicht gewechselt.
 208	Modus „Nicht bewegen“: keine Reise.
 209	🌍 Überall auf der Welt
 210	„{0}“ suchen (Adresse, Ort, Koordinaten)
@@ -706,7 +706,7 @@
 734	5 Minuten
 735	pro Runde zum Fotografieren, Auswählen und Bearbeiten, über
 736	3 Runden
-737	in derselben Stadt. Der Gastgeber wählt die Regel, die den Sieger bestimmt: gegenseitige Bewertungen, Wert der Autos, KI-Jury, Seltenheit, Car Bingo oder Wanted. Wenn Sie versehentlich gehen, öffnen Sie „Live-Duell“ erneut, um zur Partie zurückzukehren.
+737	jede an einem anderen Ort. Der Gastgeber wählt die Regel, die den Sieger bestimmt: gegenseitige Bewertungen, Wert der Autos, KI-Jury, Seltenheit, Car Bingo oder Wanted. Wenn Sie versehentlich gehen, öffnen Sie „Live-Duell“ erneut, um zur Partie zurückzukehren.
 738	: Jedes erkannte Auto hakt die Felder des Rasters ab, die es erfüllt.
 739	: Finden und fotografieren Sie das gesuchte Fahrzeug, bevor die Zeit abläuft.
 740	: derselbe Ort und dasselbe Thema für alle, ein offizieller Versuch pro Tag.
@@ -814,7 +814,7 @@
 843	Zurück zur Partie
 844	Raum erstellen
 845	Beitreten
-846	3 Runden in derselben Stadt, mit 5 Minuten pro Runde zum Fotografieren, Auswählen und Bearbeiten Ihrer 3 Fotos. Der Gastgeber wählt die Regel, die den Sieger bestimmt.
+846	3 Runden, jede an einem anderen Ort, mit 5 Minuten pro Runde zum Fotografieren, Auswählen und Bearbeiten Ihrer 3 Fotos. Der Gastgeber wählt die Regel, die den Sieger bestimmt.
 847	Raumcode
 848	Einladungslink kopieren
 849	Geben Sie eine Stadt, eine Adresse ein… (z. B. Montpellier)
