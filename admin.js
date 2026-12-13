@@ -147,20 +147,78 @@
     if (!node) return;
     open(node);
   }
+  // bloc (paragraphe…) qui contient le texte : on édite tout le bloc, y compris les mots en couleur (<b>, <span>…)
+  const isInline = (el) => getComputedStyle(el).display.startsWith('inline');
+  function blockOf(node) {
+    let el = node.parentElement;
+    while (el && el !== document.body && isInline(el)) el = el.parentElement;
+    return el;
+  }
+  function partsOf(node) {
+    const blk = blockOf(node);
+    if (!blk || blk === document.body) return [{ node, hi: false }];
+    const w = document.createTreeWalker(blk, NodeFilter.SHOW_TEXT);
+    const list = [];
+    for (let x = w.nextNode(); x; x = w.nextNode()) {
+      if (!x.data.trim() || blockOf(x) !== blk || x.parentElement.closest('script,style,textarea,input,select,[translate="no"]')) continue;
+      list.push({ node: x, hi: x.parentElement !== blk });
+    }
+    return list.length && list.length <= 12 && list.some((p) => p.node === node) ? list : [{ node, hi: false }];
+  }
+  const norm = (v) => v.trim().replace(/\s+/g, ' ');
   function open(node) {
-    const shown = node.data.trim().replace(/\s+/g, ' ');
-    const key = window.TEXT_ORIGIN(shown);
-    cur = { node, key, shown, align: (window.TEXT_ALIGN && window.TEXT_ALIGN(key)) || '' };
+    const parts = partsOf(node).map((p) => {
+      const shown = norm(p.node.data);
+      return { ...p, shown, key: window.TEXT_ORIGIN(shown) };
+    });
+    const multi = parts.length > 1;
+    const key = parts[0].key;
+    cur = { node: parts[0].node, parts, multi, key, align: (window.TEXT_ALIGN && (parts.map((p) => window.TEXT_ALIGN(p.key)).find(Boolean))) || '' };
     cur.align0 = cur.align;
-    ui.querySelector('.adm-orig').textContent = key !== shown ? `Texte d'origine : « ${key} »` : (lang !== 'fr' ? `Langue : ${lang.toUpperCase()} (la modification ne vaut que pour cette langue)` : '');
-    ui.querySelector('.adm-msg').textContent = /\d/.test(key) ? 'Attention : si ce texte contient un nombre qui change, la modification ne s’appliquera que tant que le nombre reste le même.' : '';
+    // texte complet tel qu'affiché : espaces et retours à la ligne d'origine entre les morceaux
+    const gap = (x, y) => {
+      const r = document.createRange(); r.setStartAfter(x.node); r.setEndBefore(y.node);
+      if (r.cloneContents().querySelector('br')) return '\n';
+      return /\s$/.test(x.node.data) || /^\s/.test(y.node.data) || /\s/.test(r.toString()) ? ' ' : '';
+    };
+    const wrap = (p, v) => (p.hi ? '[' + v + ']' : v);
+    const joinAll = (f) => parts.map((p, i) => (i ? gap(parts[i - 1], p) : '') + wrap(p, f(p))).join('');
+    const orig = multi ? joinAll((p) => p.key) : key;
+    const shownAll = multi ? joinAll((p) => p.shown) : parts[0].shown;
+    const info = [];
+    if (orig !== shownAll) info.push(`Texte d'origine : « ${orig} »`);
+    else if (lang !== 'fr') info.push(`Langue : ${lang.toUpperCase()} (la modification ne vaut que pour cette langue)`);
+    ui.querySelector('.adm-orig').textContent = info.join(' ');
+    const warn = [];
+    if (multi) warn.push('Les passages entre [crochets] sont en couleur : garde les crochets (tu peux changer le texte dedans).');
+    if (parts.some((p) => /\d/.test(p.key))) warn.push('Si un nombre de ce texte change en jeu, la modification ne s’appliquera que tant que le nombre reste le même.');
+    ui.querySelector('.adm-msg').textContent = warn.join(' ');
     const ta = ui.querySelector('textarea');
-    ta.value = shown;
+    ta.value = shownAll;
     ui.hidden = false;
     showAlign();
     document.querySelectorAll('.adm-target').forEach((x) => x.classList.remove('adm-target'));
-    node.parentElement && node.parentElement.classList.add('adm-target');
+    const blk = multi ? blockOf(parts[0].node) : node.parentElement;
+    blk && blk.classList.add('adm-target');
+    // hauteur ajustée au texte complet
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(ta.scrollHeight + 4, window.innerHeight * 0.4) + 'px';
     ta.focus(); ta.select();
+  }
+  // texte saisi → un texte par morceau (les [crochets] délimitent les passages en couleur)
+  function splitParts(v) {
+    const out = [];
+    const re = /\[([^\[\]]*)\]/g;
+    let i = 0, m;
+    while ((m = re.exec(v))) {
+      const before = norm(v.slice(i, m.index));
+      if (before) out.push({ hi: false, v: before });
+      out.push({ hi: true, v: norm(m[1]) });
+      i = re.lastIndex;
+    }
+    const rest = norm(v.slice(i));
+    if (rest) out.push({ hi: false, v: rest });
+    return out;
   }
   function showAlign() {
     ui.querySelectorAll('[data-al]').forEach((b) => b.classList.toggle('on', !!cur && b.dataset.al === cur.align));
@@ -175,27 +233,38 @@
   async function act(a) {
     if (a === 'cancel' || !cur) return close();
     const msg = ui.querySelector('.adm-msg');
-    const val = a === 'reset' ? cur.key : ui.querySelector('textarea').value.trim().replace(/\s+/g, ' ');
-    if (!val) { msg.textContent = 'Le texte ne peut pas être vide.'; return; }
+    const parts = cur.parts;
+    let vals;
+    if (a === 'reset') vals = parts.map((p) => p.key);
+    else if (!cur.multi) vals = [norm(ui.querySelector('textarea').value)];
+    else {
+      const seg = splitParts(ui.querySelector('textarea').value);
+      if (seg.length !== parts.length || seg.some((x, i) => x.hi !== parts[i].hi)) {
+        msg.textContent = 'Garde le même découpage : ' + parts.filter((p) => p.hi).length + ' passage(s) en couleur entre [crochets], à la même place.';
+        return;
+      }
+      vals = seg.map((x) => x.v);
+    }
+    if (vals.some((v) => !v)) { msg.textContent = 'Le texte ne peut pas être vide.'; return; }
     const prev = JSON.stringify(all);
     all[lang] = all[lang] || {};
-    if (val === cur.key) delete all[lang][cur.key]; else all[lang][cur.key] = val;
+    parts.forEach((p, i) => { if (vals[i] === p.key) delete all[lang][p.key]; else all[lang][p.key] = vals[i]; });
     if (!Object.keys(all[lang]).length) delete all[lang];
-    // alignement : rangé à part (all._align[langue][texte d'origine]) ; « Texte d'origine » le remet par défaut
+    // alignement : rangé à part (all._align[langue][texte d'origine du 1er morceau]) ; « Texte d'origine » le remet par défaut
     const al = a === 'reset' ? '' : cur.align;
     all._align = all._align || {};
     all._align[lang] = all._align[lang] || {};
-    if (al) all._align[lang][cur.key] = al; else delete all._align[lang][cur.key];
+    parts.forEach((p) => delete all._align[lang][p.key]);
+    if (al) all._align[lang][cur.key] = al;
     if (!Object.keys(all._align[lang]).length) delete all._align[lang];
     if (!Object.keys(all._align).length) delete all._align;
     msg.textContent = 'Enregistrement…';
     try {
       await save();
-      const n = cur.node;
+      document.querySelectorAll('.adm-target').forEach((x) => x.classList.remove('adm-target'));
       // on remet le texte d'origine puis on laisse i18n.js appliquer la nouvelle version
-      n.parentElement && n.parentElement.classList.remove('adm-target');
-      n.data = n.data.match(/^\s*/)[0] + cur.key + n.data.match(/\s*$/)[0];
-      const back = val === cur.key;
+      parts.forEach((p) => { const n = p.node; n.data = n.data.match(/^\s*/)[0] + p.key + n.data.match(/\s*$/)[0]; });
+      const back = parts.every((p, i) => vals[i] === p.key);
       window.TEXTS_SET(all);
       close();
       if (typeof toast === 'function') toast(back ? 'Texte d’origine rétabli.' : 'Texte modifié pour tous les joueurs.', 2500);
