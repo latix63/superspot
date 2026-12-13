@@ -196,3 +196,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - Prix neufs, lot 16 (hors Europe : cars.com, nissan.co.jp) : Escape, Camry, G80, Ram 1500, Wrangler TJ, Note E13. Cache `?v=144`.
 - Prix neufs, lot 17 (italpassion.fr) : SF90, 296, F8, 488 Pista, Veneno. Cache `?v=145`.
 - Prix neufs, lot 18 (italpassion.fr) : LaFerrari Aperta, Huayra, Zonda, MC12, 458 Speciale/A, F50. Cache `?v=146`.
+- Prix neufs, lot 19 (carwhere.com, prix annoncés) : Regera, Jesko, CCX, Veyron, Divo, La Voiture Noire, Nevera. Cache `?v=147`.
