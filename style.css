@@ -2252,3 +2252,12 @@ body.adm-editing *:not(.adm-ui):not(.adm-ui *):hover { outline: 1px dashed rgba(
 @media (min-width: 720px) and (max-width: 999px) { .home-logo img { height: 56px; } }
 @media (max-width: 719px) { .home-logo img { height: 43px; } }
 @media (max-width: 380px) { .home-logo img { height: 36px; } }
+
+/* Listes déroulantes maison (dropdown.js) : toujours ouvertes vers le bas, même look que les <select> d'origine */
+.cp.dd { width: 100%; min-width: 0; }
+.cp.dd .dd-btn { padding: 9px 10px; border-radius: 8px; background: var(--field); border-color: var(--line); font: 500 .85rem var(--ui); gap: 8px; }
+.mode-field .cp.dd .dd-btn, .modal-box .cp.dd .dd-btn, .field .cp.dd .dd-btn { padding: 11px 12px; font-size: .95rem; }
+.cp.dd .dd-panel { max-height: min(60vh, 440px); font: 500 .9rem var(--ui); }
+.cp.dd .dd-opt, .cp.dd .dd-opt:first-child { padding: 8px 10px; align-items: center; }
+.cp.dd .dd-opt:disabled { opacity: .45; cursor: default; }
+.cp.dd .dd-group { top: -6px; }

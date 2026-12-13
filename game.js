@@ -141,13 +141,12 @@ function cityPicker(sel) {
     render();
     panel.hidden = false;
     btn.setAttribute('aria-expanded', 'true');
-    // ouvre vers le haut si la place manque en dessous (colonne de l'accueil paysage, bas d'écran)
-    panel.classList.remove('up');
-    const box = wrap.closest('.home-col'), lim = box && getComputedStyle(box).overflowY !== 'visible' ? box.getBoundingClientRect() : { top: 0, bottom: innerHeight };
-    const r = btn.getBoundingClientRect(), below = lim.bottom - r.bottom, above = r.top - lim.top;
-    if (below < panel.offsetHeight + 12 && above > below) panel.classList.add('up');
+    // toujours vers le bas (demande de l'utilisateur) : hauteur limitée à la place restante, la page défile si besoin
+    const room = innerHeight - btn.getBoundingClientRect().bottom - 16;
+    panel.style.maxHeight = `${Math.max(180, Math.min(440, room))}px`;
     const on = panel.querySelector('.cp-opt.on');
     if (on) { panel.scrollTop = on.offsetTop - panel.clientHeight / 2; on.focus({ preventScroll: true }); }
+    if (panel.getBoundingClientRect().bottom > innerHeight) panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   };
   const close = () => { panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
   btn.addEventListener('click', () => (panel.hidden ? open() : close()));
