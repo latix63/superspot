@@ -191,3 +191,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - Nuit du 12-13/12 : prix neufs lot 13 (M8, i8, SLS, 718 Cayman/Boxster, Carrera GT, GT-R, 350Z, LC, GT86 ; L'argus), 425/632. Cache `?v=139`.
 - Carrousel : 6e easter egg « Tuk-Tuk Royal » (tuk-tuk bleu/rouge → cuivre, dragon doré, néon turquoise) devant un marché de nuit de Bangkok (bg-17). Cache `?v=140`.
 - Prix neufs, lot 14 (L'argus) : NSX I/II, S2000, GranTurismo, F-Type, 4C, RC F, Model S. Cache `?v=141`.
+- Carrousel : BMW M4 (jaune → rose widebody, jantes BBS, néon rose) devant la porte de Brandebourg (bg-18). Cache `?v=142`.
