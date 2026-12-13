@@ -578,6 +578,10 @@
         <span>Clé Gemini <small class="muted">(facultatif : modèle exact et années)</small></span>
         <input id="gemini-key" type="password" placeholder="AIza… depuis aistudio.google.com/apikey" autocomplete="off" spellcheck="false">
       </label>
+      <details id="ai-diagnostics" class="field" hidden translate="no">
+        <summary>Diagnostic IA</summary>
+        <div class="mode-hint" id="ai-report"></div>
+      </details>
       <div class="field plate-field">
         <span>Ta plaque d'immatriculation</span>
         <div class="plate-pick" id="plate-pick" role="radiogroup" aria-label="Plaque d'immatriculation"></div>
@@ -611,14 +615,15 @@
 <script src="cars.js?v=167" defer></script>
 <script src="progress.js?v=167" defer></script>
 <script src="plates.js?v=167" defer></script>
-<script src="game.js?v=168" defer></script>
-<script src="jury.js?v=167" defer></script>
+<script src="gemini-quota.js?v=169" defer></script>
+<script src="game.js?v=169" defer></script>
+<script src="jury.js?v=169" defer></script>
 <script src="price-conv.js?v=167" defer></script>
 <script src="wikispec.js?v=167" defer></script>
 <script src="cardex-ui.js?v=167" defer></script>
 <script src="sync.js?v=167" defer></script>
 <script src="admin-media.js?v=167" defer></script>
-<script src="admin.js?v=167" defer></script>
+<script src="admin.js?v=169" defer></script>
 <script src="modes.js?v=167" defer></script>
 <script src="modes-ui.js?v=167" defer></script>
 <script src="dropdown.js?v=167" defer></script>

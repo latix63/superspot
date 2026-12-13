@@ -55,12 +55,31 @@ const precise={...quick,label:'Peugeot 308 III',value:21000};
     assert.equal(calls.length,4);
   }
   {
-    const {shoot,fast,hd,events}=setup();
-    const a=shoot('1'); hd.resolve(precise); await tick();
+    const {shoot,fast,calls,events}=setup();
+    const a=shoot('1');
+    fast.resolve({...quick,value:21000,color:'rouge',body:'berline',confidence:.90});
+    await a.result;
+    assert.deepEqual(calls,[512]);
     assert.equal(a.s.car.value,21000);
-    fast.resolve(quick); await tick();
-    assert.equal(a.s.car.value,21000);
+    assert.equal(a.s.car.years,'2021–');
     assert.equal(events.length,2);
+  }
+  {
+    const {ctx,shoot,fast,hd,calls}=setup();
+    const a=shoot('1');
+    fast.resolve({...quick,value:21000,color:'rouge',body:'berline',confidence:.70});
+    await tick();
+    assert.equal(ctx.preview(a.s).value,0);
+    hd.resolve(precise);await a.result;
+    assert.deepEqual(calls,[512,1024]);
+  }
+  {
+    const {ctx,shoot,fast,hd,calls}=setup();
+    const a=shoot('1');
+    fast.resolve({...quick,years:'2014-2019',value:21000,color:'rouge',body:'berline'});
+    await tick();
+    hd.resolve(precise);await a.result;
+    assert.deepEqual(calls,[512,1024]);
   }
   {
     const {ctx,shoot,fast,hd}=setup();
@@ -81,8 +100,8 @@ const precise={...quick,label:'Peugeot 308 III',value:21000};
     assert.equal(events.length,2);
   }
   {
-    const {ctx,shoot,hd,events}=setup();
-    const a=shoot('1');ctx.state.shots=[];hd.resolve(precise);await a.result;
+    const {ctx,shoot,fast,hd,events}=setup();
+    const a=shoot('1');ctx.state.shots=[];fast.resolve(null);hd.resolve(precise);await a.result;
     assert.deepEqual(events,[]);
   }
   console.log('Reconnaissance OK');
