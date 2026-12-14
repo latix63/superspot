@@ -1101,7 +1101,8 @@ function captureDates(data, id) {
 }
 function pickDate(it) {
   yearPicked = it.pano;
-  $('#year-cur').textContent = String(it.d.getFullYear());
+  const label = String(it.d.getFullYear());
+  if ($('#year-cur').textContent !== label) $('#year-cur').textContent = label;
   $('#btn-year').classList.add('picked');
   $('#btn-year').classList.remove('unavailable');
   $('#btn-year').title = yearLabel(it.d) + ' · Changer de date';
@@ -1117,31 +1118,40 @@ function yearsOnPano() {
   const id = state.pano.getPano();
   if (!id || id === yearPicked) return;
   yearPicked = '';
-  $('#year-cur').textContent = '…';
-  // Attendre la fin d'un déplacement rapide. Une réponse tardive ne doit pas ramener en arrière.
-  yearTimer = setTimeout(async () => {
+  // Laisser Street View enchaîner les pas sans changer le libellé ni la vue.
+  // Une seule vérification après la pause, même si les liens chargent lentement.
+  const current = () => request === yearRequest && state.pano.getPano() === id &&
+    !state.noMove && !state.aiming && $('#screen-game').classList.contains('active');
+  async function checkYear() {
+    if (!current()) return;
+    if (stepKeys.held.length) {
+      yearTimer = setTimeout(checkYear, 250);
+      return;
+    }
     let data;
-    try { ({ data } = await state.sv.getPanorama({ pano: id })); } catch { /* vue actuelle conservée */ }
-    if (request !== yearRequest || state.pano.getPano() !== id || state.noMove ||
-        !$('#screen-game').classList.contains('active') || state.aiming) return;
+    try { ({ data } = await state.sv.getPanorama({ pano: id })); }
+    catch { return; } // Une panne ne signifie pas que l'année est absente.
+    if (!current()) return;
+    if (stepKeys.held.length) { yearsOnPano(); return; }
     const dates = captureDates(data, id);
     const year = preferredDate.getFullYear();
-    const distance = x => Math.abs(x.d - preferredDate);
-    const best = dates.filter(x => x.d.getFullYear() === year)
-      .sort((a, b) => distance(a) - distance(b))[0];
+    const matches = dates.filter(x => x.d.getFullYear() === year);
+    // Garder le panorama déjà affiché, même si un autre mois est plus proche.
+    const best = matches.find(x => x.pano === id) ||
+      matches.sort((a, b) => Math.abs(a.d - preferredDate) - Math.abs(b.d - preferredDate))[0];
     if (best) { pickDate(best); return; }
-    const current = dates.find(x => x.pano === id);
-    if (!$('#btn-year').classList.contains('unavailable')) {
-      toast(`${year} indisponible ici. Reprise dès que possible.`, 2800);
-    }
-    $('#year-cur').textContent = current ? String(current.d.getFullYear()) + ' *' : 'Date ?';
+    const actual = dates.find(x => x.pano === id);
+    yearPicked = id;
     $('#btn-year').classList.add('unavailable');
-    $('#btn-year').title = `${year} indisponible ici. Reprise dès que possible.`;
-  }, 350);
+    $('#btn-year').title = (actual ? yearLabel(actual.d) + ' · ' : '') +
+      `${year} indisponible ici. Reprise dès que possible.`;
+  }
+  yearTimer = setTimeout(checkYear, 850);
 }
 function dismissYears() {
+  const wasOpen = !$('#year-panel').hidden;
   closeYears();
-  if (preferredDate && $('#year-cur').textContent === '…') yearsOnPano();
+  if (wasOpen && preferredDate) yearsOnPano();
 }
 function closeYears() {
   const panel = $('#year-panel');

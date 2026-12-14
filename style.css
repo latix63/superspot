@@ -2300,7 +2300,9 @@ body.adm-editing *:not(.adm-ui):not(.adm-ui *):hover { outline: 1px dashed rgba(
 .hud-year { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); }
 .year-btn { height: 36px; display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; border-radius: 12px; cursor: pointer;
   background: rgba(10, 11, 14, .72); border: 1px solid rgba(255, 255, 255, .18); color: #fff; font: 700 .9rem var(--ui); white-space: nowrap; }
-.year-btn:hover, .year-btn[aria-expanded="true"] { border-color: var(--neon-cyan); box-shadow: 0 0 0 1px var(--neon-cyan), 0 0 14px rgba(37, 230, 255, .3); }
+.year-btn:hover, .year-btn[aria-expanded="true"] { background: rgba(10, 11, 14, .88); }
+.year-btn:focus-visible, .year-panel .year-opt:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+.year-panel .year-opt.on { background: rgba(255,255,255,.13); box-shadow: none; font-weight: 700; }
 .year-panel { left: 50%; transform: translateX(-50%); right: auto; min-width: 170px; }
 .year-panel .cp-opt { padding: 8px 12px; align-items: center; }
 .year-wait { padding: 10px 12px; color: var(--muted); font-size: .85rem; max-width: 240px; }
@@ -2335,8 +2337,8 @@ body.adm-editing *:not(.adm-ui):not(.adm-ui *):hover { outline: 1px dashed rgba(
 #minimap .minimap-size { display: grid; width: 32px; height: 32px; top: 6px; right: 6px; }
 #minimap .minimap-size[aria-pressed="true"] { border-color: var(--neon-cyan); color: var(--neon-cyan); }
 body.pv-open #minimap { display: none; }
-.year-btn.picked { border-color: var(--neon-cyan); }
-.year-btn.unavailable { color: var(--gold); border-color: currentColor; }
+.year-btn.unavailable { color: var(--gold); }
+.year-btn.unavailable::after { content: '*'; position: absolute; right: 4px; }
 .year-panel { width: min(232px, 80vw); }
 @media (min-width:761px) {
   .hud-top .compass { width: min(300px, 24vw); height: 36px; border-radius: 22px; background: rgba(13,17,25,.68); }
