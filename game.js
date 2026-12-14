@@ -450,6 +450,7 @@ function renderTimedBar() {
 
 // Démarre une séance photo : soit vers une ville (spot), soit au départ imposé d'un duel (start)
 async function beginSession({ spot, start, oppName }) {
+  clearYearChoice();
   clearSolo();
   stopTimed();
   state.shots = [];
@@ -495,10 +496,42 @@ function applyMoveMode() {
   closeTravelMenu();
   $('#btn-back-start').hidden = fixed;
   $('#hud-mode').hidden = !fixed;
+  yearsOnPano();
   if (state.pano) state.pano.setOptions({ linksControl: !fixed, clickToGo: !fixed });
 }
 
 // ---------- Mini-carte ----------
+function bindMinimap() {
+  const box = $('#minimap'), button = $('#btn-minimap-size');
+  let pinned = false, hoverTimer;
+  function size(big) {
+    clearTimeout(hoverTimer);
+    box.classList.toggle('big', big);
+    button.setAttribute('aria-pressed', String(pinned));
+    button.title = pinned ? 'Réduire la mini-carte' : big ? 'Épingler la carte' : 'Agrandir la mini-carte';
+    button.setAttribute('aria-label', button.title);
+    button.querySelector('span').textContent = pinned ? '⤡' : big ? '⚑' : '⤢';
+  }
+  box.addEventListener('pointerenter', e => {
+    if (e.pointerType === 'mouse' && !pinned) hoverTimer = setTimeout(() => size(true), 120);
+  });
+  box.addEventListener('pointerleave', () => { if (!pinned) size(false); });
+  button.addEventListener('click', () => { pinned = !pinned; size(pinned); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && box.classList.contains('big') && !anyModalOpen()) {
+      e.stopPropagation();
+      pinned = false;
+      size(false);
+    }
+  }, true);
+  box.addEventListener('transitionend', e => {
+    if (e.target === box && e.propertyName === 'width' && state.minimap && state.pano?.getPosition()) {
+      state.minimap.setCenter(state.pano.getPosition());
+    }
+  });
+  return () => { pinned = false; size(false); };
+}
+
 function initMinimap() {
   const box = $('#minimap');
   if (state.demo || !window.google || !google.maps) { box.hidden = true; return; }
@@ -508,15 +541,6 @@ function initMinimap() {
   for (const [id, d] of [['#btn-minimap-in', 1], ['#btn-minimap-out', -1]]) {
     $(id).addEventListener('click', (e) => { e.stopPropagation(); state.minimap.setZoom(clamp(Math.round(state.minimap.getZoom()) + d, 1, 21)); });
   }
-  // sur mobile : bouton pour agrandir / réduire la mini-carte (le survol n'existe pas au doigt)
-  $('#btn-minimap-size').addEventListener('click', (e) => {
-    e.stopPropagation();
-    const big = box.classList.toggle('big');
-    $('#btn-minimap-size').setAttribute('aria-pressed', big);
-    $('#btn-minimap-size').setAttribute('aria-label', big ? 'Réduire la mini-carte' : 'Agrandir la mini-carte');
-    $('#btn-minimap-size span').textContent = big ? '⤡' : '⤢';
-    setTimeout(() => { const pos = state.pano && state.pano.getPosition(); if (pos && state.minimap) state.minimap.panTo(pos); }, 230);
-  });
   state.minimap = new google.maps.Map($('#minimap-map'), {
     // molette et pincement sans Ctrl (comme sur GeoGuessr), du monde entier (zoom 1) jusqu'à la rue (zoom 21)
     zoom: 16, minZoom: 1, maxZoom: 21, disableDefaultUI: true, clickableIcons: false, keyboardShortcuts: false,
@@ -991,7 +1015,7 @@ function onStepKeyDown(e) {
     return;
   }
   if (!canStep()) return;
-  if (e.target.closest && e.target.closest('input, textarea, select, .travel-menu, .modal')) return;
+  if (e.target.closest && e.target.closest('input, textarea, select, .travel-menu, .modal, .year-panel')) return;
   e.preventDefault();
   e.stopPropagation();
   if (e.repeat) return;
@@ -1056,14 +1080,68 @@ function panoYears(data) {
   return list.sort((a, b) => b.d - a.d);
 }
 const yearLabel = (d) => d.toLocaleDateString(LOC, { month: 'short', year: 'numeric' });
-let yearPicked = '';
+// Seule une sélection explicite active la recherche pendant les déplacements.
+let preferredDate = null, yearPicked = '', yearTimer, yearRequest = 0;
+function clearYearChoice() {
+  clearTimeout(yearTimer);
+  yearRequest++;
+  preferredDate = null;
+  yearPicked = '';
+  $('#year-cur').textContent = 'Année';
+  $('#btn-year').classList.remove('picked', 'unavailable');
+  $('#btn-year').title = 'Voir cette rue à une autre date';
+}
+function captureDates(data, id) {
+  const list = panoYears(data);
+  const match = /^(\d{4})(?:-(\d{2}))?$/.exec(data?.imageDate || '');
+  if (match && !list.some(x => x.pano === id)) {
+    list.push({ pano: id, d: new Date(+match[1], (+match[2] || 1) - 1, 1) });
+  }
+  return list.sort((a, b) => b.d - a.d);
+}
+function pickDate(it) {
+  yearPicked = it.pano;
+  $('#year-cur').textContent = String(it.d.getFullYear());
+  $('#btn-year').classList.add('picked');
+  $('#btn-year').classList.remove('unavailable');
+  $('#btn-year').title = yearLabel(it.d) + ' · Changer de date';
+  if (it.pano !== state.pano.getPano()) state.pano.setPano(it.pano);
+}
 function yearsOnPano() {
   const box = $('#hud-year');
-  if (!box) return;
+  clearTimeout(yearTimer);
+  const request = ++yearRequest;
   box.hidden = state.demo || !state.pano || !!state.noMove;
   closeYears();
-  // la rue a changé (déplacement) : le bouton revient à « Année », sauf si c'est l'image choisie dans la liste
-  if (state.pano && state.pano.getPano() !== yearPicked) { yearPicked = ''; $('#year-cur').textContent = 'Année'; $('#btn-year').classList.remove('picked'); }
+  if (box.hidden || !preferredDate) return;
+  const id = state.pano.getPano();
+  if (!id || id === yearPicked) return;
+  yearPicked = '';
+  $('#year-cur').textContent = '…';
+  // Attendre la fin d'un déplacement rapide. Une réponse tardive ne doit pas ramener en arrière.
+  yearTimer = setTimeout(async () => {
+    let data;
+    try { ({ data } = await state.sv.getPanorama({ pano: id })); } catch { /* vue actuelle conservée */ }
+    if (request !== yearRequest || state.pano.getPano() !== id || state.noMove ||
+        !$('#screen-game').classList.contains('active') || state.aiming) return;
+    const dates = captureDates(data, id);
+    const year = preferredDate.getFullYear();
+    const distance = x => Math.abs(x.d - preferredDate);
+    const best = dates.filter(x => x.d.getFullYear() === year)
+      .sort((a, b) => distance(a) - distance(b))[0];
+    if (best) { pickDate(best); return; }
+    const current = dates.find(x => x.pano === id);
+    if (!$('#btn-year').classList.contains('unavailable')) {
+      toast(`${year} indisponible ici. Reprise dès que possible.`, 2800);
+    }
+    $('#year-cur').textContent = current ? String(current.d.getFullYear()) + ' *' : 'Date ?';
+    $('#btn-year').classList.add('unavailable');
+    $('#btn-year').title = `${year} indisponible ici. Reprise dès que possible.`;
+  }, 350);
+}
+function dismissYears() {
+  closeYears();
+  if (preferredDate && $('#year-cur').textContent === '…') yearsOnPano();
 }
 function closeYears() {
   const panel = $('#year-panel');
@@ -1072,26 +1150,30 @@ function closeYears() {
 }
 async function openYears() {
   const panel = $('#year-panel'), btn = $('#btn-year');
-  if (!panel.hidden) { closeYears(); return; }
+  if (!panel.hidden) { dismissYears(); return; }
   const id = state.pano && state.pano.getPano();
   if (!id) return;
+  closeTravelMenu();
+  clearTimeout(yearTimer);
+  const request = ++yearRequest;
   btn.setAttribute('aria-expanded', 'true');
   panel.innerHTML = '<div class="year-wait">Recherche des autres années…</div>';
   panel.hidden = false;
   let data = null;
   try { ({ data } = await state.sv.getPanorama({ pano: id })); } catch (e) { console.warn('Années Street View indisponibles', e); }
-  if (panel.hidden || state.pano.getPano() !== id) return;
-  const list = panoYears(data);
-  if (data && data.imageDate && !list.some((x) => x.pano === id)) {
-    const [y, m] = String(data.imageDate).split('-').map(Number);
-    if (y) list.unshift({ pano: id, d: new Date(y, (m || 1) - 1, 1) });
-    list.sort((a, b) => b.d - a.d);
+  if (request !== yearRequest || panel.hidden || state.pano.getPano() !== id) return;
+  const list = captureDates(data, id);
+  panel.innerHTML = '';
+  if (preferredDate) {
+    const reset = el('button', 'cp-opt year-opt', `Ne plus suivre ${preferredDate.getFullYear()}`);
+    reset.type = 'button';
+    reset.setAttribute('role', 'option');
+    reset.addEventListener('click', () => { clearYearChoice(); closeYears(); btn.focus(); });
+    panel.appendChild(reset);
   }
   if (list.length < 2) {
-    panel.innerHTML = `<div class="year-wait">Pas d'autre année de prise de vue ici.${list[0] ? `<small translate="no">${esc(yearLabel(list[0].d))}</small>` : ''}</div>`;
-    return;
+    panel.appendChild(el('div', 'year-wait', data ? "Pas d'autre année de prise de vue ici." : 'Dates indisponibles. Réessaie dans un instant.'));
   }
-  panel.innerHTML = '';
   for (const it of list) {
     const b = el('button', 'cp-opt year-opt' + (it.pano === id ? ' on' : ''), esc(yearLabel(it.d)));
     b.type = 'button';
@@ -1099,11 +1181,9 @@ async function openYears() {
     b.setAttribute('aria-selected', it.pano === id ? 'true' : 'false');
     b.addEventListener('click', () => {
       closeYears();
-      if (it.pano === state.pano.getPano()) return;
-      yearPicked = it.pano;
-      $('#year-cur').textContent = String(it.d.getFullYear());
-      $('#btn-year').classList.add('picked');
-      state.pano.setPano(it.pano); // même point de vue : seule la date change
+      preferredDate = it.d;
+      pickDate(it);
+      btn.focus();
     });
     panel.appendChild(b);
   }
@@ -1158,6 +1238,7 @@ function updateCompass(heading) {
 function backToStart() {
   const o = state.origin;
   if (!o || anyModalOpen() || state.noMove) return;
+  clearYearChoice();
   setHudSpot(o.spot);
   if (state.demo) {
     state.demoView = { heading: o.heading, zoom: 1, seed: o.seed };
@@ -1301,7 +1382,9 @@ function warmGemini() {
   }
 }
 function setAiming(on) {
+  const wasAiming = state.aiming;
   state.aiming = !!on;
+  if (wasAiming && !state.aiming && preferredDate) yearsOnPano();
   if (state.aiming) warmGemini();
   $('#viewfinder').classList.toggle('aiming', state.aiming);
   $('#btn-shutter').classList.toggle('aiming', state.aiming);
@@ -4422,6 +4505,14 @@ function quitGame() {
 
 function bind() {
   initHeroFan();
+  const collapseMap = bindMinimap();
+  for (const [id, delta] of [['#street-in', .5], ['#street-out', -.5]]) {
+    $(id).addEventListener('click', () => setZoom(getZoom() + delta));
+  }
+  $('#btn-shutter').addEventListener('click', collapseMap);
+  $('#btn-develop').addEventListener('click', collapseMap);
+  $('#btn-gear').addEventListener('click', collapseMap);
+  document.addEventListener('keydown', e => { if (e.code === 'Space') collapseMap(); });
   $('#btn-shutter').addEventListener('click', pressShutter);
   $('#hud-loc').addEventListener('click', toggleTravelMenu);
   $('#travel-search').addEventListener('input', renderTravelMenu);
@@ -4487,10 +4578,10 @@ function bind() {
   $('#btn-pause-quit').addEventListener('click', quitGame);
   $('#btn-gear').addEventListener('click', openPause);
   $('#btn-year').addEventListener('click', openYears);
-  document.addEventListener('pointerdown', (e) => { if (!$('#year-panel').hidden && !$('#hud-year').contains(e.target)) closeYears(); });
+  document.addEventListener('pointerdown', (e) => { if (!$('#year-panel').hidden && !$('#hud-year').contains(e.target)) dismissYears(); });
   $('#hud-year').addEventListener('keydown', (e) => {
     if ($('#year-panel').hidden) return;
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeYears(); $('#btn-year').focus(); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dismissYears(); $('#btn-year').focus(); }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault(); e.stopPropagation();
       const opts = [...$('#year-panel').querySelectorAll('.year-opt')];
@@ -4527,6 +4618,7 @@ function bind() {
   addEventListener('keyup', onStepKeyUp, true);
   addEventListener('blur', () => { stepKeys.held = []; });
   document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && e.target.closest?.('#hud-year, #minimap')) return;
     if (e.key === 'Escape') onEscape();
     if (e.key === 'ArrowLeft') moveRating(-1);
     if (e.key === 'ArrowRight') moveRating(1);
