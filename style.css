@@ -140,7 +140,6 @@ details.rules { margin: 18px 0 0; }
 .film i { width: 12px; height: 18px; border-radius: 2px; background: var(--gold); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .25); }
 .film i.used { background: #3a3d44; }
 .zoom { display: flex; gap: 8px; width: 220px; }
-.hud-bottom .right { display: flex; align-items: flex-end; gap: 12px; width: 220px; justify-content: flex-end; }
 .strip { display: flex; gap: 4px; }
 .strip img { width: 48px; height: 30px; object-fit: cover; border-radius: 4px; border: 1px solid rgba(255, 255, 255, .3); }
 
@@ -315,7 +314,7 @@ body[data-screen="screen-game"] #duel-bar { bottom: auto; top: 62px; }
 
 @media (max-width: 860px) {
   .editor, .verdict { grid-template-columns: 1fr; }
-  .zoom, .hud-bottom .right { width: auto; }
+  .zoom { width: auto; }
   .strip { display: none; }
   .loc-city { font-size: 1.3rem; }
 }
@@ -748,19 +747,18 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
   .film-count b { font-family: var(--display); font-style: italic; font-size: 1.35rem; }
   .film-count small { color: rgba(255, 255, 255, .6); font-size: .8rem; }
 
-  /* --- bas : zoom | déclencheur | développer, toujours sur une ligne --- */
+  /* --- bas : zoom et déclencheur --- */
   .hud-bottom {
     display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 8px;
     padding: 10px 10px calc(12px + env(safe-area-inset-bottom));
   }
   .zoom { gap: 6px; width: auto; }
   .zoom .btn.round { width: 40px; height: 40px; }
-  .hud-bottom .right { width: auto; min-width: 0; justify-content: flex-end; }
   #btn-develop { height: 40px; padding: 0 12px; font-size: .85rem; min-width: 0; max-width: 100%; }
   #btn-develop .dev-n { display: none; }
   #btn-shutter { width: 68px; height: 68px; }
 
-  /* --- mini-carte plus petite, au-dessus du zoom --- */
+  /* --- mini-carte plus petite, à droite --- */
   .minimap { left: 10px; bottom: calc(76px + env(safe-area-inset-bottom)); width: 118px; height: 84px; }
 
   body.pv-open .minimap { display: none; }
@@ -2322,25 +2320,22 @@ body.adm-editing *:not(.adm-ui):not(.adm-ui *):hover { outline: 1px dashed rgba(
 #screen-home:not(.active) .app-version { display: none; }
 
 /* Autres années de prise de vue Street View (bouton à côté du nom de la ville) */
-.hud-year { position: relative; align-self: center; }
-.year-btn { height: var(--hud-h); display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; border-radius: 12px; cursor: pointer;
+.hud-year { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); }
+.year-btn { height: 36px; display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; border-radius: 12px; cursor: pointer;
   background: rgba(10, 11, 14, .72); border: 1px solid rgba(255, 255, 255, .18); color: #fff; font: 700 .9rem var(--ui); white-space: nowrap; }
 .year-btn:hover, .year-btn[aria-expanded="true"] { border-color: var(--neon-cyan); box-shadow: 0 0 0 1px var(--neon-cyan), 0 0 14px rgba(37, 230, 255, .3); }
-.year-panel { left: 0; right: auto; min-width: 170px; }
+.year-panel { left: 50%; transform: translateX(-50%); right: auto; min-width: 170px; }
 .year-panel .cp-opt { padding: 8px 12px; align-items: center; }
 .year-wait { padding: 10px 12px; color: var(--muted); font-size: .85rem; max-width: 240px; }
-/* mobile : sous le nom de la ville (qui garde toute sa place), icône seule ; l'année choisie reste affichée */
 @media (max-width: 760px) {
-  .hud-year { position: absolute; left: 0; top: calc(100% + 8px); }
-  .year-btn { height: 36px; padding: 0 11px; font-size: .8rem; }
-  .year-btn span { display: none; } .year-btn.picked span { display: inline; }
+  .hud-year { top: calc(78px + env(safe-area-inset-top)); }
+  .year-btn { padding: 0 9px; font-size: .8rem; }
 }
 .year-wait small { display: block; margin-top: 4px; color: #fff; font-weight: 600; }
-.hud-top:has(.year-panel:not([hidden])) { z-index: 5; } /* liste des années au-dessus des messages */
+.hud-top:has(.year-panel:not([hidden])) { z-index: 10; } /* liste des années au-dessus des messages */
 
 /* SuperSpot v180 — navigation à gauche, carte et développement à droite */
 .hud-bottom { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; }
-.hud-bottom .right { justify-self: end; }
 .hud-bottom .zoom {
   display: grid; grid-template-columns: repeat(2, 42px); gap: 10px; align-items: end;
   width: fit-content; margin-bottom: 56px; pointer-events: none;
@@ -2368,8 +2363,9 @@ body.pv-open #minimap { display: none; }
 .year-panel { width: min(232px, 80vw); }
 @media (min-width:761px) {
   .hud-top .compass { width: min(300px, 24vw); height: 36px; border-radius: 22px; background: rgba(13,17,25,.68); }
-  .hud-top .loc { max-width: min(320px, calc(38vw - 130px)); min-width: 0; }
-  .hud-year .year-panel { left: auto; right: 0; }
+  .hud-top .loc { max-width: min(320px, calc(38vw - 30px)); min-width: 0; }
+  #minimap { bottom: 36px; }
+
 }
 @media (max-width:760px) {
   .hud-top { grid-template-columns: minmax(0,1fr) auto; }
@@ -2383,7 +2379,7 @@ body.pv-open #minimap { display: none; }
   .hud-bottom .zoom { display: flex; gap: 5px; margin-bottom: 48px; }
   .street-zoom { display: flex; }
   .street-zoom button + button { border: none; border-left: 1px solid var(--glass-line); }
-  #minimap { height: 85px; }
+  #minimap { height: 85px; bottom: calc(44px + env(safe-area-inset-bottom)); }
   #minimap.big { height: max(90px, calc(100dvh - 200px)); width: 61vw; }
 }
 @media (prefers-reduced-motion: reduce) { #minimap { transition: none; } }
@@ -2391,7 +2387,17 @@ body.pv-open #minimap { display: none; }
 /* Dégager le déclencheur quand la carte passe au-dessus du centre. */
 #minimap.big ~ .hud-bottom .shutter-hint { visibility: hidden; }
 #minimap.big ~ .hud-bottom #btn-shutter { position: relative; z-index: 3; }
-@media (min-width: 761px) and (max-width: 1100px) {
-  .hud-top .loc { max-width: calc(38vw - 150px); }
-  .hud-top .year-btn { padding-inline: 9px; }
+
+/* La sélection prolonge la pellicule, même lorsque la carte est épinglée. */
+.film-tools { display: grid; gap: 6px; align-self: start; }
+#btn-develop { display: flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 10px; font-size: .88rem; }
+#btn-develop .dev-n { font-size: .78rem; font-variant-numeric: tabular-nums; background: rgba(0,0,0,.24); padding: 2px 6px; border-radius: 12px; }
+body[data-screen="screen-game"]:has(#hud-year:not([hidden])) #duel-bar { top: 104px; }
+@media (max-width: 760px) {
+  #btn-develop .dev-detail { display: none; }
+  #btn-develop { padding: 0 7px; gap: 4px; font-size: .8rem; }
+  .film-tools { width: 96px; }
+  .film-tools .film-count { height: 44px; }
+  .hud-top .loc { min-width: 0; }
+  body[data-screen="screen-game"]:has(#hud-year:not([hidden])) #duel-bar { top: calc(120px + env(safe-area-inset-top)); }
 }
