@@ -369,7 +369,7 @@ async function startGame(timedMs, mode) {
   state.daily = (mode && mode.daily) || null;
   state.gameTimed = !mode && Number.isFinite(timedMs) && timedMs > 0;
   const choice = $('#dest').value;
-  const spot = (mode && mode.spot) || (choice === 'random' ? pick(SPOTS) : spotById(choice));
+  const spot = mode ? mode.spot : choice === 'random' ? null : spotById(choice);
   state.noMove = false;
   try {
     await beginSession({ spot });
@@ -456,6 +456,8 @@ async function beginSession({ spot, start, oppName }) {
   state.selected = [];
   state.edits = {};
   state.start = null;
+  state.origin = null;
+  state.spot = null;
   state.imgCache.clear();
   recognitionCache.clear();
   show('screen-game');
@@ -469,8 +471,20 @@ async function beginSession({ spot, start, oppName }) {
     initPano();
   }
   applyMoveMode();
-  if (start) await travelToStart(start, oppName);
-  else await travelTo(spot);
+  if (start) return travelToStart(start, oppName);
+  if (!spot) {
+    // Tirage sans remise, limité à quatre villes comme en duel.
+    const pool = [...SPOTS];
+    for (let i = 0; i < 4 && pool.length; i++) {
+      const candidate = pick(pool);
+      pool.splice(pool.indexOf(candidate), 1);
+      if (await travelTo(candidate, true)) return;
+    }
+    throw new Error('Impossible de trouver une rue de départ. Réessaie.');
+  }
+  const found = await travelTo(spot, true);
+  // En duel, l’hôte gère les nouvelles tentatives entre les manches.
+  if (!found && !state.live) throw new Error(`Pas de Street View trouvée à ${spot.name}, essaie une autre ville.`);
 }
 
 // Mode « sans bouger » : on photographie uniquement depuis le point de départ
@@ -812,11 +826,14 @@ async function findPanorama(lat, lng, wide) {
       const { data } = await state.sv.getPanorama({
         location: { lat, lng },
         radius,
-        source,
+        sources: [source],
         preference: google.maps.StreetViewPreference.NEAREST,
       });
-      if (data && data.location && data.links && data.links.length) return data;
-    } catch (e) { /* aucune image à ce rayon, on élargit */ }
+      if (data?.location?.pano && data.links?.some(link => link?.pano)) return data;
+    } catch (e) {
+      // Ne pas multiplier les requêtes en cas de panne ou de refus de l’API.
+      if (!String(e?.code || e?.status || e).includes('ZERO_RESULTS')) throw e;
+    }
   }
   return null;
 }
@@ -837,20 +854,33 @@ function setHudSpot(spot) {
   sendStatus();
 }
 
-async function travelTo(spot) {
-  setHudSpot(spot);
+async function travelTo(spot, starting = false) {
+  try {
+    return await loadDestination(spot, starting);
+  } catch (e) {
+    if (starting) throw e;
+    console.warn('Street View', e);
+    toast('Impossible de trouver une rue de départ. Réessaie.', 3500);
+    return false;
+  } finally {
+    setLoading(false);
+  }
+}
+
+async function loadDestination(spot, starting) {
   closeModal('#modal-travel');
   // défi du jour : point et orientation de départ identiques pour tous
   const heading = spot.fixedHeading != null ? spot.fixedHeading : rand(0, 360);
 
   if (state.demo) {
+    setHudSpot(spot);
     state.demoView = { heading, zoom: 1, seed: Math.floor(rand(1, 99999)) };
     if (!state.start) state.start = { s: spot.id, d: state.demoView.seed, h: r1(heading) };
     state.origin = { spot, heading, seed: state.demoView.seed };
     drawDemo();
     updateFocal();
     toast(`Bienvenue à ${spot.name} !`);
-    return;
+    return true;
   }
 
   setLoading(true, `Direction ${spot.name}…`);
@@ -875,17 +905,18 @@ async function travelTo(spot) {
     if (data && lv && !spot.world) lv.usedPts = [...(lv.usedPts || []), `${spot.id}|${[lat, lng]}`];
     if (data) break;
   }
-  setLoading(false);
   if (!data) {
-    toast(`Pas de Street View trouvée à ${spot.name}, essaie une autre ville.`, 3500);
-    if (spot.world && state.origin && state.origin.spot) setHudSpot(state.origin.spot);
-    return;
+    if (!starting) toast(`Pas de Street View trouvée à ${spot.name}, essaie une autre ville.`, 3500);
+    return false;
   }
+  // Conserver la ville et le point de retour précédents jusqu’à trouver une rue.
+  setHudSpot(spot);
+  state.origin = { spot, pano: data.location.pano, heading };
   showPano(data.location.pano, heading);
   if (spot.world) try { localStorage.setItem(LAST_WORLD, JSON.stringify({ lat: spot.points[0][0], lng: spot.points[0][1] })); rememberWorld(spot); } catch (e) { /* rien */ }
-  state.origin = { spot, pano: data.location.pano, heading };
   if (!state.start) state.start = { s: spot.id, p: data.location.pano, h: r1(heading) };
   toast(`Bienvenue à ${spot.name} !`);
+  return true;
 }
 
 // Départ imposé par un duel : même rue, même direction que l'adversaire
@@ -2716,7 +2747,7 @@ function packShot(s) {
   return o;
 }
 function unpackShot(o, id, by) {
-  const spot = spotById(o.s);
+  const spot = RETIRED_SPOTS.find(s => s.id === o.s) || spotById(o.s);
   const shot = {
     id, by, spotId: spot.id, city: spot.name, place: spot.place,
     pano: o.p, seed: o.d, heading: o.h, pitch: o.t, fov: o.f,
@@ -2773,7 +2804,7 @@ function saveSolo() {
 function loadSolo() {
   try {
     const sv = JSON.parse(localStorage.getItem(SOLO_KEY) || 'null');
-    if (sv && sv.spotId && !!sv.demo === state.demo && Date.now() - sv.t < SOLO_TTL && spotById(sv.spotId)) return sv;
+    if (sv && sv.spotId && !!sv.demo === state.demo && Date.now() - sv.t < SOLO_TTL && spotById(sv.spotId).id === sv.spotId) return sv;
   } catch (e) { /* illisible */ }
   return null;
 }
@@ -2820,7 +2851,7 @@ async function resumeSolo(sv) {
       state.pano.setPov({ heading: v.h, pitch: v.t || 0 });
       state.pano.setZoom(v.z || 1);
     } else if (o.p) showPano(o.p, o.h || 0);
-    else { setLoading(false); await travelTo(spot); }
+    else if (!await travelTo(spot)) return false;
     setLoading(false);
     renderFilm();
     renderStrip();

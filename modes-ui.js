@@ -38,8 +38,8 @@ function fillDest(sel, recommended = [], imposed = false) {
   box.value = 'home';
 }
 function destSpot(v) {
-  if (v === 'home') { const h = $('#dest').value; return h === 'random' || h === 'world' ? pick(SPOTS) : spotById(h); }
-  if (v === 'random') return pick(SPOTS);
+  if (v === 'home') { const h = $('#dest').value; return h === 'random' || h === 'world' ? null : spotById(h); }
+  if (v === 'random') return null;
   return spotById(v);
 }
 const newSeed = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
@@ -341,14 +341,16 @@ async function startDaily() {
   const ch = dailyToday();
   const base = spotById(ch.spot);
   const spot = { ...base, points: [base.points[ch.point]], fixedHeading: ch.heading };
-  const official = MX.dailyBegin(profile, ch.day);
-  if (official) saveProfile();
   closeModal('#modal-daily');
-  const ok = await startGame(ch.ms, { spot, daily: { ...ch, official } });
+  const ok = await startGame(ch.ms, { spot, daily: { ...ch, official: false } });
   renderDailyButton();
   return ok;
 }
 function dailyStarted(resumed) {
+  if (!resumed) {
+    state.daily.official = MX.dailyBegin(profile, state.daily.day);
+    if (state.daily.official) saveProfile();
+  }
   applyMoveMode();
   renderTimedBar();
   if (!resumed) toast(`📅 Défi du jour${state.daily.official ? '' : ' (entraînement)'} : ${fmtClock(state.daily.ms)}. Thème : ${MX.criterion(state.daily.theme).label.toLowerCase()} (points ×2) !`, 4000);
