@@ -2310,3 +2310,20 @@ body.adm-editing *:not(.adm-ui):not(.adm-ui *):hover { outline: 1px dashed rgba(
 .app-version { position: fixed; right: 30px; bottom: 8px; z-index: 5; pointer-events: none; font: 600 .72rem var(--ui); letter-spacing: .04em; color: rgba(255, 255, 255, .45); }
 .app-version:empty { display: none; }
 #screen-home:not(.active) .app-version { display: none; }
+
+/* Autres années de prise de vue Street View (bouton à côté du nom de la ville) */
+.hud-year { position: relative; align-self: center; }
+.year-btn { height: var(--hud-h); display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; border-radius: 12px; cursor: pointer;
+  background: rgba(10, 11, 14, .72); border: 1px solid rgba(255, 255, 255, .18); color: #fff; font: 700 .9rem var(--ui); white-space: nowrap; }
+.year-btn:hover, .year-btn[aria-expanded="true"] { border-color: var(--neon-cyan); box-shadow: 0 0 0 1px var(--neon-cyan), 0 0 14px rgba(37, 230, 255, .3); }
+.year-panel { left: 0; right: auto; min-width: 170px; }
+.year-panel .cp-opt { padding: 8px 12px; align-items: center; }
+.year-wait { padding: 10px 12px; color: var(--muted); font-size: .85rem; max-width: 240px; }
+/* mobile : sous le nom de la ville (qui garde toute sa place), icône seule ; l'année choisie reste affichée */
+@media (max-width: 760px) {
+  .hud-year { position: absolute; left: 0; top: calc(100% + 8px); }
+  .year-btn { height: 36px; padding: 0 11px; font-size: .8rem; }
+  .year-btn span { display: none; } .year-btn.picked span { display: inline; }
+}
+.year-wait small { display: block; margin-top: 4px; color: #fff; font-weight: 600; }
+.hud-top:has(.year-panel:not([hidden])) { z-index: 5; } /* liste des années au-dessus des messages */

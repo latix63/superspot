@@ -1,12 +1,5 @@
 // SUPERSPOT — traduction zh (clé = texte français, {n} = partie variable)
 I18N_SET({
- "Clé enregistrée": "密钥已保存",
- "Supprimer la clé Gemini": "移除 Gemini 密钥",
- "Supprimer la clé Gemini de ce profil de navigateur ?": "从此浏览器配置文件中移除 Gemini 密钥？",
- "Impossible d’enregistrer la clé dans ce navigateur.": "无法在此浏览器中保存密钥。",
- "Retrouver mes spots par destination": "按目的地查看拍摄地点",
- "Ces liens ouvrent les lieux enregistrés dans le CarDex. Le cadrage peut avoir changé.": "这些链接可打开 CarDex 中保存的地点。取景角度可能已改变。",
- "La synchronisation inclut les 8 derniers clichés gardés, toutes cartes confondues.": "同步所有地图中最近保存的 8 张照片。",
  "Place du Casino": "赌场广场",
  "Londres": "伦敦",
  "Dubaï": "迪拜",
@@ -992,5 +985,9 @@ I18N_SET({
  "Conversion au taux du 10/12/2026 et au taux fixe de l’euro, sans inflation": "按 2026年12月10日汇率及欧元固定兑换率换算，未计通胀",
  "Conversion au taux fixe de l’euro, sans inflation": "按欧元固定兑换率换算，未计通胀",
  "Conversion au taux du 10/12/2026, sans inflation": "按 2026年12月10日汇率换算，未计通胀",
- "lecture de la fiche sur Wikipédia…": "正在从维基百科读取技术参数…"
+ "lecture de la fiche sur Wikipédia…": "正在从维基百科读取技术参数…",
+ "Année": "年份",
+ "Voir cette rue à une autre date": "查看这条街道的其他日期",
+ "Recherche des autres années…": "正在查找其他年份…",
+ "Pas d'autre année de prise de vue ici.": "这里没有其他拍摄年份。"
 });

@@ -998,3 +998,7 @@
 996	Conversion au taux fixe de l’euro, sans inflation
 997	Conversion au taux du 10/12/2026, sans inflation
 998	lecture de la fiche sur Wikipédia…
+999	Année
+1000	Voir cette rue à une autre date
+1001	Recherche des autres années…
+1002	Pas d'autre année de prise de vue ici.
