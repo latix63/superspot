@@ -1813,6 +1813,7 @@ async function identifyWithVision(content) {
 // Le résultat provisoire est réservé aux étiquettes. Les règles, sauvegardes et
 // duels continuent à voir « pending » jusqu’à la fin de la vérification.
 const provisionalCars = new WeakMap();
+const identificationTasks = new WeakMap();
 const recognitionCache = new Map();
 function catalogDetails(result) {
   if (!result || !window.PROGRESS || result.confidence < PROGRESS.CONFIG.minConfidence) return result;
@@ -1948,6 +1949,7 @@ async function identifyCar(shot) {
   refreshCarTags(shot);
   if (state.previewId === shot.id) clearTimeout(showPreview._t);
   const job = recognitionJob(shot);
+  identificationTasks.set(shot, job.result);
   const cached = job.closed;
   const display = car => {
     if (session !== state.shots || !session.includes(shot)) return;
@@ -2125,7 +2127,7 @@ function deletePreviewed() {
 }
 
 function anyModalOpen() {
-  return !!document.querySelector('.modal.open');
+  return !!document.querySelector('.modal.open, #reveal:not([hidden])');
 }
 function openModal(sel) { $(sel).classList.add('open'); }
 function closeModal(sel) { $(sel).classList.remove('open'); }
@@ -3976,9 +3978,11 @@ function retryWithGemini(shot) {
   const prev = c;
   shot.car = { status: 'pending' };
   refreshCarTags(shot);
-  return shotJpeg(shot, 1024).then((img) => identifyWithGemini(img, [...GEMINI_FAST_MODELS, ...GEMINI_MODELS], 30000))
+  const retry = shotJpeg(shot, 1024).then((img) => identifyWithGemini(img, [...GEMINI_FAST_MODELS, ...GEMINI_MODELS], 30000))
     .then((r) => { shot.car = r ? { status: 'ok', ...r, src: 'gemini' } : prev; }, () => { shot.car = prev; })
     .then(() => { refreshCarTags(shot); if (shot.kept) registerKept(shot); });
+  identificationTasks.set(shot, retry);
+  return retry;
 }
 
 async function submitMine(shots) {

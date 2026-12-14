@@ -1214,7 +1214,12 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .sheet-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 
 /* Animation de découverte */
-.reveal { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(5, 6, 8, .82); cursor: pointer; padding: 20px; }
+.reveal { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; overflow-y: auto; touch-action: manipulation; background: rgba(5, 6, 8, .82); cursor: pointer; padding: 20px; }
+@media (max-height: 640px) {
+  .reveal { align-content: safe center; gap: 16px; }
+  .reveal .reveal-level, .reveal .reveal-skip { position: static; transform: none; animation: none; }
+  .reveal .reveal-level { white-space: normal; text-align: center; }
+}
 .reveal[hidden] { display: none; }
 .reveal-card { --rar: var(--gold); position: relative; overflow: hidden; width: min(360px, 92vw); text-align: center; padding: 24px 18px 20px; border-radius: 12px;
   background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--rar) 28%, var(--panel)), var(--field) 70%); border: 2px solid var(--rar);
@@ -1222,6 +1227,7 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .reveal-card.small { padding: 18px; }
 .reveal-card h2 { margin: 4px 0; font-family: var(--display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: 1.9rem; line-height: 1.05; }
 .reveal-kicker { margin: 0; font: 700 .72rem var(--ui); letter-spacing: .2em; text-transform: uppercase; color: var(--rar); }
+.reveal-car { margin-top: 20px; }
 .reveal-car svg { width: 70%; height: 64px; fill: var(--rar); filter: drop-shadow(0 0 12px var(--rar)); animation: reveal-car 1s ease-out both; }
 .reveal-rar { margin: 0; display: inline-block; padding: 3px 10px; font: 800 .8rem var(--ui); text-transform: uppercase; letter-spacing: .12em; color: var(--bg); background: var(--rar); transform: skewX(-10deg); }
 .reveal-xp { margin: 10px 0 0; font-family: var(--display); font-style: italic; font-weight: 800; font-size: 1.6rem; color: var(--gold); }

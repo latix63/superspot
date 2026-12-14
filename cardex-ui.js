@@ -130,6 +130,7 @@ function cityKeyOf(shot) {
 }
 function progressAfterGame(shots, gameKey) {
   if (state.demo || !shots || !shots.length) return;
+  trackIdentifications(shots);
   const g = P.rewardGame(profile, gameKey || shots.map((s) => s.id).join('+'), { cityKey: cityKeyOf(shots[0]), cityName: shots[0].city, cityPlace: shots[0].place, world: !!spotById(shots[0].spotId).world });
   if (g) {
     queueReveal({ type: 'game', xp: g.xp, newCity: g.newCity, city: shots[0].city, levelUp: g.levelUp });
@@ -196,24 +197,41 @@ function missionsOn(ev) {
 //  Animation de découverte (file d'attente, touche ou clic pour passer)
 // ---------------------------------------------------------------------
 const revealQueue = [];
-let revealOn = false;
+let waitingForCar = false;
+let pendingCars = null;
+
+// Suivre uniquement les analyses déjà lancées pour les photos gardées.
+function trackIdentifications(shots) {
+  const tasks = shots.filter(s => s.car?.status === 'pending').map(s => identificationTasks.get(s)).filter(Boolean);
+  const batch = pendingCars = tasks.length ? Promise.allSettled(tasks) : null;
+  pendingCars?.then(() => {
+    if (pendingCars !== batch) return;
+    pendingCars = null;
+    if (waitingForCar) nextReveal();
+  });
+}
+
 function queueReveal(ev) {
   revealQueue.push(ev);
-  if (revealOn) return;
-  revealOn = true; // une seule animation à la fois, les suivantes attendent
-  clearTimeout(nextReveal.t);
-  nextReveal.t = setTimeout(nextReveal, 400);
+  if ($('#reveal').hidden || waitingForCar) nextReveal();
 }
 function nextReveal() {
   const box = $('#reveal');
   const ev = revealQueue.shift();
-  if (!ev) { revealOn = false; box.hidden = true; box.className = 'reveal'; return; }
-  revealOn = true;
-  let html, cls = 'reveal', ms = 1600;
-  if (ev.type === 'new') {
+  // Un second clic permet de quitter l'attente sans annuler les analyses.
+  waitingForCar = !ev && !!pendingCars && !waitingForCar;
+  if (!ev && !waitingForCar) {
+    box.hidden = true;
+    box.className = 'reveal';
+    box.replaceChildren();
+    return;
+  }
+  let html, cls = 'reveal';
+  if (waitingForCar) {
+    html = '<div class="reveal-card small"><p class="reveal-kicker">Identification des voitures…</p></div>';
+  } else if (ev.type === 'new') {
     const r = rarityOf(ev.car.rarity);
     cls += ` rar-${ev.car.rarity}`;
-    ms = { C: 1600, K: 1800, U: 1900, R: 2200, E: 2600, L: 3400, M: 4000 }[ev.car.rarity];
     html = `<div class="reveal-card" style="--rar:${r.color}">
       <div class="reveal-flash"></div>${ev.car.rarity === 'L' || ev.car.rarity === 'M' ? '<div class="reveal-rays"></div><div class="reveal-sparks">' + '<i></i>'.repeat(14) + '</div>' : ''}
       <p class="reveal-kicker">${ev.ai ? 'Nouveau modèle ajouté au CarDex' : 'Nouvelle découverte'}</p>
@@ -232,7 +250,6 @@ function nextReveal() {
   } else if (ev.type === 'trophy') {
     const tier = P.TIER[ev.trophy.tier];
     cls += ' trophy';
-    ms = ev.trophy.tier === 'platine' || ev.trophy.tier === 'or' ? 2600 : 2000;
     html = `<div class="reveal-card" style="--rar:${tier.color}"><div class="reveal-flash"></div>
       <p class="reveal-kicker">Trophée ${esc(tier.name)}${ev.trophy.secret ? ' secret' : ''}</p>
       <div class="trophy-cup">${CUP_SVG}</div>
@@ -243,7 +260,6 @@ function nextReveal() {
     html = `<div class="reveal-card small"><p class="reveal-kicker">Car Bingo</p><h2>${ev.won ? (ev.full ? 'Carton plein !' : 'BINGO !') : `${ev.filled}/${ev.total} cases`}</h2><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   } else if (ev.type === 'collection') {
     cls += ' trophy';
-    ms = 2600;
     html = `<div class="reveal-card" style="--rar:#ffc21a"><div class="reveal-flash"></div><p class="reveal-kicker">Collection terminée</p><div class="col-big">${esc(ev.icon)}</div><h2>${esc(ev.name)}</h2><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   } else if (ev.type === 'mission') {
     html = `<div class="reveal-card small"><p class="reveal-kicker">Mission ${ev.scope === 'week' ? 'de la semaine' : 'du jour'} accomplie</p><h2>${esc(ev.title)}</h2><p class="reveal-xp">+${ev.xp} XP</p></div>`;
@@ -256,13 +272,12 @@ function nextReveal() {
   } else if (ev.type === 'duel') {
     html = `<div class="reveal-card small"><p class="reveal-kicker">${ev.won ? 'Duel gagné' : 'Duel terminé'}</p><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   }
-  if (ev.levelUp) html += `<div class="reveal-level">Niveau ${ev.levelUp} · ${esc(P.titleFor(ev.levelUp))}</div>`;
-  if (reducedMotion()) { cls += ' still'; ms = Math.min(ms, 1800); }
+  if (ev?.levelUp) html += `<div class="reveal-level">Niveau ${ev.levelUp} · ${esc(P.titleFor(ev.levelUp))}</div>`;
+  if (reducedMotion()) cls += ' still';
   box.className = cls;
   box.innerHTML = html + '<p class="reveal-skip">Touche pour continuer</p>';
   box.hidden = false;
-  clearTimeout(nextReveal.t);
-  nextReveal.t = setTimeout(nextReveal, ms + (ev.levelUp ? 900 : 0));
+  box.focus({ preventScroll: true });
 }
 
 // ---------------------------------------------------------------------
@@ -934,7 +949,14 @@ function initProgress() {
   $('#btn-sync-copy').addEventListener('click', copyTransferCode);
   $('#btn-sync-merge').addEventListener('click', mergeTransferCode);
   $('#modal-car').addEventListener('click', (e) => { if (e.target.id === 'modal-car') closeModal('#modal-car'); });
-  $('#reveal').addEventListener('click', () => { clearTimeout(nextReveal.t); nextReveal(); });
+  $('#reveal').addEventListener('click', nextReveal);
+  $('#reveal').addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (!e.repeat) nextReveal();
+    }
+  });
   // le profil peut changer dans un autre onglet
   addEventListener('storage', (e) => {
     if (e.key !== PROFILE_STORAGE) return;
