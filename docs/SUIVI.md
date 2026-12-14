@@ -218,3 +218,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - Accueil : panneau néon « dernier cliché » retiré du carrousel des voitures (demande de l'utilisateur) ; les photos restent dans « Tes derniers clichés ». Cache `?v=166`.
 - Numéro de version décalé à 30 px du bord droit (caché par la barre de défilement de l'accueil sous Windows). Cache `?v=167`.
 - 13/12 : la mise en ligne GitHub Pages de la v166 a échoué côté GitHub (« Deployment failed ») et la relance est restée bloquée en file ; nouvelle PR pour déclencher une publication neuve.
+- Jeu : bouton « Année » (horloge) à côté du nom de la ville : liste des autres passages de la Google Car au même endroit (champ « time » NON DOCUMENTÉ de getPanorama, accepté par l'utilisateur le 14/12) ; choisir une date ouvre l'image de cette année avec le même point de vue. Si Google retire le champ : « Pas d'autre année ». Cache `?v=179`.

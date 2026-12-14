@@ -1,12 +1,5 @@
 // SUPERSPOT — traduction ru (clé = texte français, {n} = partie variable)
 I18N_SET({
- "Clé enregistrée": "Ключ сохранён",
- "Supprimer la clé Gemini": "Удалить ключ Gemini",
- "Supprimer la clé Gemini de ce profil de navigateur ?": "Удалить ключ Gemini из этого профиля браузера?",
- "Impossible d’enregistrer la clé dans ce navigateur.": "Не удалось сохранить ключ в этом браузере.",
- "Retrouver mes spots par destination": "Мои находки по направлениям",
- "Ces liens ouvrent les lieux enregistrés dans le CarDex. Le cadrage peut avoir changé.": "Ссылки открывают места, сохранённые в CarDex. Ракурс мог измениться.",
- "La synchronisation inclut les 8 derniers clichés gardés, toutes cartes confondues.": "Синхронизируются последние 8 сохранённых снимков со всех карт.",
  "Place du Casino": "Площадь Казино",
  "Londres": "Лондон",
  "Dubaï": "Дубай",
@@ -991,5 +984,9 @@ I18N_SET({
  "Conversion au taux du 10/12/2026 et au taux fixe de l’euro, sans inflation": "Пересчёт по курсу на 10.12.2026 и по фиксированному курсу евро, без учёта инфляции",
  "Conversion au taux fixe de l’euro, sans inflation": "Пересчёт по фиксированному курсу евро, без учёта инфляции",
  "Conversion au taux du 10/12/2026, sans inflation": "Пересчёт по курсу на 10.12.2026, без учёта инфляции",
- "lecture de la fiche sur Wikipédia…": "загрузка характеристик из Википедии…"
+ "lecture de la fiche sur Wikipédia…": "загрузка характеристик из Википедии…",
+ "Année": "Год",
+ "Voir cette rue à une autre date": "Посмотреть эту улицу в другую дату",
+ "Recherche des autres années…": "Ищем другие годы…",
+ "Pas d'autre année de prise de vue ici.": "Здесь нет других лет съёмки."
 });

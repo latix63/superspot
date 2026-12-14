@@ -806,6 +806,7 @@ function initPano() {
     const o = state.origin;
     if (state.noMove && o && o.pano && state.pano.getPano() !== o.pano) { state.pano.setPano(o.pano); return; }
     checkStuck();
+    yearsOnPano();
   });
   // boussole : une seule mise à jour par image affichée
   let compassFrame = 0;
@@ -1039,6 +1040,76 @@ function locHtml(shot) {
 
 function refreshLoc(shot) {
   document.querySelectorAll(`.shot-loc[data-loc="${CSS.escape(shot.id)}"] .loc-txt`).forEach((n) => { n.textContent = locText(shot); });
+}
+
+// ---------- Autres années de prise de vue (« machine à remonter le temps » de Street View) ----------
+// La réponse de getPanorama contient un champ « time », NON DOCUMENTÉ par Google (choix de l'utilisateur le 14/12/2026) :
+// la liste des passages de la Google Car au même endroit, chacun avec son identifiant d'image et sa date.
+// Si Google le retire, le bouton dit simplement qu'il n'y a pas d'autre année.
+function panoYears(data) {
+  const seen = new Set();
+  const list = (Array.isArray(data && data.time) ? data.time : []).map((t) => {
+    if (!t || typeof t.pano !== 'string') return null;
+    const d = Object.values(t).find((v) => v instanceof Date && !isNaN(v));
+    return d ? { pano: t.pano, d } : null;
+  }).filter((x) => x && !seen.has(x.pano) && seen.add(x.pano));
+  return list.sort((a, b) => b.d - a.d);
+}
+const yearLabel = (d) => d.toLocaleDateString(LOC, { month: 'short', year: 'numeric' });
+let yearPicked = '';
+function yearsOnPano() {
+  const box = $('#hud-year');
+  if (!box) return;
+  box.hidden = state.demo || !state.pano || !!state.noMove;
+  closeYears();
+  // la rue a changé (déplacement) : le bouton revient à « Année », sauf si c'est l'image choisie dans la liste
+  if (state.pano && state.pano.getPano() !== yearPicked) { yearPicked = ''; $('#year-cur').textContent = 'Année'; $('#btn-year').classList.remove('picked'); }
+}
+function closeYears() {
+  const panel = $('#year-panel');
+  if (panel) panel.hidden = true;
+  $('#btn-year')?.setAttribute('aria-expanded', 'false');
+}
+async function openYears() {
+  const panel = $('#year-panel'), btn = $('#btn-year');
+  if (!panel.hidden) { closeYears(); return; }
+  const id = state.pano && state.pano.getPano();
+  if (!id) return;
+  btn.setAttribute('aria-expanded', 'true');
+  panel.innerHTML = '<div class="year-wait">Recherche des autres années…</div>';
+  panel.hidden = false;
+  let data = null;
+  try { ({ data } = await state.sv.getPanorama({ pano: id })); } catch (e) { console.warn('Années Street View indisponibles', e); }
+  if (panel.hidden || state.pano.getPano() !== id) return;
+  const list = panoYears(data);
+  if (data && data.imageDate && !list.some((x) => x.pano === id)) {
+    const [y, m] = String(data.imageDate).split('-').map(Number);
+    if (y) list.unshift({ pano: id, d: new Date(y, (m || 1) - 1, 1) });
+    list.sort((a, b) => b.d - a.d);
+  }
+  if (list.length < 2) {
+    panel.innerHTML = `<div class="year-wait">Pas d'autre année de prise de vue ici.${list[0] ? `<small translate="no">${esc(yearLabel(list[0].d))}</small>` : ''}</div>`;
+    return;
+  }
+  panel.innerHTML = '';
+  for (const it of list) {
+    const b = el('button', 'cp-opt year-opt' + (it.pano === id ? ' on' : ''), esc(yearLabel(it.d)));
+    b.type = 'button';
+    b.setAttribute('role', 'option');
+    b.setAttribute('aria-selected', it.pano === id ? 'true' : 'false');
+    b.addEventListener('click', () => {
+      closeYears();
+      if (it.pano === state.pano.getPano()) return;
+      yearPicked = it.pano;
+      $('#year-cur').textContent = String(it.d.getFullYear());
+      $('#btn-year').classList.add('picked');
+      state.pano.setPano(it.pano); // même point de vue : seule la date change
+    });
+    panel.appendChild(b);
+  }
+  panel.style.maxHeight = `${Math.max(160, Math.min(380, innerHeight - btn.getBoundingClientRect().bottom - 16))}px`;
+  const on = panel.querySelector('.year-opt.on');
+  if (on) on.focus({ preventScroll: true });
 }
 
 function showPano(panoId, heading) {
@@ -4415,6 +4486,18 @@ function bind() {
   document.querySelectorAll('.timed-opt').forEach((b) => b.addEventListener('click', () => startGame(Number(b.dataset.ms))));
   $('#btn-pause-quit').addEventListener('click', quitGame);
   $('#btn-gear').addEventListener('click', openPause);
+  $('#btn-year').addEventListener('click', openYears);
+  document.addEventListener('pointerdown', (e) => { if (!$('#year-panel').hidden && !$('#hud-year').contains(e.target)) closeYears(); });
+  $('#hud-year').addEventListener('keydown', (e) => {
+    if ($('#year-panel').hidden) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeYears(); $('#btn-year').focus(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); e.stopPropagation();
+      const opts = [...$('#year-panel').querySelectorAll('.year-opt')];
+      const n = opts[Math.max(0, Math.min(opts.length - 1, opts.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1)))];
+      if (n) n.focus();
+    }
+  });
   document.querySelectorAll('.opt-shutter').forEach((c) => {
     c.checked = shutterOn();
     c.addEventListener('change', () => setShutterOn(c.checked));
