@@ -807,6 +807,7 @@ function initPano() {
     if (state.noMove && o && o.pano && state.pano.getPano() !== o.pano) { state.pano.setPano(o.pano); return; }
     checkStuck();
     yearsOnPano();
+    panoMetaSoon();
   });
   // boussole : une seule mise à jour par image affichée
   let compassFrame = 0;
@@ -1087,13 +1088,6 @@ async function openYears() {
     if (y) list.unshift({ pano: id, d: new Date(y, (m || 1) - 1, 1) });
     list.sort((a, b) => b.d - a.d);
   }
-  // La liste peut contenir des photos 360° publiées par des particuliers (« © Nom ») : l'API Static ne les cadre pas
-  // comme le viseur (photo décalée vers le haut), donc on ne garde que les passages de la Google Car (« © Google »).
-  const meta = await Promise.all(list.map((it) => (it.pano === id ? Promise.resolve(data) : state.sv.getPanorama({ pano: it.pano }).then((r) => r.data, () => null))));
-  if (panel.hidden || state.pano.getPano() !== id) return;
-  for (let i = list.length - 1; i >= 0; i--) {
-    if (list[i].pano !== id && !/google/i.test((meta[i] && meta[i].copyright) || '')) list.splice(i, 1);
-  }
   if (list.length < 2) {
     panel.innerHTML = `<div class="year-wait">Pas d'autre année de prise de vue ici.${list[0] ? `<small translate="no">${esc(yearLabel(list[0].d))}</small>` : ''}</div>`;
     return;
@@ -1117,6 +1111,33 @@ async function openYears() {
   panel.style.maxHeight = `${Math.max(160, Math.min(380, innerHeight - btn.getBoundingClientRect().bottom - 16))}px`;
   const on = panel.querySelector('.year-opt.on');
   if (on) on.focus({ preventScroll: true });
+}
+
+// ---------- Photos 360° publiées par des particuliers : correction de l'inclinaison ----------
+// Le viseur (API JavaScript) redresse ces photos avec l'inclinaison enregistrée par leur auteur,
+// l'API Static non : la photo sortait décalée vers le haut ou le bas (vidéo de l'utilisateur, Monaco 2017).
+// L'inclinaison est lue dans data.tiles.originPitch, champ NON DOCUMENTÉ (accepté par l'utilisateur le 14/12/2026).
+// Les images de la Google Car (« © Google ») ne sont pas touchées.
+const panoMeta = new Map(); // pano → { google, tilt } une fois connu
+let panoMetaTimer = 0;
+function panoMetaSoon() {
+  clearTimeout(panoMetaTimer);
+  panoMetaTimer = setTimeout(() => { const id = state.pano && state.pano.getPano(); if (id) loadPanoMeta(id); }, 500);
+}
+function loadPanoMeta(id) {
+  if (panoMeta.has(id) || !state.sv) return;
+  panoMeta.set(id, null); // en cours
+  state.sv.getPanorama({ pano: id }).then(({ data }) => {
+    const google = /google/i.test((data && data.copyright) || '');
+    const tilt = Number(data && data.tiles && data.tiles.originPitch);
+    panoMeta.set(id, { google, tilt: Number.isFinite(tilt) ? tilt : 0 });
+    if (!google) console.info(`Photo 360° de particulier (${data.copyright || '?'}) : inclinaison ${tilt}°`, data.tiles);
+  }, () => panoMeta.delete(id));
+}
+// Inclinaison verticale à donner à l'API Static pour retrouver le cadrage du viseur
+function staticPitch(pano, pitch) {
+  const m = panoMeta.get(pano);
+  return m && !m.google && m.tilt ? clamp(pitch - m.tilt, -90, 90) : pitch;
 }
 
 function showPano(panoId, heading) {
@@ -1345,7 +1366,7 @@ function shoot() {
     shot = {
       pano: state.pano.getPano(),
       heading: (pov.heading + 360) % 360,
-      pitch: pov.pitch,
+      pitch: staticPitch(state.pano.getPano(), pov.pitch),
       fov: photoFov(zoomToFov(state.pano.getZoom())),
     };
     shot.src = staticUrl(shot);
