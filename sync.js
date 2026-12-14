@@ -135,6 +135,7 @@
           try { localStorage.setItem(PROFILE_STORAGE + '.backup', JSON.stringify(profile)); } catch (e) { /* rien */ }
           profile = r.profile;
           P.adoptCustom(profile);
+          if (!state.demo) P.checkTrophies(profile);
           localStorage.setItem(PROFILE_STORAGE, JSON.stringify(profile));
           if (typeof renderProfileStrip === 'function') renderProfileStrip();
           if (typeof fillDexSelects === 'function') fillDexSelects();
