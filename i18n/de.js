@@ -1,5 +1,9 @@
 // SUPERSPOT — traduction de (clé = texte français, {n} = partie variable)
 I18N_SET({
+ "Clé enregistrée": "Schlüssel gespeichert",
+ "Supprimer la clé Gemini": "Gemini-Schlüssel entfernen",
+ "Supprimer la clé Gemini de ce profil de navigateur ?": "Gemini-Schlüssel aus diesem Browserprofil entfernen?",
+ "Impossible d’enregistrer la clé dans ce navigateur.": "Der Schlüssel konnte in diesem Browser nicht gespeichert werden.",
  "Retrouver mes spots par destination": "Meine Fundorte nach Reiseziel",
  "Ces liens ouvrent les lieux enregistrés dans le CarDex. Le cadrage peut avoir changé.": "Diese Links öffnen die im CarDex gespeicherten Orte. Der Bildausschnitt kann sich geändert haben.",
  "La synchronisation inclut les 8 derniers clichés gardés, toutes cartes confondues.": "Die letzten 8 gespeicherten Fotos aller Karten werden synchronisiert.",
