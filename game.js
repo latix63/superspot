@@ -1087,6 +1087,13 @@ async function openYears() {
     if (y) list.unshift({ pano: id, d: new Date(y, (m || 1) - 1, 1) });
     list.sort((a, b) => b.d - a.d);
   }
+  // La liste peut contenir des photos 360° publiées par des particuliers (« © Nom ») : l'API Static ne les cadre pas
+  // comme le viseur (photo décalée vers le haut), donc on ne garde que les passages de la Google Car (« © Google »).
+  const meta = await Promise.all(list.map((it) => (it.pano === id ? Promise.resolve(data) : state.sv.getPanorama({ pano: it.pano }).then((r) => r.data, () => null))));
+  if (panel.hidden || state.pano.getPano() !== id) return;
+  for (let i = list.length - 1; i >= 0; i--) {
+    if (list[i].pano !== id && !/google/i.test((meta[i] && meta[i].copyright) || '')) list.splice(i, 1);
+  }
   if (list.length < 2) {
     panel.innerHTML = `<div class="year-wait">Pas d'autre année de prise de vue ici.${list[0] ? `<small translate="no">${esc(yearLabel(list[0].d))}</small>` : ''}</div>`;
     return;
