@@ -1332,7 +1332,8 @@ function renderFilm() {
   f.title = `${MAX_SHOTS - state.shots.length} photo(s) restante(s)`;
   $('#btn-shutter').disabled = state.shots.length >= MAX_SHOTS;
   $('#btn-develop').disabled = state.shots.length === 0;
-  $('#btn-develop').innerHTML = `<span class="dev-txt">Développer</span> <span class="dev-n">(${state.shots.length})</span>`;
+  $('#btn-develop .dev-n').textContent = n + '/' + MAX_SHOTS;
+  $('#btn-develop').setAttribute('aria-label', `Choisir mes photos, ${n} sur ${MAX_SHOTS}. Terminer la séance.`);
 }
 
 function renderStrip() { /* les miniatures sont maintenant dans la pellicule (renderFilm) */ }
@@ -4618,7 +4619,7 @@ function bind() {
   addEventListener('keyup', onStepKeyUp, true);
   addEventListener('blur', () => { stepKeys.held = []; });
   document.addEventListener('keydown', (e) => {
-    if (e.code === 'Space' && e.target.closest?.('#hud-year, #minimap')) return;
+    if (e.code === 'Space' && e.target.closest?.('#hud-year, #minimap, #btn-develop')) return;
     if (e.key === 'Escape') onEscape();
     if (e.key === 'ArrowLeft') moveRating(-1);
     if (e.key === 'ArrowRight') moveRating(1);
