@@ -2318,6 +2318,7 @@ body.adm-editing *:not(.adm-ui):not(.adm-ui *):hover { outline: 1px dashed rgba(
   width: fit-content; margin-bottom: 56px; pointer-events: none;
 }
 .hud-bottom .zoom > * { pointer-events: auto; }
+.hud-bottom .zoom > button { translate: 0 8px; }
 .hud-bottom .hud-gear, .hud-bottom #btn-back-start, .street-zoom button {
   position: static; transform: none; display: grid; place-items: center;
   width: 42px; height: 42px; padding: 0; cursor: pointer; color: white;
