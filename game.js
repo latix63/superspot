@@ -1287,6 +1287,7 @@ function shoot() {
   renderFilm();
   renderStrip();
   sendStatus();
+  saveDuel();
   showPreview(shot);
   pauseDuelClock();
   pauseTimed();
@@ -2920,6 +2921,7 @@ function openDuelModal(code) {
 }
 
 function newLive(role, code, id) {
+  try { sessionStorage.removeItem('superspot.noAutoDuel'); } catch (e) { /* stockage bloqué */ }
   state.live = {
     role, code, id: id || randomId(), oppId: null,
     transport: null,          // 'p2p' (connexion directe) ou 'relay' (relais ntfy.sh)
@@ -2935,6 +2937,7 @@ function newLive(role, code, id) {
     spotId: null, start: null,
     endsAt: 0, tick: null,
     mineDone: false, myShots: null, myPacked: null, myNotes: null, oppPhotos: null, oppNotes: null,
+    pending: new Map(), ready: false, oppReady: false,
     finished: false,
   };
   return state.live;
@@ -2942,6 +2945,10 @@ function newLive(role, code, id) {
 
 // Remet à zéro ce qui concerne une manche
 function resetRound(live, r) {
+  clearDeliveries(live);
+  clearTimeout(state.rating?.timer);
+  Object.assign(live, { ready: false, oppReady: false, draft: null, sending: false, pausedAt: 0 });
+  live.opp.votes = 0;
   live.round = r;
   live.mineDone = false;
   live.myShots = null;
@@ -2963,10 +2970,23 @@ function resetRound(live, r) {
 // ---------- Sauvegarde de la partie (pour revenir après avoir quitté) ----------
 function saveDuel() {
   const live = state.live;
-  if (!live || live.phase === 'lobby' || live.back) return;
-  if (live.finished) { clearSaved(); return; }
+  if (!live || live.phase === 'lobby' || live.back || live.restoring || live.launching) return;
+  if (live.finished && !live.pending.size) { clearSaved(); return; }
   try {
+    let view;
+    if (!live.myPacked && !state.demo && state.pano?.getPano()) {
+      const pov = state.pano.getPov();
+      view = { p: state.pano.getPano(), h: pov.heading, t: pov.pitch, z: state.pano.getZoom() };
+    }
     localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ready: live.ready, oppReady: live.oppReady,
+      // Ne jamais sérialiser les URL Street View (clé API).
+      draft: !live.myPacked ? {
+        view, phase: live.phase, selected: state.selected, edits: state.edits, editIndex: state.editIndex,
+        shots: state.shots.map(x => ({ id: x.id, ...packShot(x), car: x.car?.status === 'ok' ? x.car : undefined })),
+        bingo: state.bingo, wanted: state.wanted,
+      } : live.phase === 'rating' && state.rating
+        ? { notes: state.rating.notes, index: state.rating.index } : live.draft,
       code: live.code, role: live.role, id: live.id, oppId: live.oppId, oppName: live.opp.name,
       round: live.round, scores: live.scores, spotId: live.spotId, start: live.start, endsAt: live.endsAt + (live.pausedAt ? Date.now() - live.pausedAt : 0), graceUsed: live.graceUsed,
       noMove: live.noMove, history: live.history, rule: live.rule, dest: live.dest, used: live.used, usedPts: live.usedPts,
@@ -3054,7 +3074,7 @@ function onRelayMessage(live, m) {
     }
     live.oppId = m.f;
     if (live.transport !== 'relay') useTransport('relay');
-    if ((live.role === 'host' || m.back) && !m.re) relayPost({ t: 'hello', name: state.name, pl: myPlate(), to: m.f, re: 1 });
+    if ((live.role === 'host' || m.back || live.opp.left) && !m.re) relayPost({ t: 'hello', name: state.name, pl: myPlate(), to: m.f, re: 1 });
     onDuelMessage(m);
     return;
   }
@@ -3121,7 +3141,7 @@ async function rejoinDuel() {
   Object.assign(live, {
     oppId: sv.oppId, round: sv.round || 1, scores: sv.scores || [], spotId: sv.spotId, start: sv.start,
     endsAt: sv.endsAt || 0, graceUsed: !!sv.graceUsed, noMove: !!sv.noMove, history: sv.history || [], rule: ruleOf(sv.rule), dest: sv.dest, used: sv.used, usedPts: sv.usedPts, myPacked: sv.myPacked, myNotes: sv.myNotes, oppPhotos: sv.oppPhotos, oppNotes: sv.oppNotes, mySc: +sv.mySc || 0, oppSc: +sv.oppSc || 0,
-    back: true,
+    back: true, draft: sv.draft, ready: !!sv.ready, oppReady: !!sv.oppReady,
   });
   live.opp.name = sv.oppName || '';
   state.noMove = live.noMove;
@@ -3136,12 +3156,15 @@ async function rejoinDuel() {
   } else {
     guestConnect(live);
   }
+  live.rejoinTimer = setInterval(() => {
+    if (state.live === live && live.back) relayPost(helloMsg(live));
+  }, 4000);
   noAnswerTimeout(live, `${live.opp.name || 'Ton adversaire'} ne répond pas. Il a peut-être quitté le duel lui aussi : réessaie dans un instant avec « Revenir dans la partie ».`);
 }
 
 function noAnswerTimeout(live, msg) {
   setTimeout(() => {
-    if (state.live !== live || live.heard) return;
+    if (state.live !== live || (live.heard && !live.back)) return;
     leaveDuel();
     $('#duel-setup').hidden = false;
     $('#duel-lobby').hidden = true;
@@ -3220,10 +3243,68 @@ function setupConn(live, conn) {
   conn.on('error', () => {});
 }
 
+// Une seule livraison en cours par type et par manche. Les doublons sont acquittés sans rejouer l'action.
+const reliableTypes = new Set(['start', 'done', 'notes', 'ready']);
+function clearDeliveries(live) {
+  live.pending.forEach(entry => clearTimeout(entry.timer));
+  live.pending.clear();
+}
+
 function send(msg) {
   const live = state.live;
+  if (!live || !reliableTypes.has(msg.t)) return transmit(msg);
+  clearTimeout(live.pending.get(msg.t)?.timer);
+  const entry = { attempts: 0 };
+  live.pending.set(msg.t, entry);
+  function attempt() {
+    if (state.live !== live || live.round !== msg.r || live.pending.get(msg.t) !== entry) return;
+    entry.attempts++;
+    entry.timer = setTimeout(attempt, Math.min(15000, 2000 * entry.attempts));
+    if (entry.attempts > 1) renderDelivery();
+    if (entry.attempts > 3 && live.opp.left) return;
+    if (entry.attempts === 3 && live.transport === 'p2p') {
+      useTransport('relay');
+      relayPost(helloMsg(live));
+    }
+    transmit(msg);
+  }
+  entry.retry = attempt;
+  attempt();
+}
+
+function renderDelivery() {
+  const live = state.live;
   if (!live) return;
-  if (live.transport === 'p2p') { if (live.conn && live.conn.open) live.conn.send(msg); }
+  const anchor = live.phase === 'result' ? '#verdict-sub' : live.phase === 'rating' ? '#duel-sub' : '#wait-sub';
+  const info = $('#duel-receipt') || el('p', 'muted small');
+  info.id = 'duel-receipt';
+  info.setAttribute('role', 'status');
+  $(anchor).after(info);
+  const parts = [];
+  function receipt(kind, label) {
+    const entry = live.pending.get(kind);
+    parts.push(label + (!entry ? ' reçues ✓' : entry.attempts > 1 ? ' · nouvel envoi…' : ' · confirmation en attente…'));
+  }
+  if (live.myPacked) receipt('done', 'Photos');
+  if (live.myNotes && !autoRule(live)) receipt('notes', 'Notes');
+  if (!autoRule(live) && live.myPacked?.length && ['rating', 'rated'].includes(live.phase)) {
+    const votes = Math.min(live.myPacked.length, live.oppNotes?.length ?? live.opp.votes ?? 0);
+    parts.push(`${live.opp.name} · ${votes}/${live.myPacked.length} photos notées`);
+  }
+  if (live.phase === 'result' && !live.finished) {
+    const btn = $('#btn-next-round');
+    btn.disabled = live.ready;
+    btn.textContent = live.ready ? 'Prêt ✓' : 'Prêt pour la manche suivante';
+    parts.push(live.oppReady ? `${live.opp.name} est prêt ✓` : `En attente de ${live.opp.name}…`);
+  }
+  info.textContent = parts.join(' · ');
+  info.hidden = !parts.length;
+}
+
+function transmit(msg) {
+  const live = state.live;
+  if (!live) return;
+  if (live.transport === 'p2p') { if (live.conn?.open) { try { live.conn.send(msg); } catch (e) { console.warn('Connexion interrompue', e); } } }
   else if (live.transport === 'relay') relayPost(msg);
 }
 
@@ -3237,7 +3318,7 @@ function sendStatus() {
   live.statusTimer = setTimeout(() => {
     if (state.live !== live) return;
     live.lastStatus = Date.now();
-    send({ t: 'status', shots: state.shots.length, phase: live.phase, city: state.spot ? state.spot.name : '' });
+    send({ t: 'status', r: live.round, votes: state.rating?.notes.filter(Boolean).length || 0, shots: state.shots.length, phase: live.phase, city: state.spot ? state.spot.name : '' });
   }, Math.max(0, live.lastStatus + gap - Date.now()));
 }
 
@@ -3250,15 +3331,36 @@ function setPhase(p) {
 
 function onDuelMessage(m) {
   const live = state.live;
-  if (!m || typeof m !== 'object') return;
+  if (!live || !m || typeof m !== 'object') return;
+  if (m.r && m.r !== live.round && !['start', 'sync'].includes(m.t)) return;
+  if (reliableTypes.has(m.t)) {
+    if (live.back || (m.t === 'start' && live.role !== 'guest')) return;
+    if (m.t === 'done' && !Array.isArray(m.photos)) return;
+    if (m.t === 'notes' && (autoRule(live) || !Array.isArray(m.notes) || m.notes.length !== live.myPacked?.length)) return;
+    send({ t: 'ack', kind: m.t, r: m.r });
+    if ((m.t === 'done' && live.oppPhotos) || (m.t === 'notes' && live.oppNotes) || (m.t === 'ready' && live.oppReady)) return;
+  }
   switch (m.t) {
+    case 'ack':
+      clearTimeout(live.pending.get(m.kind)?.timer);
+      live.pending.delete(m.kind);
+      renderDelivery();
+      break;
+    case 'ready':
+      live.oppReady = true;
+      renderDelivery();
+      nextRound();
+      break;
     case 'hello':
       live.opp.name = String(m.name || 'Adversaire').slice(0, 16);
       live.opp.plate = plateCode(m.pl) || 'FR';
       live.opp.left = false;
+      if (live.pending.size) live.pending.forEach(entry => {
+        if (entry.attempts > 3) { clearTimeout(entry.timer); entry.retry(); }
+      });
       live.heard = true;
       if (m.rid && !live.oppId) live.oppId = m.rid;
-      if (live.back) break; // j'attends la « sync » de l'adversaire
+      if (live.back) { if (m.back && live.start) sendSync(); break; }
       if (live.phase === 'lobby') showLobby();
       else {
         if (m.back) { toast(`${live.opp.name} est de retour !`, 3000); sendSync(); }
@@ -3267,7 +3369,7 @@ function onDuelMessage(m) {
       }
       break;
     case 'sync':
-      if (live.back) onSync(m);
+      if (live.back && m.r >= live.round) onSync(m);
       break;
     case 'full':
       duelError('Cette salle est déjà pleine.');
@@ -3294,6 +3396,9 @@ function onDuelMessage(m) {
       break;
     }
     case 'status':
+      live.opp.left = false;
+      live.opp.votes = Math.max(live.opp.votes || 0, m.votes | 0);
+      renderDelivery();
       Object.assign(live.opp, { shots: m.shots | 0, phase: m.phase, city: m.city || '' });
       renderDuelBar();
       if ($('#screen-wait').classList.contains('active')) renderWait();
@@ -3310,6 +3415,7 @@ function onDuelMessage(m) {
       if ((m.r && m.r !== live.round) || live.phase === 'result' || autoRule(live)) break;
       live.oppNotes = Array.isArray(m.notes) ? m.notes.map((n) => clamp(n | 0, 1, 10)) : [];
       live.opp.phase = 'rated';
+      renderDelivery();
       renderDuelBar();
       maybeVerdict();
       break;
@@ -3324,7 +3430,8 @@ function sendSync() {
   send({
     t: 'sync', r: live.round, scores: live.scores, spot: live.spotId, start: live.start, rule: live.rule,
     left: live.start ? live.endsAt - duelNow(live) : null,
-    photos: live.myPacked, notes: live.myNotes,
+    photos: live.myPacked, notes: live.myNotes, sc: live.mySc, ready: live.ready,
+    votes: (live.back ? live.draft : state.rating)?.notes?.filter(Boolean).length || 0,
     gotPhotos: !!live.oppPhotos, gotNotes: !!live.oppNotes,
     phase: live.phase, shots: state.shots.length, city: state.spot ? state.spot.name : '',
     nm: live.noMove ? 1 : 0, hist: live.history,
@@ -3334,7 +3441,9 @@ function sendSync() {
 // Celui qui revient se remet à l'endroit où en est la partie
 async function onSync(m) {
   const live = state.live;
+  clearInterval(live.rejoinTimer);
   live.back = false;
+  const sameRound = m.r === live.round;
   live.heard = true;
   if (m.r !== live.round) resetRound(live, m.r);
   if (Array.isArray(m.scores)) live.scores = m.scores;
@@ -3345,7 +3454,13 @@ async function onSync(m) {
   live.noMove = !!m.nm;
   state.noMove = live.noMove;
   if (Array.isArray(m.hist) && m.hist.length > live.history.length) live.history = m.hist;
-  if (m.photos) live.oppPhotos = m.photos.slice(0, KEEP);
+  live.oppReady = !!m.ready;
+  live.opp.votes = m.votes | 0;
+  if (live.ready) send({ t: 'ready', r: live.round });
+  if (m.photos) {
+    live.oppPhotos = m.photos.slice(0, KEEP);
+    live.oppSc = Math.max(0, Math.min(9999, Math.round(+m.sc || 0)));
+  }
   if (m.notes && !autoRule(live)) live.oppNotes = m.notes.map((n) => clamp(n | 0, 1, 10));
   // ce que l'adversaire n'a pas reçu de moi, je le renvoie
   if (live.myPacked && !m.gotPhotos) send({ t: 'done', r: live.round, photos: live.myPacked, sc: live.mySc || 0 });
@@ -3367,14 +3482,49 @@ async function onSync(m) {
   }
   if (!m.start) { setPhase('result'); showWait('En attente de la prochaine manche…'); return; }
   // manche en cours : on repart du même départ avec le temps qu'il reste
-  live.endsAt = Date.now() + Math.max(0, m.left || 0);
+  live.restoring = true;
+  if (!sameRound || !live.endsAt) live.endsAt = Date.now() + Math.max(0, m.left || 0);
   try {
     await beginSession({ start: m.start, oppName: live.opp.name });
   } catch (e) {
-    console.error(e);
+    if (state.live !== live) return;
+    leaveDuel();
+    show('screen-home');
+    homeError('Reprise impossible. Réessaie depuis le menu Duel.');
+    return;
   }
   if (state.live !== live) return;
+  const draft = live.draft || {};
+  if (draft.view?.p && !state.demo) {
+    const v = draft.view;
+    showPano(v.p, v.h);
+    state.pano.setPov({ heading: v.h, pitch: v.t });
+    state.pano.setZoom(v.z);
+  }
+  state.shots = (draft.shots || []).map(x => {
+    const shot = unpackShot(x, x.id, state.name);
+    delete shot.edit;
+    if (x.car) shot.car = x.car;
+    return shot;
+  });
+  state.selected = draft.selected || [];
+  state.edits = draft.edits || {};
+  state.bingo = draft.bingo || null;
+  state.wanted = draft.wanted || null;
+  live.draft = null;
+  live.restoring = false;
+  state.shots.forEach(shot => { if (!shot.car) identifyCar(shot); });
+  renderFilm();
+  renderStrip();
   startDuelClock(live.endsAt);
+  if (live.phase !== 'game') return;
+  if (draft.phase === 'select') goToSelection();
+  if (draft.phase === 'edit' && state.selected.length) {
+    goToEdit();
+    state.editIndex = clamp(draft.editIndex || 0, 0, state.selected.length - 1);
+    renderEditTabs();
+    refreshEditor();
+  }
 }
 
 function onOpponentLeft() {
@@ -3382,6 +3532,7 @@ function onOpponentLeft() {
   live.opp.left = true;
   renderDuelBar();
   if (live.finished) return;
+  if (live.back) return;
   if (live.phase === 'lobby') {
     live.opp.name = '';
     live.oppId = null;
@@ -3389,6 +3540,10 @@ function onOpponentLeft() {
     if (live.role === 'host') showLobby();
     else { duelError('L\'hôte a fermé la salle.'); $('#duel-setup').hidden = false; $('#duel-lobby').hidden = true; leaveDuel(); }
     return;
+  }
+  if (live.transport === 'p2p') {
+    useTransport('relay');
+    relayPost(helloMsg(live));
   }
   toast(`${live.opp.name || 'Ton adversaire'} s'est déconnecté.`, 4000);
   if ($('#screen-wait').classList.contains('active')) renderWait();
@@ -3400,6 +3555,11 @@ function leaveDuel() {
   if (live.transport === 'relay') relayPost({ t: 'bye' });
   clearInterval(live.tick);
   clearTimeout(live.statusTimer);
+  clearInterval(live.rejoinTimer);
+  clearDeliveries(live);
+  clearTimeout(state.rating?.timer);
+  state.rating = null;
+  $('#duel-receipt')?.remove();
   state.live = null;
   try { if (live.es) live.es.close(); } catch (e) { /* déjà fermé */ }
   try { if (live.conn) live.conn.close(); } catch (e) { /* déjà fermé */ }
@@ -3444,10 +3604,21 @@ async function hostStart() {
 //  - destination aléatoire : une nouvelle ville à chaque manche ;
 //  - ville choisie : un autre quartier de la même ville (autre point de départ, plus loin) ;
 //  - Open World : une autre rue à quelques centaines de mètres.
+function readyForNextRound() {
+  const live = state.live;
+  if (!live || live.ready || live.phase !== 'result' || live.finished) return;
+  live.ready = true;
+  send({ t: 'ready', r: live.round });
+  renderDelivery();
+  saveDuel();
+  nextRound();
+}
+
 async function nextRound() {
   const live = state.live;
   if (!live || live.role !== 'host' || live.phase !== 'result' || live.round >= ROUNDS) return;
-  resetRound(live, live.round + 1);
+  if (!live.ready || !live.oppReady || live.launching || live.back) return;
+  live.launching = true;
   const prev = spotById(live.spotId);
   const used = new Set(live.used || [live.spotId]);
   const tries = prev.world || (live.dest && live.dest !== 'random') ? [prev] : [...SPOTS].filter((s) => !used.has(s.id)).sort(() => Math.random() - 0.5);
@@ -3458,7 +3629,14 @@ async function nextRound() {
     console.error(e);
   }
   if (state.live !== live) return;
-  if (!state.start) { toast(`Pas de rue trouvée à ${tries[0].name}, réessaie.`, 3500); live.phase = 'result'; showVerdict(); return; }
+  live.launching = false;
+  if (!state.start) {
+    toast(`Pas de rue trouvée à ${tries[0].name}, réessaie.`, 3500);
+    live.ready = false;
+    showVerdict();
+    return;
+  }
+  resetRound(live, live.round + 1);
   live.spotId = state.start.s;
   live.used = [...used, live.spotId];
   live.start = state.start;
@@ -3479,7 +3657,7 @@ async function guestStart(start) {
     leaveDuel();
     return;
   }
-  startDuelClock();
+  if (state.live === live) startDuelClock();
 }
 
 function startDuelClock(endsAt) {
@@ -3544,7 +3722,7 @@ const GRACE_MS = 60 * 1000; // quand le chrono tombe : 1 minute de plus pour cho
 
 function timeUp() {
   const live = state.live;
-  if (!live || live.mineDone) return;
+  if (!live || live.mineDone || live.sending) return;
   if (!live.graceUsed && state.shots.length) {
     live.graceUsed = true;
     live.endsAt = Date.now() + GRACE_MS;
@@ -3587,6 +3765,9 @@ function retryWithGemini(shot) {
 
 async function submitMine(shots) {
   const live = state.live;
+  if (!live || live.mineDone || live.sending) return;
+  live.sending = true;
+  saveDuel();
   // Gemini n'avait pas répondu pour certaines photos gardées (quota par minute) : nouvel essai avant l'envoi
   const again = shots.map(retryWithGemini).filter(Boolean);
   if (again.length) {
@@ -3641,6 +3822,7 @@ async function submitMine(shots) {
 
 function showWait(title) {
   show('screen-wait');
+  renderDelivery();
   renderWait(title);
 }
 
@@ -3695,20 +3877,28 @@ function buildChallenge(live) {
 async function startRating(who) {
   const ch = state.challenge;
   const target = who === 'B' ? ch.a : ch.b;
-  state.rating = { who, notes: target.shots.map(() => 0), index: 0, target, canvases: [] };
+  const draft = state.live?.draft;
+  const notes = target.shots.map((_, i) => clamp(draft?.notes?.[i] | 0, 0, 10));
+  const rating = { who, notes, index: clamp(draft?.index || 0, 0, Math.max(0, notes.length - 1)), target, canvases: [] };
+  state.rating = rating;
+  $('#duel-grid').replaceChildren();
   show('screen-duel');
   const round = state.live ? state.live.round : 1;
   $('#duel-title').textContent = `Manche ${round}/${ROUNDS} · Les photos de ${target.name}`;
   $('#duel-sub').innerHTML = target.shots.length
     ? `Voici les photos prises par <b>ton adversaire, ${esc(target.name)}</b>. Donne une note sur 10 à chacune. Pendant ce temps, ${esc(target.name)} note les tiennes.`
     : `${esc(target.name)} n'a pris aucune photo… Valide pour voir le résultat.`;
-  $('#btn-duel-validate').disabled = target.shots.length > 0;
-  state.rating.canvases = await Promise.all(target.shots.map((shot) => photoCanvas(shot)));
+  renderDelivery();
+  $('#btn-duel-validate').disabled = true;
+  rating.canvases = await Promise.all(target.shots.map((shot) => photoCanvas(shot)));
+  if (state.rating !== rating || state.live?.phase !== 'rating') return;
+  $('#btn-duel-validate').disabled = notes.some(x => !x);
   renderRating();
 }
 
 function renderRating() {
   const r = state.rating;
+  saveDuel();
   const grid = $('#duel-grid');
   grid.innerHTML = '';
   const n = r.target.shots.length;
@@ -3721,7 +3911,7 @@ function renderRating() {
   r.target.shots.forEach((_, k) => {
     const d = el('button', 'rate-dot' + (k === i ? ' on' : '') + (r.notes[k] ? ' done' : ''),
       `Photo ${k + 1}${r.notes[k] ? ` · ${r.notes[k]}/10` : ''}`);
-    d.addEventListener('click', () => { r.index = k; renderRating(); });
+    d.addEventListener('click', () => { clearTimeout(r.timer); r.index = k; renderRating(); });
     dots.appendChild(d);
   });
   view.appendChild(dots);
@@ -3743,11 +3933,17 @@ function renderRating() {
   for (let v = 1; v <= 10; v++) {
     const b = el('button', 'rate' + (v <= r.notes[i] ? ' on' : ''), String(v));
     b.addEventListener('click', () => {
+      clearTimeout(r.timer);
       r.notes[i] = v;
+      sendStatus();
       $('#btn-duel-validate').disabled = r.notes.some((x) => !x);
       // photo suivante non notée, s'il en reste
       const todo = r.notes.findIndex((x, k) => !x && k !== i);
-      if (todo >= 0) setTimeout(() => { r.index = todo; renderRating(); }, 350);
+      if (todo >= 0) r.timer = setTimeout(() => {
+        if (state.rating !== r || state.live?.phase !== 'rating') return;
+        r.index = todo;
+        renderRating();
+      }, 350);
       renderRating();
     });
     row.appendChild(b);
@@ -3766,6 +3962,8 @@ function renderRating() {
 function moveRating(d) {
   const r = state.rating;
   if (!r || !$('#screen-duel').classList.contains('active')) return;
+  clearTimeout(r.timer);
+  if (!r.canvases.length) return;
   const k = clamp(r.index + d, 0, r.target.shots.length - 1);
   if (k !== r.index) { r.index = k; renderRating(); }
 }
@@ -3773,7 +3971,8 @@ function moveRating(d) {
 function validateRating() {
   const ch = state.challenge;
   const live = state.live;
-  if (!ch || !live) return;
+  if (!ch || !live || live.phase !== 'rating' || state.rating.notes.some(x => !x)) return;
+  clearTimeout(state.rating.timer);
   const { who, notes } = state.rating;
   if (who === 'A') ch.rA = notes; else ch.rB = notes;
   live.myNotes = notes;
@@ -3785,7 +3984,7 @@ function validateRating() {
 
 function maybeVerdict() {
   const live = state.live;
-  if (!live || !live.oppNotes) return;
+  if (!live || live.phase === 'result' || !live.oppNotes) return;
   if (!state.challenge && live.mineDone && live.oppPhotos) buildChallenge(live); // retour d'un joueur
   const ch = state.challenge;
   if (!ch) return;
@@ -3848,6 +4047,7 @@ async function renderRanking(ch) {
       card.appendChild(body);
       col.appendChild(card);
     }
+    if (state.challenge !== ch) return;
     cols.appendChild(col);
   }
 }
@@ -3898,33 +4098,30 @@ async function showVerdict() {
   const winner = (x, y) => (x === y ? null : x > y ? ch.a.name : ch.b.name);
   if (last) {
     const w = winner(cumA, cumB);
-    if (live) progressAfterDuel(live.code, w === state.name, ch.a.name === state.name ? ch.b.name : ch.a.name);
+    if (live) progressAfterDuel(live.code, live.role === 'host' ? cumA > cumB : cumB > cumA, live.opp.name);
     $('#verdict-title').textContent = w ? `${w} remporte le duel !` : 'Égalité parfaite !';
   } else {
     const w = winner(totalA, totalB);
     $('#verdict-title').textContent = `Manche ${round}/${ROUNDS} : ${w ? `${w} gagne la manche` : 'égalité'}`;
   }
   const detail = scores.map((x, i) => `M${i + 1} ${pts(x.a)}-${pts(x.b)}`).join(' · ');
-  let next = '';
-  if (!last && live) {
-    next = live.role === 'host'
-      ? ' Lance la manche suivante quand vous êtes prêts.'
-      : ` En attente que ${live.opp.name} lance la manche ${round + 1}…`;
-  }
+  const next = last ? ` Manche ${round} · ${winner(totalA, totalB) ? winner(totalA, totalB) + ' gagne la manche' : 'égalité'}.` : ' La prochaine manche démarre quand vous êtes tous les deux prêts.';
   $('#verdict-sub').textContent = isPrice
     ? `Valeur des garages après ${round} manche${round > 1 ? 's' : ''} : ${ch.a.name} ${fmtEuro(cumA)}  —  ${ch.b.name} ${fmtEuro(cumB)}  (${detail}). Cotes estimées par Gemini.${next}`
     : isMode ? `${live.rule === 'bingo' ? 'Car Bingo' : 'Wanted'} après ${round} manche${round > 1 ? 's' : ''} : ${ch.a.name} ${cumA} pts  —  ${ch.b.name} ${cumB} pts  (${detail}). ${live.rule === 'bingo' ? '10 points par case cochée, 30 par ligne.' : 'Cible trouvée = 100 points + 1 point par seconde restante.'}${next}`
     : isRar ? `Points de rareté après ${round} manche${round > 1 ? 's' : ''} : ${ch.a.name} ${cumA} pts  —  ${ch.b.name} ${cumB} pts  (${detail}). Commune 10, Courante 20, Peu commune 35, Rare 60, Épique 100, Légendaire 200, Mythique 400 ; un même modèle ne compte qu'une fois par manche.${next}`
     : `${isJury ? 'Notes du jury IA après' : 'Total après'} ${round} manche${round > 1 ? 's' : ''} : ${ch.a.name} ${cumA}/${max * round}  —  ${ch.b.name} ${cumB}/${max * round}  (${detail}).${next}`;
-  $('#btn-next-round').hidden = last || !live || live.role !== 'host';
+  $('#btn-next-round').hidden = last || !live;
+  renderDelivery();
+  if (live?.ready && live.oppReady) nextRound();
   $('#btn-verdict-new').textContent = last || !live ? 'Retour à l\'accueil' : 'Quitter le duel';
   $('#verdict-ranking').hidden = true;
 
   const cols = $('#verdict-cols');
   cols.innerHTML = '';
   const players = [
-    { p: ch.a, notes: ch.rB, total: totalA, win: totalA > totalB },
-    { p: ch.b, notes: ch.rA, total: totalB, win: totalB > totalA },
+    { p: ch.a, notes: ch.rB, total: totalA, win: last ? cumA > cumB : totalA > totalB },
+    { p: ch.b, notes: ch.rA, total: totalB, win: last ? cumB > cumA : totalB > totalA },
   ];
   for (const { p, notes, total, win } of players) {
     const col = el('div', 'verdict-col' + (win ? ' winner' : ''));
@@ -3956,6 +4153,7 @@ async function showVerdict() {
       card.appendChild(body);
       col.appendChild(card);
     }
+    if (state.challenge !== ch) return;
     cols.appendChild(col);
   }
   if (last) await renderRanking(ch);
@@ -4145,6 +4343,7 @@ function openPause() {
 }
 function quitGame() {
   closeModal('#modal-pause');
+  saveDuel();
   if (state.live) try { sessionStorage.setItem('superspot.noAutoDuel', '1'); } catch (e) { /* rien */ }
   goHome();
   toast('Partie quittée.');
@@ -4199,7 +4398,12 @@ function bind() {
   $('#btn-to-results').addEventListener('click', finishEditing);
   $('#btn-replay').addEventListener('click', goHome);
   $('#btn-duel-validate').addEventListener('click', validateRating);
-  $('#btn-verdict-new').addEventListener('click', goHome);
+  $('#btn-verdict-new').addEventListener('click', () => {
+    const pending = state.live?.pending;
+    if ((pending?.has('done') || pending?.has('notes')) &&
+        !confirm("Ton adversaire n’a pas encore confirmé la réception. Quitter quand même ?")) return;
+    goHome();
+  });
   $('#btn-wait-quit').addEventListener('click', goHome);
 
   // Duel en direct
@@ -4216,7 +4420,7 @@ function bind() {
     c.addEventListener('change', () => setShutterOn(c.checked));
   });
   $('#modal-pause').addEventListener('click', (e) => { if (e.target.id === 'modal-pause') { closeModal('#modal-pause'); resumeTimed(); } });
-  $('#btn-next-round').addEventListener('click', nextRound);
+  $('#btn-next-round').addEventListener('click', readyForNextRound);
   $('#btn-room-join').addEventListener('click', joinRoom);
   $('#room-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinRoom(); });
   $('#btn-duel-go').addEventListener('click', hostStart);
@@ -4250,9 +4454,13 @@ function bind() {
     if (e.key === 'r' || e.key === 'R') backToStart();
     if ((e.key === 'Delete' || e.key === 'Backspace') && state.previewId) { e.preventDefault(); deletePreviewed(); }
   });
-  addEventListener('beforeunload', () => { saveSolo(); leaveDuel(); });
-  addEventListener('pagehide', saveSolo);
-  setInterval(saveSolo, 2000);
+  const saveSession = () => state.live ? saveDuel() : saveSolo();
+  addEventListener('beforeunload', saveSession);
+  addEventListener('pagehide', e => {
+    saveSession();
+    if (!e.persisted && state.live) leaveDuel();
+  });
+  setInterval(saveSession, 2000);
 }
 
 initHome();
