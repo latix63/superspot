@@ -2137,7 +2137,8 @@ div.mode-card, div.mode-card:hover, div.mode-card:active { display: block; flex:
   transform: scale(1.04); transition: opacity .9s cubic-bezier(.45, 0, .2, 1), transform 1.4s cubic-bezier(.2, 0, .2, 1); }
 .sbg.on { opacity: 1; transform: scale(1); }
 .sbg.b19 { background-position: left center; background-image: url(img/bg-19.webp?v=171); }
-.fan-car.valkyrie { aspect-ratio: 2 / 1; }
+.street .fan-car.valkyrie { width: 76%; bottom: -4.5%; aspect-ratio: 2 / 1; }
+.street .fan-car.valkyrie::before { bottom: 10%; }
 .sbg.b0 { background-image: url(img/bg-0.webp?v=100); }
 .sbg.b1 { background-image: url(img/bg-1.webp?v=100); }
 .sbg.b2 { background-image: url(img/bg-2.webp?v=100); }
