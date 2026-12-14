@@ -327,6 +327,16 @@ body[data-screen="screen-game"] #duel-bar { bottom: auto; top: 62px; }
 }
 
 #minimap-map { width: 100%; height: 100%; }
+/* À zoom fractionnaire du navigateur, les tuiles raster peuvent laisser
+   un filet entre elles. Recouvrir chaque bord de 0,77 px, sans toucher
+   au marqueur, aux boutons ou aux crédits de la carte. */
+#minimap-map .gm-style div[style*="width: 256px"][style*="height: 256px"]:has(> img, > canvas) {
+  overflow: visible !important;
+}
+#minimap-map .gm-style div[style*="width: 256px"][style*="height: 256px"] > :is(img, canvas),
+#minimap-map .gm-style img[src*="/vt"] {
+  scale: 1.006;
+}
 .hud-mode { padding: 6px 12px; border-radius: 999px; background: rgba(0, 0, 0, .55); font-size: .85rem; color: var(--gold); border: 1px solid rgba(255, 196, 61, .4); }
 @media (max-width: 760px) { .minimap { width: 140px; height: 100px; bottom: 110px; } }
 

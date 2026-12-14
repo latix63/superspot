@@ -544,7 +544,7 @@ function initMinimap() {
   state.minimap = new google.maps.Map($('#minimap-map'), {
     // molette et pincement sans Ctrl (comme sur GeoGuessr), du monde entier (zoom 1) jusqu'à la rue (zoom 21)
     zoom: 16, minZoom: 1, maxZoom: 21, disableDefaultUI: true, clickableIcons: false, keyboardShortcuts: false,
-    gestureHandling: 'greedy', backgroundColor: '#1d2027',
+    gestureHandling: 'greedy', backgroundColor: '#f2f3f5',
     styles: [{ featureType: 'poi', stylers: [{ visibility: 'off' }] }],
   });
   state.minimapMarker = new google.maps.Marker({
