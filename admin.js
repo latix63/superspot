@@ -147,10 +147,13 @@
     const show = isAdmin();
     diagnostics.hidden = !show;
     if (!show) { diagnostics.open = false; report.replaceChildren(); }
-    if (!show && on) toggle(false);
-    if (!pill) { if (show) build(); return; }
-    pill.hidden = !show;
-    lib.hidden = !show || !on;
+    // Tous les modes utilisent les mêmes écrans de partie, y compris les reprises.
+    const screen = document.body.dataset.screen;
+    const showTools = show && (!screen || screen === 'screen-home' || screen === 'screen-cardex');
+    if (!showTools && on) return toggle(false);
+    if (!pill) { if (showTools) build(); return; }
+    pill.hidden = !showTools;
+    lib.hidden = !showTools || !on;
     pill.textContent = on ? '✓ Terminer l’édition' : '✏️ Modifier le site';
     pill.title = 'Mode édition : clic sur un texte ou une image pour le modifier. Astuce PC : Alt + clic marche aussi sans activer ce mode.';
     pill.classList.toggle('on', on);
@@ -372,6 +375,7 @@
   window.ADMIN = { load, check: checkAdmin };
   document.addEventListener('DOMContentLoaded', () => {
     load();
+    new MutationObserver(render).observe(document.body, { attributeFilter: ['data-screen'] });
     document.addEventListener('click', onClick, true);
     // l'état de connexion arrive après le chargement de Firebase (et peut changer) : vérification régulière
     setInterval(() => { const u = user(); if (!u ? admin || pill : adminOf !== u.uid) { if (!u) { admin = false; adminOf = null; render(); } else checkAdmin(); } }, 1500);
