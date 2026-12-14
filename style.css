@@ -1747,6 +1747,9 @@ div.mode-card, div.mode-card:hover, div.mode-card:active { display: block; flex:
 
 /* ---------- Réglages ---------- */
 .settings-box .mode-body .field { margin-bottom: 16px; }
+#gemini-saved { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: -6px 0 16px; }
+#gemini-saved span { color: #63e6a2; font-size: .85rem; }
+#gemini-saved span::before { content: '●'; margin-right: 6px; }
 .settings-box details.help { margin: -6px 0 16px; }
 .settings-need { margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255, 196, 61, .5); background: rgba(255, 196, 61, .08); color: #ffe7ad; font-size: .9rem; line-height: 1.45; }
 #modal-settings { z-index: 40; }

@@ -178,8 +178,7 @@ function initHome() {
   appendSpotGroups(sel);
   cityPicker(sel);
 
-  $('#api-key').value = localStorage.getItem(KEY_STORAGE) || '';
-  $('#gemini-key').value = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
+  refreshKeys();
   $('#player-name').value = localStorage.getItem(NAME_STORAGE) || '';
   if (state.demo) {
     $('#field-key').hidden = true;
@@ -207,6 +206,14 @@ function initHome() {
 // Le dernier bouton cliqué : si une clé manque au lancement, on le reclique après l'enregistrement.
 let lastClick = { el: null, t: 0 }, pendingLaunch = null;
 function initSettings() {
+  for (const { field } of keyFields) {
+    $(field).addEventListener('input', () => editedKeys.add(field));
+  }
+  window.addEventListener('storage', (event) => {
+    if (event.storageArea === localStorage && (event.key === null || keyFields.some(k => k.storage === event.key))) refreshKeys();
+  });
+  window.addEventListener('pageshow', () => refreshKeys());
+  $('#remove-gemini').addEventListener('click', removeGeminiKey);
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('button');
     if (b && !b.closest('#modal-settings')) lastClick = { el: b, t: Date.now() };
@@ -232,6 +239,8 @@ function initSettings() {
   });
 }
 function openSettings(need) {
+  editedKeys.clear();
+  refreshKeys();
   $('#settings-error').textContent = '';
   $('#settings-need').hidden = !need;
   $('#settings-need').textContent = need || '';
@@ -242,6 +251,19 @@ function openSettings(need) {
 }
 function closeSettings() { pendingLaunch = null; closeModal('#modal-settings'); }
 function saveSettings() {
+  try {
+    for (const { field, storage, prop } of keyFields) {
+      const value = $(field).value.trim();
+      // Un champ vide ou inchangé ne doit jamais écraser une clé plus récente.
+      if (editedKeys.has(field) && value && value !== state[prop] && (localStorage.getItem(storage) || '') === state[prop]) {
+        localStorage.setItem(storage, value);
+      }
+    }
+  } catch {
+    $('#settings-error').textContent = 'Impossible d’enregistrer la clé dans ce navigateur.';
+    return;
+  }
+  editedKeys.clear();
   readIdentity();
   if (pendingLaunch && !state.demo && !state.key) {
     $('#settings-error').textContent = 'Colle ta clé Google Maps pour lancer la partie.';
@@ -281,12 +303,30 @@ function homeError(msg) {
   $('#home-error').textContent = msg;
 }
 
-function readIdentity() {
+// Seule une modification explicite dans les réglages écrit les clés.
+const keyFields = [
+  { field: '#api-key', storage: KEY_STORAGE, prop: 'key' },
+  { field: '#gemini-key', storage: GEMINI_KEY_STORAGE, prop: 'geminiKey' },
+];
+const editedKeys = new Set();
+
+function removeGeminiKey() {
+  const saved = state.geminiKey;
+  if (!saved || !confirm('Supprimer la clé Gemini de ce profil de navigateur ?')) return;
+  if (localStorage.getItem(GEMINI_KEY_STORAGE) === saved) localStorage.removeItem(GEMINI_KEY_STORAGE);
+  editedKeys.delete('#gemini-key');
+  refreshKeys();
+}
+
+function refreshKeys() {
   const previousKey = state.geminiKey || state.key;
-  state.key = $('#api-key').value.trim();
-  state.name = $('#player-name').value.trim().slice(0, 16);
-  if (state.key) localStorage.setItem(KEY_STORAGE, state.key);
-  state.geminiKey = $('#gemini-key').value.trim();
+  for (const { field, storage, prop } of keyFields) {
+    const saved = localStorage.getItem(storage) || '';
+    if (state[prop] !== saved) editedKeys.delete(field);
+    state[prop] = saved;
+    if (!editedKeys.has(field)) $(field).value = saved;
+  }
+  $('#gemini-saved').hidden = !state.geminiKey || state.demo;
   if (previousKey && previousKey !== (state.geminiKey || state.key)) {
     geminiState = 'unknown';
     geminiWarned = false;
@@ -294,7 +334,11 @@ function readIdentity() {
     lastIdentification = null;
     recognitionCache.clear();
   }
-  if (state.geminiKey) localStorage.setItem(GEMINI_KEY_STORAGE, state.geminiKey); else localStorage.removeItem(GEMINI_KEY_STORAGE);
+}
+
+function readIdentity() {
+  refreshKeys();
+  state.name = $('#player-name').value.trim().slice(0, 16);
   if (state.name) localStorage.setItem(NAME_STORAGE, state.name);
 }
 
@@ -2736,8 +2780,7 @@ function loadSolo() {
 function clearSolo() { try { localStorage.removeItem(SOLO_KEY); } catch (e) { /* rien */ } }
 
 async function resumeSolo(sv) {
-  state.key = localStorage.getItem(KEY_STORAGE) || '';
-  state.geminiKey = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
+  refreshKeys();
   state.name = localStorage.getItem(NAME_STORAGE) || '';
   if (!state.demo && !state.key) return false;
   state.resuming = true;
