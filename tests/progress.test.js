@@ -217,4 +217,22 @@ t('fusion PC + mobile', () => {
   assert.strictEqual(again.xp, m.xp);
   assert.strictEqual(a.discoveries['ferrari-enzo'], undefined);
 });
+t('catalogue fixe et trophées IA par modèle unique', () => {
+  const p = P.newProfile();
+  const official = P.progress(p);
+  const levels = [5, 15, 30, 50, 100];
+  const aiAwards = () => P.checkTrophies(p).filter(e => e.trophy.id.startsWith('ai-'));
+  for (let i = 1; i <= 100; i++) {
+    const car = { brand: 'Peugeot', model: 'Test' + i, confidence: 1, rarity: 'U', cat: 'sport' };
+    P.registerShot(p, { id: 'ai' + i, car, pano: 'test' + i });
+    assert.deepStrictEqual(aiAwards().map(e => e.trophy.goal), levels.includes(i) ? [i] : []);
+    P.registerShot(p, { id: 'bis' + i, car, pano: 'autre' + i });
+    assert.strictEqual(aiAwards().length, 0);
+  }
+  assert.deepStrictEqual(P.progress(p), official);
+  assert.strictEqual(P.progress(p, c => c.ai).found, 100);
+  const restored = P.migrate(JSON.parse(JSON.stringify(p)));
+  assert.strictEqual(P.checkTrophies(restored).length, 0);
+  assert.strictEqual(restored.xp, p.xp);
+});
 console.log(`${n} groupes de tests OK`);

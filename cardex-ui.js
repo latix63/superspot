@@ -221,7 +221,7 @@ function nextReveal() {
       <h2>${esc(ev.car.name)}</h2>
       <p class="reveal-rar">${esc(r.name)}${ev.ai ? ' <small>· classée par l\'IA</small>' : ''}</p>
       <p class="reveal-xp">+${ev.xp} XP</p>
-      <p class="reveal-dex">CarDex ${P.progress(profile).found}/${CX.CARS.length}</p>
+      <p class="reveal-dex">${ev.ai ? '✦ Découvertes IA · ' + P.progress(profile, c => c.ai).found : 'Catalogue officiel · ' + P.progress(profile).found + '/' + P.progress(profile).total}</p>
     </div>`;
   } else if (ev.type === 'repeat') {
     html = `<div class="reveal-card small" style="--rar:${rarityOf(ev.car.rarity).color}"><p class="reveal-kicker">Nouvel exemplaire</p><h2>${esc(ev.car.name)}</h2><p class="reveal-xp">+${ev.xp} XP</p></div>`;
@@ -405,7 +405,11 @@ function renderShowcase() {
 // ---------------------------------------------------------------------
 //  Écran CarDex
 // ---------------------------------------------------------------------
-const dexUi = { q: '', filter: 'all', rarity: '', cat: '', country: '', brand: '', sort: 'rarity' };
+const dexUi = { source: 'official', q: '', filter: 'all', rarity: '', cat: '', country: '', brand: '', sort: 'rarity' };
+function inDexSource(c) {
+  if (!c.ai) return dexUi.source !== 'ai';
+  return dexUi.source !== 'official' && !!profile.discoveries[c.id];
+}
 function openCardex() {
   fillDexSelects();
   renderMissions();
@@ -416,6 +420,7 @@ function openCardex() {
 function dexCars() {
   const q = normTxt(dexUi.q);
   let list = CX.CARS.filter((c) => {
+    if (!inDexSource(c)) return false;
     const d = profile.discoveries[c.id];
     if (dexUi.filter === 'found' && !d) return false;
     if (dexUi.filter === 'missing' && d) return false;
@@ -429,10 +434,11 @@ function dexCars() {
   });
   const ord = (c) => rarityOf(c.rarity).order;
   const last = (c) => (profile.discoveries[c.id] ? profile.discoveries[c.id].last || 0 : 0);
+  const firstSeen = c => profile.discoveries[c.id]?.first?.t || last(c);
   const sorters = {
     rarity: (a, b) => (!!profile.discoveries[b.id] - !!profile.discoveries[a.id]) || ord(b) - ord(a) || a.name.localeCompare(b.name), // découverts d'abord
     brand: (a, b) => a.name.localeCompare(b.name),
-    recent: (a, b) => last(b) - last(a) || ord(b) - ord(a),
+    recent: (a, b) => (dexUi.source === 'ai' ? firstSeen(b) - firstSeen(a) : last(b) - last(a)) || ord(b) - ord(a),
     year: (a, b) => (parseInt(a.years, 10) || 3000) - (parseInt(b.years, 10) || 3000),
   };
   return list.sort(sorters[dexUi.sort] || sorters.rarity);
@@ -440,26 +446,33 @@ function dexCars() {
 function renderCardex() {
   const li = P.levelInfo(profile.xp);
   const pr = P.progress(profile);
+  const ai = P.progress(profile, c => c.ai).found;
+  const cars = CX.CARS.filter(inDexSource);
+  const aiOnly = dexUi.source === 'ai';
   $('#dex-profile').innerHTML = `
     <div class="ps-level"><small>NIV</small><b>${li.level}</b></div>
     <div class="ps-main"><div class="ps-title">${esc(li.title)}</div>
       <div class="xpbar"><i style="width:${Math.round(li.pct * 100)}%"></i></div>
       <div class="ps-xp">${li.xp.toLocaleString(LOC)} XP · ${profile.stats.games} partie${profile.stats.games > 1 ? 's' : ''} · ${Object.keys(profile.cities).length} destination${Object.keys(profile.cities).length > 1 ? 's' : ''} · ${profile.stats.duelWins}/${profile.stats.duels} duels gagnés</div></div>
-    <div class="dex-total"><b>${pr.found}</b><small>/${pr.total}</small><span>${Math.round(pr.pct * 100)} %</span></div>`;
+    <div class="dex-stats">
+      <div class="dex-total"><span>Catalogue officiel</span><b>${pr.found}</b><small>/${pr.total} · ${Math.round(pr.pct * 100)} %</small></div>
+      <div class="dex-total ai-total"><span>Découvertes IA</span><b>${ai}</b></div>
+      <div class="dex-total"><span>Total photographié</span><b>${pr.found + ai}</b></div>
+    </div>`;
   $('#dex-demo').hidden = !state.demo;
   // progression par rareté
   $('#dex-rarities').innerHTML = Object.entries(P.CONFIG.rarity).map(([k, r]) => {
-    const x = P.progress(profile, (c) => c.rarity === k);
-    return `<button class="rar-chip${dexUi.rarity === k ? ' on' : ''}" data-rar="${k}" style="--rar:${r.color}" type="button">${esc(r.name)} <b>${x.found}/${x.total}</b></button>`;
+    const x = P.progress(profile, (c) => inDexSource(c) && c.rarity === k);
+    return `<button class="rar-chip${dexUi.rarity === k ? ' on' : ''}" data-rar="${k}" style="--rar:${r.color}" type="button">${esc(r.name)} <b>${aiOnly ? x.found : x.found + '/' + x.total}</b></button>`;
   }).join('');
   $('#dex-rarities').querySelectorAll('.rar-chip').forEach((b) => b.addEventListener('click', () => { dexUi.rarity = dexUi.rarity === b.dataset.rar ? '' : b.dataset.rar; $('#dex-rarity').value = dexUi.rarity; renderCardex(); }));
   // progression par marque et par pays
   const group = (keyOf, labelOf) => {
     const m = new Map();
-    for (const c of CX.CARS) { const k = keyOf(c); const g = m.get(k) || { k, label: labelOf(c), found: 0, total: 0 }; g.total++; if (profile.discoveries[c.id]) g.found++; m.set(k, g); }
+    for (const c of cars) { const k = keyOf(c); const g = m.get(k) || { k, label: labelOf(c), found: 0, total: 0 }; g.total++; if (profile.discoveries[c.id]) g.found++; m.set(k, g); }
     return [...m.values()].sort((a, b) => b.found / b.total - a.found / a.total || a.label.localeCompare(b.label));
   };
-  const rows = (arr, attr) => arr.map((g) => `<button class="prog-row${dexUi[attr] === g.k ? ' on' : ''}" data-${attr}="${g.k}" type="button"><span>${esc(g.label)}</span><i><u style="width:${Math.round(g.found / g.total * 100)}%"></u></i><b>${g.found}/${g.total}</b></button>`).join('');
+  const rows = (arr, attr) => arr.map((g) => `<button class="prog-row${dexUi[attr] === g.k ? ' on' : ''}" data-${attr}="${g.k}" type="button"><span>${esc(g.label)}</span><i ${aiOnly ? 'hidden' : ''}><u style="width:${Math.round(g.found / g.total * 100)}%"></u></i><b>${aiOnly ? g.found : g.found + '/' + g.total}</b></button>`).join('');
   $('#dex-brands').innerHTML = rows(group((c) => c.brand, (c) => c.brandName), 'brand');
   $('#dex-countries').innerHTML = rows(group((c) => c.country, (c) => countryName(c.country)), 'country');
   $('#dex-cats').innerHTML = rows(group((c) => c.cat, (c) => CX.CATEGORIES[c.cat]), 'cat');
@@ -478,20 +491,21 @@ function renderCardex() {
 function renderDexGrid() {
   const grid = $('#dex-grid');
   const list = dexCars();
+  const total = CX.CARS.filter(inDexSource).length;
   grid.innerHTML = '';
-  $('#dex-count').textContent = `${list.length} modèle${list.length > 1 ? 's' : ''}${list.length < CX.CARS.length ? ` sur ${CX.CARS.length}` : ''}`;
+  $('#dex-count').textContent = `${list.length} modèle${list.length > 1 ? 's' : ''}${list.length < total ? ` sur ${total}` : ''}`;
   const active = ['rarity', 'cat', 'country', 'brand'].filter((k) => dexUi[k]).length + (dexUi.filter !== 'all' ? 1 : 0);
   $('#dex-filter-n').hidden = !active;
   $('#dex-filter-n').textContent = active;
   $('#dex-reset').hidden = !(active || dexUi.q);
-  if (!list.length) { grid.appendChild(el('p', 'muted small dex-empty', 'Aucun modèle ne correspond à ces filtres.')); return; }
+  if (!list.length) { grid.appendChild(el('p', 'muted small dex-empty', !total && dexUi.source === 'ai' ? 'Garde une photo d’un modèle hors catalogue identifié par l’IA pour commencer tes découvertes.' : 'Aucun modèle ne correspond à ces filtres.')); return; }
   const frag = document.createDocumentFragment();
   for (const c of list) {
     const d = profile.discoveries[c.id];
     const r = rarityOf(c.rarity);
     const fav = profile.favorites.includes(c.id);
     const b = el('button', `dex-card${d ? ' found' : ' missing'} rar-${c.rarity}`, `
-      <span class="dex-rar">${esc(r.name)}</span>${fav ? '<span class="dex-fav">★</span>' : ''}${c.ai ? '<span class="dex-ai" title="Modèle ajouté et classé par l\'IA">IA</span>' : ''}
+      <span class="dex-meta"><span class="dex-rar">${esc(r.name)}</span>${fav ? '<span class="dex-fav">★</span>' : ''}${c.ai ? '<span class="dex-ai" title="Modèle ajouté et classé par l\'IA">✦ IA</span>' : ''}</span>
       <span class="dex-sil" data-car="${c.id}">${CAR_SVG}</span>
       <span class="dex-brand">${flagHtml(c.country)}${esc(c.brandName)}</span>
       <b class="dex-model">${esc(c.model)}</b>
@@ -506,7 +520,7 @@ function renderDexGrid() {
 }
 function renderOthers() {
   const o = Object.values(profile.others).sort((a, b) => (b.first.t || 0) - (a.first.t || 0));
-  $('#dex-others-wrap').hidden = !o.length;
+  $('#dex-others-wrap').hidden = dexUi.source !== 'all' || !o.length;
   $('#dex-others-n').textContent = o.length;
   $('#dex-others').innerHTML = o.map((x) => `<li><b>${esc(x.label)}</b><small>${x.count > 1 ? `×${x.count} · ` : ''}${esc(x.first.city || '')} · ${fmtDate(x.first.t)}${x.value ? ` · ≈ ${fmtEuro(x.value)}` : ''}</small></li>`).join('');
 }
@@ -816,6 +830,7 @@ function applyMerge(other) {
   const { profile: merged, added } = P.mergeProfiles(profile, other);
   profile = merged;
   P.adoptCustom(profile);
+  if (!state.demo) P.checkTrophies(profile);
   saveProfile();
   fillDexSelects();
   if ($('#screen-cardex').classList.contains('active')) renderCardex();
@@ -859,13 +874,15 @@ async function mergeTransferCode() {
 }
 
 // Pays et marques : refaits quand l'IA ajoute un modèle d'une nouvelle marque
-let dexSelectsN = -1;
 function fillDexSelects() {
-  if (dexSelectsN === CX.CARS.length) return;
-  dexSelectsN = CX.CARS.length;
+  const cars = CX.CARS.filter(inDexSource);
+  const brands = new Set(cars.map(c => c.brand));
+  const countries = new Set(cars.map(c => c.country).filter(Boolean));
+  if (!brands.has(dexUi.brand)) dexUi.brand = '';
+  if (!countries.has(dexUi.country)) dexUi.country = '';
   const fill = (id, first, entries, cur) => { const s = $(id); s.innerHTML = ''; s.appendChild(new Option(first, '')); for (const [v, t] of entries) s.appendChild(new Option(t, v)); s.value = cur || ''; };
-  fill('#dex-country', 'Tous les pays', [...new Set(CX.CARS.map((c) => c.country).filter(Boolean))].map((cc) => [cc, countryName(cc)]).sort((a, b) => a[1].localeCompare(b[1])), dexUi.country);
-  fill('#dex-brand', 'Toutes les marques', Object.entries(CX.BRANDS).filter(([k]) => CX.CARS.some((c) => c.brand === k)).map(([k, b]) => [k, b[0]]).sort((a, b) => a[1].localeCompare(b[1])), dexUi.brand);
+  fill('#dex-country', 'Tous les pays', [...countries].map((cc) => [cc, countryName(cc)]).sort((a, b) => a[1].localeCompare(b[1])), dexUi.country);
+  fill('#dex-brand', 'Toutes les marques', Object.entries(CX.BRANDS).filter(([k]) => brands.has(k)).map(([k, b]) => [k, b[0]]).sort((a, b) => a[1].localeCompare(b[1])), dexUi.brand);
 }
 
 function initProgress() {
@@ -877,6 +894,19 @@ function initProgress() {
   for (const [id, key] of [['#dex-filter', 'filter'], ['#dex-rarity', 'rarity'], ['#dex-cat', 'cat'], ['#dex-country', 'country'], ['#dex-brand', 'brand'], ['#dex-sort', 'sort']]) {
     $(id).addEventListener('change', () => { dexUi[key] = $(id).value; renderCardex(); });
   }
+  const sources = document.querySelectorAll('.dex-sources button');
+  sources.forEach(button => button.addEventListener('click', () => {
+    if (dexUi.source === button.dataset.source) return;
+    dexUi.source = button.dataset.source;
+    const ai = dexUi.source === 'ai';
+    dexUi.sort = ai ? 'recent' : 'rarity';
+    $('#dex-filter option[value="missing"]').disabled = ai;
+    if (ai && dexUi.filter === 'missing') dexUi.filter = 'all';
+    sources.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    fillDexSelects();
+    syncDexControls();
+    renderCardex();
+  }));
   $('#dex-filter-toggle').addEventListener('click', () => {
     const open = !$('#dex-tools').classList.contains('open');
     $('#dex-tools').classList.toggle('open', open);
@@ -906,7 +936,12 @@ function initProgress() {
   $('#modal-car').addEventListener('click', (e) => { if (e.target.id === 'modal-car') closeModal('#modal-car'); });
   $('#reveal').addEventListener('click', () => { clearTimeout(nextReveal.t); nextReveal(); });
   // le profil peut changer dans un autre onglet
-  addEventListener('storage', (e) => { if (e.key === PROFILE_STORAGE) { profile = loadProfile(); renderProfileStrip(); } });
+  addEventListener('storage', (e) => {
+    if (e.key !== PROFILE_STORAGE) return;
+    profile = loadProfile();
+    renderProfileStrip();
+    if ($('#screen-cardex').classList.contains('active')) { fillDexSelects(); renderCardex(); }
+  });
   // trophées déjà mérités avant leur ajout au jeu : débloqués sans animation
   if (!state.demo && P.checkTrophies(profile).length) saveProfile();
   renderProfileStrip();

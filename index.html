@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=177">
+  <link rel="stylesheet" href="style.css?v=178">
 </head>
 <body>
 <!-- icônes (traits, couleur héritée) -->
@@ -298,6 +298,11 @@
   <div id="dex-pane-trophies" hidden><div id="dex-trophies"></div></div>
   <div id="dex-pane-missions" hidden><div id="dex-missions"></div></div>
   <div id="dex-pane-cars">
+  <div class="dex-sources" role="group" aria-label="Origine des modèles">
+    <button type="button" data-source="official" aria-pressed="true">Catalogue officiel</button>
+    <button type="button" data-source="ai" aria-pressed="false">✦ Découvertes IA</button>
+    <button type="button" data-source="all" aria-pressed="false">Tous les modèles</button>
+  </div>
   <div class="rar-chips" id="dex-rarities"></div>
   <div class="dex-search-row">
     <input id="dex-search" type="search" placeholder="Chercher un modèle…" autocomplete="off" spellcheck="false">
@@ -305,7 +310,7 @@
   </div>
   <div class="dex-tools" id="dex-tools">
     <select id="dex-filter" aria-label="Afficher">
-      <option value="all">Tous les modèles</option>
+      <option value="all">Tous les statuts</option>
       <option value="found">Découverts</option>
       <option value="missing">À découvrir</option>
       <option value="fav">Favoris</option>
@@ -626,16 +631,16 @@
 <script src="i18n.js?v=174"></script>
 <script src="data.js?v=175" defer></script>
 <script src="cars.js?v=167" defer></script>
-<script src="progress.js?v=167" defer></script>
+<script src="progress.js?v=178" defer></script>
 <script src="plates.js?v=167" defer></script>
 <script src="gemini-quota.js?v=169" defer></script>
 <script src="showcase.js?v=170" defer></script>
-<script src="game.js?v=177" defer></script>
+<script src="game.js?v=178" defer></script>
 <script src="jury.js?v=169" defer></script>
 <script src="price-conv.js?v=167" defer></script>
 <script src="wikispec.js?v=167" defer></script>
-<script src="cardex-ui.js?v=170" defer></script>
-<script src="sync.js?v=170" defer></script>
+<script src="cardex-ui.js?v=178" defer></script>
+<script src="sync.js?v=178" defer></script>
 <script src="admin-media.js?v=167" defer></script>
 <script src="admin.js?v=169" defer></script>
 <script src="modes.js?v=167" defer></script>

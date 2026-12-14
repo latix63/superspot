@@ -327,7 +327,7 @@
   }
 
   // ---------- Progression du CarDex ----------
-  function progress(p, filter = () => true) {
+  function progress(p, filter = c => !c.ai) {
     const cars = CARDEX.CARS.filter(filter);
     const found = cars.filter((c) => p.discoveries[c.id]).length;
     return { found, total: cars.length, pct: cars.length ? found / cars.length : 0 };
@@ -405,6 +405,17 @@
     { id: 'wanted-10', cat: 'Modes de jeu', name: 'Chasseur de primes', desc: 'Retrouver 10 cibles Wanted.', tier: 'argent', goal: 10, value: (p) => p.stats.wantedFound },
     { id: 'wanted-expert', cat: 'Modes de jeu', name: 'Most Wanted', desc: 'Retrouver une cible Wanted en difficulté Expert.', tier: 'or', goal: 1, value: (p) => p.stats.wantedExpert },
     { id: 'bingo-full', cat: 'Modes de jeu', name: 'Carton plein', desc: 'Remplir une grille de Car Bingo en entier.', tier: 'or', goal: 1, value: (p) => p.stats.bingoFull },
+    ...[
+      [5, 'Explorateur IA', 'bronze'],
+      [15, 'Aventurier IA', 'argent'],
+      [30, 'Globe-trotter IA', 'or'],
+      [50, 'Collectionneur atypique', 'or'],
+      [100, 'Encyclopédie vivante', 'platine'],
+    ].map(([goal, name, tier]) => ({
+      id: 'ai-' + goal, cat: 'Découvertes IA', name, tier, goal,
+      desc: `Découvrir ${goal} modèles uniques ajoutés par l’IA.`,
+      value: p => found(p, c => c.ai),
+    })),
     // Secrets (objectif caché tant qu'ils ne sont pas débloqués)
     { id: 'night', cat: 'Secret', name: 'Oiseau de nuit', desc: 'Terminer une partie entre minuit et 5 h.', tier: 'bronze', secret: true, goal: 1, value: (p) => p.stats.nightGames },
     { id: 'millionaire', cat: 'Secret', name: 'Le club des millionnaires', desc: 'Garder une voiture estimée à plus d\'un million d\'euros.', tier: 'argent', secret: true, goal: 1, value: (p) => (maxValue(p) >= 1e6 ? 1 : 0) },
