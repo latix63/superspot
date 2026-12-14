@@ -117,7 +117,7 @@
           <ul>
             <li>Déplace-toi comme dans GeoGuessr : clique sur la route ou garde une <b>flèche</b> enfoncée pour avancer en continu.</li>
             <li><b>Molette</b> (ou pincement sur mobile) pour zoomer.</li>
-            <li><b>Espace</b> (ou le bouton rouge) une fois pour sortir le viseur, une 2e fois pour déclencher. <b>Échap</b> pour ranger l'appareil. Clique sur l'aperçu (ou touche <b>F</b>) pour l'agrandir.</li>
+            <li><b>Clic droit</b> pour viser, puis à nouveau pour prendre la photo. Tu peux aussi utiliser le bouton blanc. Clic gauche sur la rue ou <b>Échap</b> pour ranger l'appareil. Clique sur l'aperçu (ou touche <b>F</b>) pour l'agrandir.</li>
             <li>À la fin, garde tes <b>3 meilleures photos</b> et retouche-les. Chaque voiture reconnue dans une photo gardée rejoint ton <b>CarDex</b>.</li>
             <li><b>Duel en direct</b> : un joueur crée une salle et envoie le code, l'autre la rejoint. Vous partez du même endroit, avec <b>5 minutes</b> par manche pour photographier, choisir et retoucher, sur <b>3 manches</b> chacune dans un lieu différent. L'hôte choisit la règle qui désigne le vainqueur : notes entre vous, cote des voitures, jury IA, rareté, Car Bingo ou Wanted. Si tu quittes par erreur, rouvre « Duel en direct » pour revenir dans la partie.</li>
             <li><b>Car Bingo</b> : chaque voiture reconnue coche les cases de la grille qu'elle remplit. <b>Wanted</b> : retrouve et photographie le véhicule recherché avant la fin du chrono.</li>
@@ -206,8 +206,8 @@
       </button>
     </div>
     <div class="shutter-wrap">
-      <span class="shutter-hint" id="shutter-hint">Espace : viser</span>
-      <button id="btn-shutter" title="Viser puis déclencher (Espace)" aria-label="Prendre la photo"><span></span></button>
+      <span class="shutter-hint" id="shutter-hint">Clic droit pour viser</span>
+      <button id="btn-shutter" title="Viser puis déclencher (clic droit)" aria-label="Prendre la photo"><span></span></button>
     </div>
   </div>
 
@@ -640,14 +640,14 @@
   </div>
 </div>
 
-<script src="i18n.js?v=179"></script>
+<script src="i18n.js?v=183"></script>
 <script src="data.js?v=175" defer></script>
 <script src="cars.js?v=167" defer></script>
 <script src="progress.js?v=179" defer></script>
 <script src="plates.js?v=167" defer></script>
 <script src="gemini-quota.js?v=169" defer></script>
 <script src="showcase.js?v=170" defer></script>
-<script src="game.js?v=182" defer></script>
+<script src="game.js?v=183" defer></script>
 <script src="jury.js?v=169" defer></script>
 <script src="price-conv.js?v=167" defer></script>
 <script src="wikispec.js?v=167" defer></script>

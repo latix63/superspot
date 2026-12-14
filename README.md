@@ -10,8 +10,8 @@ puis tu défies un adversaire en **1 vs 1**.
 1. Ouvre `index.html` dans un navigateur (ou sur GitHub Pages, voir plus bas).
 2. Entre ton pseudo et ta clé API Google Maps, choisis une destination, puis clique sur **Prendre l'appareil**.
 3. Déplace-toi en cliquant sur la route ou avec les flèches. Zoome avec la molette ou **− / +**.
-4. **Espace** (ou le gros bouton rouge) une première fois pour sortir le viseur, une deuxième fois
-   pour déclencher (**Échap** pour ranger l'appareil).
+4. **Clic droit** sur la rue pour viser, puis **clic droit** pour prendre la photo.
+   **Clic gauche** sur la rue ou **Échap** pour annuler la visée. Le bouton blanc reste disponible.
 5. **Voyager** pour changer de ville à tout moment.
 6. À la fin : choisis 3 photos, retouche-les (styles, réglages, bandes cinéma, légende),
    puis télécharge-les.

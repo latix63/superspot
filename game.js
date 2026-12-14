@@ -1389,7 +1389,38 @@ function setAiming(on) {
   if (state.aiming) warmGemini();
   $('#viewfinder').classList.toggle('aiming', state.aiming);
   $('#btn-shutter').classList.toggle('aiming', state.aiming);
-  $('#shutter-hint').textContent = state.aiming ? 'Espace : déclencher · Échap : ranger' : 'Espace : viser';
+  $('#shutter-hint').textContent = state.aiming ? 'Clic droit pour déclencher · Clic gauche pour annuler' : 'Clic droit pour viser';
+}
+
+// Intercepter uniquement les gestes photo sur la scène, avant Street View.
+function bindMouseShutter(collapseMap) {
+  let cancelled = false;
+  const scene = e => e.target.closest('#pano, #demo-scene') && !e.target.closest('a, button, input, [role="button"]');
+  const consume = e => { e.preventDefault(); e.stopPropagation(); };
+  const game = $('#screen-game');
+  game.addEventListener('contextmenu', e => {
+    if (e.button === 2 && scene(e)) consume(e);
+  }, true);
+  game.addEventListener('pointerdown', e => {
+    cancelled = false;
+    if (e.pointerType !== 'mouse' || !scene(e) || anyModalOpen() || previewBig()) return;
+    if (e.button === 0 && state.aiming) {
+      consume(e);
+      cancelled = true;
+      setAiming(false);
+    } else if (e.button === 2 && !state.timed?.over && !state.live?.graceUsed) {
+      consume(e);
+      dismissYears();
+      closeTravelMenu();
+      collapseMap();
+      pressShutter();
+    }
+  }, true);
+  // Le navigateur peut encore émettre click après un pointerdown annulé.
+  game.addEventListener('click', e => {
+    if (cancelled && e.detail && scene(e)) consume(e);
+    cancelled = false;
+  }, true);
 }
 
 // 1er appui : viser. 2e appui : déclencher.
@@ -4513,7 +4544,7 @@ function bind() {
   $('#btn-shutter').addEventListener('click', collapseMap);
   $('#btn-develop').addEventListener('click', collapseMap);
   $('#btn-gear').addEventListener('click', collapseMap);
-  document.addEventListener('keydown', e => { if (e.code === 'Space') collapseMap(); });
+  bindMouseShutter(collapseMap);
   $('#btn-shutter').addEventListener('click', pressShutter);
   $('#hud-loc').addEventListener('click', toggleTravelMenu);
   $('#travel-search').addEventListener('input', renderTravelMenu);
@@ -4521,7 +4552,7 @@ function bind() {
     if (e.key === 'Enter') { const first = $('#travel-menu-list .travel-row'); if (first) first.click(); }
     if (e.key === 'ArrowDown') { const r = $('#travel-menu-list .travel-row'); if (r) { e.preventDefault(); r.focus(); } }
     if (e.key === 'Escape') closeTravelMenu();
-    e.stopPropagation(); // la touche Espace ne doit pas déclencher l'appareil pendant la recherche
+    e.stopPropagation();
   });
   document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.loc-wrap')) closeTravelMenu(); });
   $('#btn-back-start').addEventListener('click', backToStart);
@@ -4619,13 +4650,12 @@ function bind() {
   addEventListener('keyup', onStepKeyUp, true);
   addEventListener('blur', () => { stepKeys.held = []; });
   document.addEventListener('keydown', (e) => {
-    if (e.code === 'Space' && e.target.closest?.('#hud-year, #minimap, #btn-develop')) return;
     if (e.key === 'Escape') onEscape();
     if (e.key === 'ArrowLeft') moveRating(-1);
     if (e.key === 'ArrowRight') moveRating(1);
     if (!$('#screen-game').classList.contains('active')) return;
     if (anyModalOpen()) return;
-    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) pressShutter(); }
+    if (e.code === 'Space' && e.target.closest?.('#btn-shutter')) e.preventDefault();
     if ((e.key === 'f' || e.key === 'F') && state.previewId) { setPreviewBig(!previewBig()); return; }
     if (e.key === 'r' || e.key === 'R') backToStart();
     if ((e.key === 'Delete' || e.key === 'Backspace') && state.previewId) { e.preventDefault(); deletePreviewed(); }
