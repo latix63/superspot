@@ -106,12 +106,6 @@ const SPOTS = [
     points: [[47.9450, 0.2140], [47.9560, 0.2240]] },
   { id: 'monterey', name: 'Monterey', place: 'Pebble Beach & Carmel', country: 'US', prestige: 1.15,
     points: [[36.5677, -121.9480], [36.5555, -121.9230], [36.6160, -121.9010]] },
-  { id: 'riyad', name: 'Riyad', place: 'Tahlia Street', country: 'SA', prestige: 1.15,
-    points: [[24.6960, 46.6830], [24.7113, 46.6745]] },
-  { id: 'koweit', name: 'Koweït City', place: 'Marina Crescent & Gulf Road', country: 'KW', prestige: 1.1,
-    points: [[29.3400, 48.0760], [29.3896, 48.0040]] },
-  { id: 'bakou', name: 'Bakou', place: 'Boulevard', country: 'AZ', prestige: 1.0,
-    points: [[40.3660, 49.8370], [40.3700, 49.8450]] },
   { id: 'kualalumpur', name: 'Kuala Lumpur', place: 'Bukit Bintang', country: 'MY', prestige: 1.0,
     points: [[3.1466, 101.7114], [3.1490, 101.7135]] },
   { id: 'macao', name: 'Macao', place: 'Cotai & Grand Lisboa', country: 'MO', prestige: 1.05,
@@ -122,4 +116,11 @@ const SPOTS = [
     points: [[-33.8775, 151.2430], [-33.8790, 151.2410]] },
   { id: 'lecap', name: 'Le Cap', place: 'Camps Bay', country: 'ZA', prestige: 1.0,
     points: [[-33.9510, 18.3775], [-33.9480, 18.3790]] },
+];
+
+// Libellés réservés aux anciens clichés, jamais proposés comme départ.
+const RETIRED_SPOTS = [
+  { id: 'riyad', name: 'Riyad', place: 'Tahlia Street', country: 'SA', prestige: 1.15 },
+  { id: 'koweit', name: 'Koweït City', place: 'Marina Crescent & Gulf Road', country: 'KW', prestige: 1.1 },
+  { id: 'bakou', name: 'Bakou', place: 'Boulevard', country: 'AZ', prestige: 1.0 },
 ];
