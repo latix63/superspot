@@ -503,7 +503,23 @@ function applyMoveMode() {
 // ---------- Mini-carte ----------
 function bindMinimap() {
   const box = $('#minimap'), button = $('#btn-minimap-size');
-  let pinned = false, hoverTimer;
+  let pinned = false, hoverTimer, waitForExit = false;
+  // La carte réapparaît sous le pointeur après « Garder ». Ce n'est pas
+  // une entrée volontaire : attendre une sortie avant le prochain survol.
+  let mouseX = -1, mouseY = -1;
+  function rememberMouse(e) {
+    if (e.pointerType !== 'mouse') return;
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+  }
+  document.addEventListener('pointermove', rememberMouse, true);
+  document.addEventListener('pointerdown', rememberMouse, true);
+  box.addEventListener('previewclosed', () => {
+    pinned = false;
+    size(false);
+    const r = box.getBoundingClientRect();
+    waitForExit = mouseX >= r.left && mouseX < r.right && mouseY >= r.top && mouseY < r.bottom;
+  });
   function size(big) {
     clearTimeout(hoverTimer);
     box.classList.toggle('big', big);
@@ -513,9 +529,12 @@ function bindMinimap() {
     button.querySelector('span').textContent = pinned ? '⤡' : big ? '⚑' : '⤢';
   }
   box.addEventListener('pointerenter', e => {
-    if (e.pointerType === 'mouse' && !pinned) hoverTimer = setTimeout(() => size(true), 120);
+    if (e.pointerType === 'mouse' && !pinned && !waitForExit) hoverTimer = setTimeout(() => size(true), 120);
   });
-  box.addEventListener('pointerleave', () => { if (!pinned) size(false); });
+  box.addEventListener('pointerleave', () => {
+    waitForExit = false;
+    if (!pinned) size(false);
+  });
   button.addEventListener('click', () => { pinned = !pinned; size(pinned); });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && box.classList.contains('big') && !anyModalOpen()) {
@@ -2081,9 +2100,12 @@ function hidePreview() {
   if (!$('#modal-pause').classList.contains('open')) resumeTimed();
   clearTimeout(showPreview._t);
   state.previewId = null;
-  document.body.classList.remove('pv-open');
   $('#shot-preview').classList.remove('show');
   $('#shot-preview').hidden = true;
+  if (document.body.classList.contains('pv-open')) {
+    document.body.classList.remove('pv-open');
+    $('#minimap').dispatchEvent(new Event('previewclosed'));
+  }
 }
 
 function deletePreviewed() {
