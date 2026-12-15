@@ -2474,7 +2474,36 @@ body[data-screen="screen-game"]:has(#hud-year:not([hidden])) #duel-bar { top: 10
 .gp-monuments:hover { border-color: var(--gold); }
 .gp-card img { width: min(300px, 90%); height: auto; }
 .gp-monuments { isolation: isolate; }
-.gp-monuments img { width: min(350px, 100%); mix-blend-mode: lighten; margin: -12px 0 -18px; }
+/* Même hauteur que le logo SuperSpot. Les deux zones du WebP sont
+   affichées côte à côte sans modifier le visuel original (1774 × 887). */
+.gp-monuments-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 350px);
+  height: auto;
+  aspect-ratio: 700 / 159.3;
+  transform: translateY(-5%);
+  max-height: 75.857px;
+  gap: 2%;
+  mix-blend-mode: lighten;
+}
+.gp-monuments-logo::before, .gp-monuments-logo::after {
+  content: "";
+  background: url("img/logo-superspot-monuments.webp") no-repeat;
+}
+.gp-monuments-logo::before {
+  width: 21%;
+  aspect-ratio: 710 / 478;
+  background-size: 249.86% 185.56%;
+  background-position: 50.75% 21.76%;
+}
+.gp-monuments-logo::after {
+  width: 77%;
+  aspect-ratio: 1620 / 160;
+  background-size: 109.506% 554.375%;
+  background-position: 54.545% 81.155%;
+}
 .gp-sub { color: var(--muted); line-height: 1.5; flex: 1; }
 .gp-go { padding: 12px 22px; border-radius: 10px; background: var(--accent); color: #fff; }
 .gp-monuments .gp-go { background: linear-gradient(180deg, #ffd35c, #f0a91e); color: #1a1300; }

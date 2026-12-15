@@ -24,7 +24,7 @@
           <b class="gp-go">Jouer à SuperSpot</b>
         </button>
         <button class="gp-card gp-monuments" type="button" data-game="monuments">
-          <img src="img/logo-superspot-monuments.webp" alt="SuperSpot Monuments" width="1774" height="887" decoding="async">
+          <span class="gp-monuments-logo" role="img" aria-label="SuperSpot Monuments"></span>
           <span class="gp-sub">Un monument tiré au sort, son histoire et un indice : trouve-le et photographie-le avant ton adversaire.</span>
           <b class="gp-go">Jouer à Monuments</b>
         </button>
