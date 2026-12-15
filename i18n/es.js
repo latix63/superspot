@@ -981,5 +981,13 @@ I18N_SET({
  "Année": "Año",
  "Voir cette rue à une autre date": "Ver esta calle en otra fecha",
  "Recherche des autres années…": "Buscando otros años…",
- "Pas d'autre année de prise de vue ici.": "No hay otro año de captura aquí."
+ "Pas d'autre année de prise de vue ici.": "No hay otro año de captura aquí.",
+ // choix du jeu (game-pick.js)
+ "Choisis ton jeu": "Elige tu juego",
+ "Photographie des supercars dans les vraies rues de Street View, garde tes 3 meilleurs clichés et complète ton CarDex.": "Fotografía superdeportivos en las calles reales de Street View, guarda tus 3 mejores fotos y completa tu CarDex.",
+ "Un monument tiré au sort, son histoire et un indice : trouve-le et photographie-le avant ton adversaire.": "Un monumento al azar, su historia y una pista: encuéntralo y fotografíalo antes que tu rival.",
+ "Jouer à SuperSpot": "Jugar a SuperSpot",
+ "Jouer à Monuments": "Jugar a Monuments",
+ "Changer de jeu": "Cambiar de juego",
+ "Jeux": "Juegos"
 });

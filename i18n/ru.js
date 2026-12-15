@@ -988,5 +988,13 @@ I18N_SET({
  "Année": "Год",
  "Voir cette rue à une autre date": "Посмотреть эту улицу в другую дату",
  "Recherche des autres années…": "Ищем другие годы…",
- "Pas d'autre année de prise de vue ici.": "Здесь нет других лет съёмки."
+ "Pas d'autre année de prise de vue ici.": "Здесь нет других лет съёмки.",
+ // choix du jeu (game-pick.js)
+ "Choisis ton jeu": "Выбери игру",
+ "Photographie des supercars dans les vraies rues de Street View, garde tes 3 meilleurs clichés et complète ton CarDex.": "Фотографируй суперкары на настоящих улицах Street View, оставляй 3 лучших снимка и пополняй CarDex.",
+ "Un monument tiré au sort, son histoire et un indice : trouve-le et photographie-le avant ton adversaire.": "Случайный памятник, его история и подсказка: найди и сфотографируй его раньше соперника.",
+ "Jouer à SuperSpot": "Играть в SuperSpot",
+ "Jouer à Monuments": "Играть в Monuments",
+ "Changer de jeu": "Сменить игру",
+ "Jeux": "Игры"
 });
