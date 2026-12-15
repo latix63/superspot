@@ -2414,6 +2414,7 @@ body[data-screen="screen-game"]:has(#hud-year:not([hidden])) #duel-bar { top: 10
   .sheet-head > div { min-width: 0; overflow-wrap: anywhere; }
   .sheet-head .dex-sil.big { width: min(52%, 160px); }
   .sheet-star {
+    -webkit-tap-highlight-color: transparent;
     position: absolute; z-index: 1; top: 0; right: 0;
     display: grid; place-items: center; width: 44px; height: 44px;
     background: radial-gradient(circle, rgba(8,10,14,.8) 0 16px, transparent 17px);
