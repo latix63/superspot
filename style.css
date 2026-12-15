@@ -2462,3 +2462,22 @@ body[data-screen="screen-game"]:has(#hud-year:not([hidden])) #duel-bar { top: 10
   .year-btn { display: flex; justify-content: center; min-width: 96px; height: 38px; }
   .year-panel { left: 0; transform: none; }
 }
+
+/* ---------- choix du jeu (game-pick.js) ---------- */
+.game-pick { position: fixed; inset: 0; z-index: 200; background: radial-gradient(circle at 50% 20%, #1d2027, #07080a 70%); display: grid; place-items: center; overflow-y: auto; padding: 24px 16px; }
+.gp-wrap { width: min(980px, 100%); text-align: center; }
+.gp-title { font-family: var(--display); text-transform: uppercase; font-size: clamp(2rem, 5vw, 3.2rem); margin: 0 0 24px; letter-spacing: .03em; }
+.gp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+.gp-card { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 28px 22px; border-radius: 18px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; text-align: center; transition: transform .15s, border-color .2s, box-shadow .2s; }
+.gp-card:hover, .gp-card:focus-visible { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(0, 0, 0, .5); }
+.gp-superspot:hover { border-color: var(--accent); }
+.gp-monuments:hover { border-color: var(--gold); }
+.gp-card img { width: min(300px, 90%); height: auto; }
+.gp-ico { width: 64px; height: 64px; fill: var(--gold); }
+.gp-name { font-family: var(--display); text-transform: uppercase; font-size: 2.2rem; font-weight: 800; line-height: 1; }
+.gp-name b { color: var(--gold); }
+.gp-sub { color: var(--muted); line-height: 1.5; flex: 1; }
+.gp-go { padding: 12px 22px; border-radius: 10px; background: var(--accent); color: #fff; }
+.gp-monuments .gp-go { background: linear-gradient(180deg, #ffd35c, #f0a91e); color: #1a1300; }
+.top-games { height: 42px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; margin-left: 8px; border-radius: 10px; }
+@media (max-width: 720px) { .top-games span:last-child { display: none; } }

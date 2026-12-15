@@ -989,5 +989,13 @@ I18N_SET({
  "Année": "年份",
  "Voir cette rue à une autre date": "查看这条街道的其他日期",
  "Recherche des autres années…": "正在查找其他年份…",
- "Pas d'autre année de prise de vue ici.": "这里没有其他拍摄年份。"
+ "Pas d'autre année de prise de vue ici.": "这里没有其他拍摄年份。",
+ // choix du jeu (game-pick.js)
+ "Choisis ton jeu": "选择你的游戏",
+ "Photographie des supercars dans les vraies rues de Street View, garde tes 3 meilleurs clichés et complète ton CarDex.": "在真实的街景街道上拍摄超跑，保留你最好的 3 张照片，完善你的 CarDex。",
+ "Un monument tiré au sort, son histoire et un indice : trouve-le et photographie-le avant ton adversaire.": "随机抽取的地标、它的故事和一条线索：赶在对手之前找到并拍下它。",
+ "Jouer à SuperSpot": "玩 SuperSpot",
+ "Jouer à Monuments": "玩 Monuments",
+ "Changer de jeu": "切换游戏",
+ "Jeux": "游戏"
 });
