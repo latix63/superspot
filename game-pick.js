@@ -16,7 +16,7 @@
   box.hidden = true;
   box.innerHTML = `
     <div class="gp-wrap">
-      <h2 class="gp-title">Choisis ton jeu</h2>
+      <h2 class="gp-title">Choisis ton mode</h2>
       <div class="gp-cards">
         <button class="gp-card gp-superspot" type="button" data-game="superspot">
           <img src="img/logo-superspot.webp" alt="SuperSpot" width="700" height="177" decoding="async">
@@ -53,8 +53,15 @@
       b.type = 'button';
       b.className = 'btn top-games';
       b.id = 'btn-games';
-      b.title = 'Changer de jeu';
-      b.innerHTML = '<span aria-hidden="true">🏛</span><span>Jeux</span>';
+      b.title = 'Changer de mode';
+      const icon = box.querySelector('.gp-ico').cloneNode(true);
+      icon.removeAttribute('class');
+      icon.setAttribute('width', '18');
+      icon.setAttribute('height', '18');
+      icon.setAttribute('fill', 'currentColor');
+      const label = document.createElement('span');
+      label.textContent = 'Modes';
+      b.append(icon, label);
       b.addEventListener('click', open);
       rail.appendChild(b);
     }
