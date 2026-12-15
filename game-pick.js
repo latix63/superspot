@@ -1,10 +1,12 @@
 // =====================================================================
-//  Choix du jeu à l'ouverture du site : SuperSpot ou SuperSpot Monuments.
+//  Choix du jeu à l'ouverture du site : SuperSpot ou SuperSpot Monuments
+//  (dépôt séparé latix63/superspot-monuments, publié sur MONUMENTS_URL).
 //  Affiché une fois par onglet, sauf lien d'invitation SuperSpot ou partie à reprendre.
 //  index.html#jeux le rouvre (lien « Changer de jeu » de Monuments).
 // =====================================================================
 (function () {
   const PICKED = 'superspot.picked';
+  const MONUMENTS_URL = 'https://latix63.github.io/superspot-monuments/';
   const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } return null; };
   const has = (k) => { try { return !!localStorage.getItem(k); } catch (e) { return false; } };
 
@@ -35,7 +37,7 @@
   box.addEventListener('click', (e) => {
     const c = e.target.closest('[data-game]');
     if (!c) return;
-    if (c.dataset.game === 'monuments') { ss(PICKED, '1'); location.href = 'monuments.html'; } else close();
+    if (c.dataset.game === 'monuments') { ss(PICKED, '1'); location.href = MONUMENTS_URL; } else close();
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) close(); });
 
