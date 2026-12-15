@@ -53,19 +53,10 @@ Chaque joueur a besoin d'une clé API (la même peut être partagée en privé, 
 
 ## SuperSpot Monuments (deuxième jeu)
 
-À l'ouverture du site, un écran **Choisis ton jeu** propose SuperSpot ou **SuperSpot Monuments** (`monuments.html`).
-Le bouton **🏛 Jeux** de l'accueil de SuperSpot rouvre ce choix.
-
-- Tu apparais dans une ville, un monument est tiré au sort (31 monuments) : tu lis un petit bout de son histoire et un premier indice.
-- Il faut le **photographier le plus vite possible** (bouton blanc ou **Espace**) : la photo compte si tu es assez près et que le monument est dans le cadre.
-- Indices au fil du temps (1 min, 2 min…) : nouvel indice, distance à vol d'oiseau, flèche sur la boussole, puis zone sur la carte.
-  **Indice maintenant** en débloque un tout de suite (−250 points en solo).
-- **Solo** : chrono et points, records par monument. **Duel en direct** : même monument et même départ pour les deux, en 1, 3 ou 5 manches ;
-  le premier qui le photographie gagne la manche, et les indices arrivent **chez les deux joueurs en même temps** (un indice demandé par l'un arrive aussi chez l'autre).
-  F5 en pleine partie : on revient dans la manche en cours.
-- Même clé Google Maps, même pseudo et même langue que SuperSpot. Histoires et indices en français et en anglais (anglais pour les autres langues).
-- Code : `monuments/` (core.js : règles sans DOM, data.js : monuments, net.js : duel PeerJS + relais ntfy.sh, game.js, i18n/). Tests : `node tests/monuments.test.js`.
-  Pour tester un duel seul : `monuments.html?localnet` dans deux onglets du même navigateur.
+À l'ouverture du site, un écran **Choisis ton jeu** propose SuperSpot ou **SuperSpot Monuments**.
+Le bouton **🏛 Jeux** de l'accueil de SuperSpot rouvre ce choix. Monuments a son propre dépôt,
+[latix63/superspot-monuments](https://github.com/latix63/superspot-monuments), publié sur
+https://latix63.github.io/superspot-monuments/ (même clé Google Maps, même pseudo et même langue, partagés par le navigateur).
 
 ## Obtenir une clé API Google
 
