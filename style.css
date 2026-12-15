@@ -2480,12 +2480,12 @@ body[data-screen="screen-game"]:has(#hud-year:not([hidden])) #duel-bar { top: 10
   display: flex;
   align-items: center;
   justify-content: center;
-  width: min(100%, 350px);
+  width: min(100%, 400px);
   height: auto;
   aspect-ratio: 700 / 159.3;
-  transform: translateY(-5%);
+  transform: translateY(-6%);
   max-height: 75.857px;
-  gap: 2%;
+  gap: 2.5%;
   mix-blend-mode: lighten;
 }
 .gp-monuments-logo::before, .gp-monuments-logo::after {
@@ -2493,13 +2493,15 @@ body[data-screen="screen-game"]:has(#hud-year:not([hidden])) #duel-bar { top: 10
   background: url("img/logo-superspot-monuments.webp") no-repeat;
 }
 .gp-monuments-logo::before {
-  width: 21%;
+  width: 22.5%;
+  /* Compenser le poids visuel des bâtiments à la base de la tour. */
+  transform: translateY(-3%);
   aspect-ratio: 710 / 478;
   background-size: 249.86% 185.56%;
   background-position: 50.75% 21.76%;
 }
 .gp-monuments-logo::after {
-  width: 77%;
+  width: 75%;
   aspect-ratio: 1620 / 160;
   background-size: 109.506% 554.375%;
   background-position: 54.545% 81.155%;
