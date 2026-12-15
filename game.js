@@ -3146,7 +3146,6 @@ function openDuelModal(code) {
 }
 
 function newLive(role, code, id) {
-  try { sessionStorage.removeItem('superspot.noAutoDuel'); } catch (e) { /* stockage bloqué */ }
   state.live = {
     role, code, id: id || randomId(), oppId: null,
     transport: null,          // 'p2p' (connexion directe) ou 'relay' (relais ntfy.sh)
@@ -3193,6 +3192,37 @@ function resetRound(live, r) {
 }
 
 // ---------- Sauvegarde de la partie (pour revenir après avoir quitté) ----------
+// Seul l’onglet qui jouait peut reprendre automatiquement, une seule fois
+// par sauvegarde. Une ancienne partie reste accessible par reprise manuelle.
+function autoDuel(live) {
+  try {
+    const key = 'superspot.autoDuel';
+    if (live) sessionStorage.setItem(key, JSON.stringify([live.code, live.id]));
+    else sessionStorage.removeItem(key);
+  } catch (e) { /* stockage bloqué */ }
+}
+
+function takeAutoDuel(saved) {
+  if (!saved) return false;
+  try {
+    const token = sessionStorage.getItem('superspot.autoDuel');
+    autoDuel(null);
+    return token === JSON.stringify([saved.code, saved.id]);
+  } catch (e) { return false; }
+}
+
+function cancelDuel() {
+  const live = state.live;
+  autoDuel(null);
+  if (live?.back) {
+    const saved = loadSaved();
+    if (saved?.code === live.code && saved.id === live.id) clearSaved();
+    state.noMove = false;
+  }
+  leaveDuel();
+  closeModal('#modal-duel');
+}
+
 function saveDuel() {
   const live = state.live;
   if (!live || live.phase === 'lobby' || live.back || live.restoring || live.launching) return;
@@ -3218,6 +3248,7 @@ function saveDuel() {
       myPacked: live.myPacked, myNotes: live.myNotes, oppPhotos: live.oppPhotos, oppNotes: live.oppNotes, mySc: live.mySc || 0, oppSc: live.oppSc || 0,
       t: Date.now(),
     }));
+    autoDuel(live);
   } catch (e) { /* stockage plein ou bloqué */ }
 }
 function loadSaved() {
@@ -4571,7 +4602,7 @@ function openPause() {
 function quitGame() {
   closeModal('#modal-pause');
   saveDuel();
-  if (state.live) try { sessionStorage.setItem('superspot.noAutoDuel', '1'); } catch (e) { /* rien */ }
+  if (state.live) autoDuel(null);
   goHome();
   toast('Partie quittée.');
 }
@@ -4643,7 +4674,7 @@ function bind() {
 
   // Duel en direct
   $('#btn-room-create').addEventListener('click', createRoom);
-  $('#btn-room-back').addEventListener('click', () => { try { sessionStorage.removeItem('superspot.noAutoDuel'); } catch (e) { /* rien */ } rejoinDuel(); });
+  $('#btn-room-back').addEventListener('click', rejoinDuel);
   $('#btn-pause-resume').addEventListener('click', () => { closeModal('#modal-pause'); resumeTimed(); });
   $('#btn-start-timed').addEventListener('click', () => { $('#home-error').textContent = ''; openModal('#modal-timed'); });
   $('#btn-timed-cancel').addEventListener('click', () => closeModal('#modal-timed'));
@@ -4672,7 +4703,7 @@ function bind() {
   $('#room-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinRoom(); });
   $('#btn-duel-go').addEventListener('click', hostStart);
   $('#btn-copy-room').addEventListener('click', (e) => copyText(inviteLink(state.live.code), e.currentTarget));
-  $('#btn-duel-cancel').addEventListener('click', () => { leaveDuel(); closeModal('#modal-duel'); });
+  $('#btn-duel-cancel').addEventListener('click', cancelDuel);
   const dest = $('#lobby-dest');
   dest.appendChild(new Option('🎲 Aléatoire', 'random'));
   if (!state.demo) dest.appendChild(new Option('🌍 Open World : choisir un lieu…', 'world'));
@@ -4719,9 +4750,7 @@ bind();
   if (/^#salle=/.test(location.hash)) return;
   const solo = loadSolo();
   if (solo) { resumeSolo(solo).then((ok) => { if (!ok) { clearSolo(); show('screen-home'); } }); return; }
-  let noAuto = false;
-  try { noAuto = !!sessionStorage.getItem('superspot.noAutoDuel'); } catch (e) { /* rien */ }
-  if (loadSaved() && !noAuto) { readIdentity(); openDuelModal(); rejoinDuel(); }
+  if (takeAutoDuel(loadSaved())) { readIdentity(); openDuelModal(); rejoinDuel(); }
 })();
 
 // Lien d'invitation ouvert directement (…/index.html#salle=CODE)
