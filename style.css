@@ -1675,8 +1675,17 @@ select optgroup { color: var(--muted); font-style: normal; }
 .home-solo::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, var(--accent), rgba(255, 43, 214, .6), transparent); }
 .solo-text { padding: 26px 26px 24px; display: flex; flex-direction: column; justify-content: center; gap: 16px; }
 .solo-text .hero-badge { align-self: flex-start; margin: 0; transform: none; border-radius: 4px; font-size: .68rem; letter-spacing: .14em; padding: 4px 10px; box-shadow: none; }
-#screen-home .solo-pitch { margin: 0; color: var(--text); font-size: 1.12rem; line-height: 1.5; text-wrap: pretty; }
-#screen-home .solo-pitch b { color: var(--gold); }
+#screen-home .solo-pitch {
+  margin: 0; color: var(--text); font-size: 1.12rem; line-height: 1.5;
+  text-align: justify; text-align-last: start; text-justify: inter-word;
+  letter-spacing: normal; word-spacing: normal; text-wrap: pretty;
+  -webkit-hyphens: auto; hyphens: auto;
+}
+@supports (font-size: 1cqi) {
+  .solo-text { container-type: inline-size; }
+  #screen-home .solo-pitch:lang(fr) { font-size: clamp(.94rem, 4.42cqi, 1.12rem); }
+}
+#screen-home .solo-pitch b { color: var(--gold); hyphens: none; }
 #screen-home .solo-text .field { margin: 0; }
 #screen-home .solo-text .field > span:first-child { margin-bottom: 6px; }
 .solo-go.btn.big {
