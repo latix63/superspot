@@ -2438,3 +2438,14 @@ body[data-screen="screen-game"]:has(#hud-year:not([hidden])) #duel-bar { top: 10
   }
   #btn-sheet-close::after { transform: rotate(-45deg); }
 }
+
+/* Sur téléphone, rapprocher les commandes latérales du bord inférieur
+   et garder le déclencheur centré, au-dessus de la zone du pouce. */
+@media (max-width: 760px) and (min-height: 501px) {
+  .hud-bottom .zoom { margin-bottom: 0; }
+  .hud-bottom .zoom > button { translate: none; }
+  #minimap:not(.big) { bottom: calc(40px + env(safe-area-inset-bottom)); }
+  body:not(.pv-open) #minimap:not(.big) ~ .hud-bottom .shutter-wrap {
+    margin-bottom: clamp(44px, 9dvh, 68px);
+  }
+}
