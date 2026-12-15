@@ -43,9 +43,12 @@
 
   function init() {
     document.body.appendChild(box);
-    // bouton « Changer de jeu » dans l'en-tête de l'accueil
-    const left = document.querySelector('#screen-home .top-left');
-    if (left) {
+    // Créer le bouton directement hors du cadre, uniquement sur l’accueil.
+    const home = document.getElementById('screen-home');
+    if (home) {
+      const rail = document.createElement('div');
+      rail.id = 'superspot-v201-jeux-rail';
+      home.prepend(rail);
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'btn top-games';
@@ -53,7 +56,7 @@
       b.title = 'Changer de jeu';
       b.innerHTML = '<span aria-hidden="true">🏛</span><span>Jeux</span>';
       b.addEventListener('click', open);
-      left.appendChild(b);
+      rail.appendChild(b);
     }
     const forced = location.hash === '#jeux';
     if (forced) history.replaceState(null, '', location.pathname + location.search);

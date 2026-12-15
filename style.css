@@ -2479,5 +2479,24 @@ body[data-screen="screen-game"]:has(#hud-year:not([hidden])) #duel-bar { top: 10
 .gp-sub { color: var(--muted); line-height: 1.5; flex: 1; }
 .gp-go { padding: 12px 22px; border-radius: 10px; background: var(--accent); color: #fff; }
 .gp-monuments .gp-go { background: linear-gradient(180deg, #ffd35c, #f0a91e); color: #1a1300; }
-.top-games { height: 42px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; margin-left: 8px; border-radius: 10px; }
+.top-games { margin: 0; height: 42px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 10px; }
+#superspot-v201-jeux-rail {
+  position: fixed;
+  top: 24px;
+  left: 16px;
+  z-index: 6;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+@media (max-width: 1100px) {
+  #superspot-v201-jeux-rail { position: static; justify-self: start; margin: 8px 12px 0; }
+}
+@media (width > 1100px) {
+  /* Garder le bouton hors du cadre même si la marge latérale est étroite. */
+  #screen-home .home-wrap {
+    width: min(1240px, calc(100% - 152px));
+    margin-left: max(132px, (100% - 1240px) / 2);
+  }
+}
 @media (max-width: 720px) { .top-games span:last-child { display: none; } }
