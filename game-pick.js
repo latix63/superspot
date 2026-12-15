@@ -24,8 +24,7 @@
           <b class="gp-go">Jouer à SuperSpot</b>
         </button>
         <button class="gp-card gp-monuments" type="button" data-game="monuments">
-          <svg class="gp-ico" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 6 18h52L32 4Z"/><path d="M8 22h48v4H8zM12 30h6v20h-6zM24 30h6v20h-6zM34 30h6v20h-6zM46 30h6v20h-6zM6 54h52v6H6z"/></svg>
-          <span class="gp-name">SuperSpot <b>Monuments</b></span>
+          <img src="img/logo-superspot-monuments.webp" alt="SuperSpot Monuments" width="1774" height="887" decoding="async">
           <span class="gp-sub">Un monument tiré au sort, son histoire et un indice : trouve-le et photographie-le avant ton adversaire.</span>
           <b class="gp-go">Jouer à Monuments</b>
         </button>
@@ -54,14 +53,10 @@
       b.className = 'btn top-games';
       b.id = 'btn-games';
       b.title = 'Changer de mode';
-      const icon = box.querySelector('.gp-ico').cloneNode(true);
-      icon.removeAttribute('class');
-      icon.setAttribute('width', '18');
-      icon.setAttribute('height', '18');
-      icon.setAttribute('fill', 'currentColor');
+      b.innerHTML = '<svg width="18" height="18" fill="currentColor" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 6 18h52L32 4Z"/><path d="M8 22h48v4H8zM12 30h6v20h-6zM24 30h6v20h-6zM34 30h6v20h-6zM46 30h6v20h-6zM6 54h52v6H6z"/></svg>';
       const label = document.createElement('span');
       label.textContent = 'Modes';
-      b.append(icon, label);
+      b.appendChild(label);
       b.addEventListener('click', open);
       rail.appendChild(b);
     }
