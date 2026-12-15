@@ -1678,12 +1678,20 @@ select optgroup { color: var(--muted); font-style: normal; }
 #screen-home .solo-pitch {
   margin: 0; color: var(--text); font-size: 1.12rem; line-height: 1.5;
   text-align: justify; text-align-last: start; text-justify: inter-word;
-  letter-spacing: normal; word-spacing: normal; text-wrap: pretty;
+  letter-spacing: normal; word-spacing: normal; text-wrap: wrap;
   -webkit-hyphens: auto; hyphens: auto;
 }
 @supports (font-size: 1cqi) {
   .solo-text { container-type: inline-size; }
-  #screen-home .solo-pitch:lang(fr) { font-size: clamp(.94rem, 4.42cqi, 1.12rem); }
+  /* Garder « tes » sur la deuxième ligne et laisser le groupe en gras terminer le paragraphe. */
+  #screen-home .solo-pitch:lang(fr) {
+    text-rendering: geometricPrecision; hyphens: none;
+    font-size: clamp(.86rem, 4.54cqi, 1.12rem); max-inline-size: 22.04em;
+  }
+  @container (width < 19rem) {
+    #screen-home .solo-pitch:lang(fr) { font-size: clamp(.95rem, 6.94cqi, 1.125rem); max-inline-size: 14.41em; }
+    #screen-home .solo-pitch:lang(fr)::first-line { font-size: 95%; }
+  }
 }
 #screen-home .solo-pitch b { color: var(--gold); hyphens: none; }
 #screen-home .solo-text .field { margin: 0; }
