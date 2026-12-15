@@ -1129,6 +1129,10 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .rar-chip { font: 600 .78rem var(--ui); color: var(--text); background: var(--panel-dark); border: 1px solid var(--rar); border-left-width: 4px; border-radius: 4px; padding: 5px 9px; cursor: pointer; }
 .rar-chip b { color: var(--rar); margin-left: 4px; }
 .rar-chip.on { background: color-mix(in srgb, var(--rar) 22%, var(--panel-dark)); }
+#btn-dex-back {
+  display: grid; place-items: center; width: 46px; height: 46px;
+  margin: 0 auto 12px; padding: 0; color: #fff;
+}
 .dex-head p { text-align: justify; hyphens: auto; -webkit-hyphens: auto; max-width: 760px; }
 .dex-search-row { display: flex; gap: 8px; margin-bottom: 8px; }
 .dex-search-row input { flex: 1; min-width: 0; background: var(--field); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: 500 .9rem var(--ui); }
