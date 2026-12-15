@@ -235,4 +235,33 @@ t('catalogue fixe et trophées IA par modèle unique', () => {
   assert.strictEqual(P.checkTrophies(restored).length, 0);
   assert.strictEqual(restored.xp, p.xp);
 });
+t('favoris : retrait durable après plusieurs synchronisations et réajout volontaire', () => {
+  const id = 'lamborghini-aventador-svj';
+  const cloud = P.newProfile();
+  delete cloud.favoriteChanges;
+  cloud.favorites = [id, 'ferrari-f40'];
+  const local = P.migrate(cloud);
+  assert.strictEqual(P.toggleFavorite(local, id, 100), false);
+  const merge = (a, b) => P.mergeProfiles(a, b).profile;
+  const saved = P.importProfile(P.exportProfile(merge(local, cloud)));
+  for (const p of [merge(saved, cloud), merge(cloud, saved)]) {
+    assert.deepStrictEqual(p.favorites, ['ferrari-f40']);
+  }
+  const mobile = merge(cloud, saved);
+  assert.strictEqual(P.toggleFavorite(mobile, id, 100), true);
+  assert.ok(merge(saved, mobile).favorites.includes(id));
+  assert.ok(merge(mobile, saved).favorites.includes(id));
+});
+
+t('favoris : actions concurrentes et retrait prioritaire à date égale', () => {
+  const a = P.newProfile(), b = P.newProfile();
+  P.toggleFavorite(a, 'a', 10);
+  P.toggleFavorite(b, 'a', 5);
+  P.toggleFavorite(b, 'a', 10);
+  P.toggleFavorite(a, 'b', 11);
+  P.toggleFavorite(b, 'c', 12);
+  for (const [x, y] of [[a, b], [b, a]]) {
+    assert.deepStrictEqual(P.mergeProfiles(x, y).profile.favorites.sort(), ['b', 'c']);
+  }
+});
 console.log(`${n} groupes de tests OK`);

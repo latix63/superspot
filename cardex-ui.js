@@ -807,11 +807,9 @@ function openCarSheet(id, genCode) {
       <button class="btn primary" id="btn-sheet-close" type="button" aria-label="Fermer"><span>Fermer</span></button>
     </div>`;
   function toggleSheetFavorite() {
-    const i = profile.favorites.indexOf(id);
-    if (i >= 0) profile.favorites.splice(i, 1); else profile.favorites.push(id);
+    const active = P.toggleFavorite(profile, id);
     saveProfile();
     // Garder les images, le défilement et le focus intacts.
-    const active = i < 0;
     const label = window.t(active ? 'Retirer des favoris' : 'Ajouter aux favoris');
     const star = $('#car-sheet .sheet-star');
     const button = $('#btn-sheet-fav');
