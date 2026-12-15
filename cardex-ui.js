@@ -748,6 +748,16 @@ window.refreshSpecs = () => document.querySelectorAll('.sheet-spec-box').forEach
   if (b._spec) fillSpec(b._spec[0], b._spec[1], b);
   else if (b._static) b.innerHTML = specHtml(staticSpec(b._static[0], b._static[1]));
 });
+// Ne pas déplacer les cartes derrière la fiche lors d'un retrait des favoris.
+let refreshFavoritesOnClose = false;
+function closeCarSheet() {
+  closeModal('#modal-car');
+  if (refreshFavoritesOnClose) {
+    refreshFavoritesOnClose = false;
+    renderDexGrid();
+  }
+}
+
 function openCarSheet(id, genCode) {
   const c = CX.CARS.find((x) => x.id === id);
   if (!c) return;
@@ -800,12 +810,31 @@ function openCarSheet(id, genCode) {
     const i = profile.favorites.indexOf(id);
     if (i >= 0) profile.favorites.splice(i, 1); else profile.favorites.push(id);
     saveProfile();
-    openCarSheet(id, genCode);
-    renderDexGrid();
+    // Garder les images, le défilement et le focus intacts.
+    const active = i < 0;
+    const label = window.t(active ? 'Retirer des favoris' : 'Ajouter aux favoris');
+    const star = $('#car-sheet .sheet-star');
+    const button = $('#btn-sheet-fav');
+    for (const control of [star, button]) {
+      control.setAttribute('aria-pressed', String(active));
+      control.title = label;
+    }
+    star.setAttribute('aria-label', label);
+    button.textContent = window.t(active ? '★ Favori' : '☆ Favori');
+    if (dexUi.filter === 'fav') {
+      refreshFavoritesOnClose = true;
+    } else {
+      const meta = $('#dex-grid [data-car="' + CSS.escape(id) + '"]')?.closest('.dex-card')?.querySelector('.dex-meta');
+      if (meta) {
+        const badge = meta.querySelector('.dex-fav');
+        if (active && !badge) meta.appendChild(el('span', 'dex-fav', '★'));
+        if (!active) badge?.remove();
+      }
+    }
   }
   $('#btn-sheet-fav').addEventListener('click', toggleSheetFavorite);
   $('#car-sheet .sheet-star').addEventListener('click', toggleSheetFavorite);
-  $('#btn-sheet-close').addEventListener('click', () => closeModal('#modal-car'));
+  $('#btn-sheet-close').addEventListener('click', closeCarSheet);
   $('#car-sheet').querySelectorAll('.gen-card').forEach((b) => {
     const g = c.gens.find((x) => x.code === b.dataset.gen);
     fillGenImg(b.querySelector('.gen-img'), c, g);
@@ -955,7 +984,7 @@ function initProgress() {
   $('#dex-import-file').addEventListener('change', (e) => { importSave(e.target.files[0]); e.target.value = ''; });
   $('#btn-sync-copy').addEventListener('click', copyTransferCode);
   $('#btn-sync-merge').addEventListener('click', mergeTransferCode);
-  $('#modal-car').addEventListener('click', (e) => { if (e.target.id === 'modal-car') closeModal('#modal-car'); });
+  $('#modal-car').addEventListener('click', (e) => { if (e.target.id === 'modal-car') closeCarSheet(); });
   $('#reveal').addEventListener('click', nextReveal);
   $('#reveal').addEventListener('keydown', e => {
     e.stopPropagation();

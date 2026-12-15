@@ -4550,7 +4550,7 @@ function onEscape() {
   if (previewBig()) { setPreviewBig(false); return; }
   const busy = anyModalOpen() || travelOpen || state.aiming || state.previewId;
   const bingoOpen = typeof bingoPanelOpen === 'function' && bingoPanelOpen();
-  closeModal('#modal-travel'); closeModal('#modal-timed'); closeModal('#modal-car'); closeModal('#modal-bingo'); closeModal('#modal-wanted'); closeModal('#modal-daily'); closeModal('#modal-contracts'); bingoPanel(false); closeTravelMenu(); setAiming(false); hidePreview();
+  closeModal('#modal-travel'); closeModal('#modal-timed'); closeCarSheet(); closeModal('#modal-bingo'); closeModal('#modal-wanted'); closeModal('#modal-daily'); closeModal('#modal-contracts'); bingoPanel(false); closeTravelMenu(); setAiming(false); hidePreview();
   if (busy || bingoOpen || !PAUSE_SCREENS.includes(document.body.dataset.screen)) return;
   openPause();
 }
