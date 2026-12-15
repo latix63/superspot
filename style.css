@@ -2473,9 +2473,8 @@ body[data-screen="screen-game"]:has(#hud-year:not([hidden])) #duel-bar { top: 10
 .gp-superspot:hover { border-color: var(--accent); }
 .gp-monuments:hover { border-color: var(--gold); }
 .gp-card img { width: min(300px, 90%); height: auto; }
-.gp-ico { width: 64px; height: 64px; fill: var(--gold); }
-.gp-name { font-family: var(--display); text-transform: uppercase; font-size: 2.2rem; font-weight: 800; line-height: 1; }
-.gp-name b { color: var(--gold); }
+.gp-monuments { isolation: isolate; }
+.gp-monuments img { width: min(350px, 100%); mix-blend-mode: lighten; margin: -12px 0 -18px; }
 .gp-sub { color: var(--muted); line-height: 1.5; flex: 1; }
 .gp-go { padding: 12px 22px; border-radius: 10px; background: var(--accent); color: #fff; }
 .gp-monuments .gp-go { background: linear-gradient(180deg, #ffd35c, #f0a91e); color: #1a1300; }
