@@ -754,6 +754,7 @@ function openCarSheet(id, genCode) {
   const d = profile.discoveries[id];
   const r = rarityOf(c.rarity);
   const fav = profile.favorites.includes(id);
+  const favLabel = fav ? 'Retirer des favoris' : 'Ajouter aux favoris';
   const seen = gensSeen(c, d);
   const gen = c.gens && genCode ? c.gens.find((g) => g.code === genCode) : null;
   const row = (k, v) => `<tr><th>${k}</th><td>${v}</td></tr>`;
@@ -763,7 +764,11 @@ function openCarSheet(id, genCode) {
   $('#car-sheet').innerHTML = `
     <div class="sheet-scroll">
     <div class="sheet-head rar-${c.rarity}">
-      <span class="dex-sil big${d ? '' : ' missing'}" data-car="${c.id}">${CAR_SVG}</span>
+      <span class="dex-sil big${d ? '' : ' missing'}" data-car="${c.id}">${CAR_SVG}
+        <button class="sheet-star" type="button" aria-pressed="${fav}" aria-label="${favLabel}" title="${favLabel}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 15 8.5 22 9.3 16.8 14.2 18.2 21.5 12 18 5.8 21.5 7.2 14.2 2 9.3 9 8.5Z"/></svg>
+        </button>
+      </span>
       <div><p class="dex-brand">${flagHtml(c.country)}${esc(c.brandName)}</p><h2>${esc(gen ? gen.name : c.model)}</h2><p class="sheet-rar">${esc(r.name)} · ${r.xp} XP à la découverte</p></div>
     </div>
     ${c.gens ? `<h3 class="sheet-gens-title">Générations <small>${d ? `${seen.size}/${c.gens.length} photographiée${seen.size > 1 ? 's' : ''}` : `${c.gens.length} au total`}</small></h3>
@@ -788,16 +793,18 @@ function openCarSheet(id, genCode) {
     <p class="sheet-credit muted small" id="sheet-credit"></p>
     </div>
     <div class="sheet-actions">
-      <button class="btn" id="btn-sheet-fav" type="button" aria-pressed="${fav}" title="${fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${fav ? '★ Favori' : '☆ Favori'}</button>
-      <button class="btn primary" id="btn-sheet-close" type="button">Fermer</button>
+      <button class="btn" id="btn-sheet-fav" type="button" aria-pressed="${fav}" title="${favLabel}">${fav ? '★ Favori' : '☆ Favori'}</button>
+      <button class="btn primary" id="btn-sheet-close" type="button" aria-label="Fermer"><span>Fermer</span></button>
     </div>`;
-  $('#btn-sheet-fav').addEventListener('click', () => {
+  function toggleSheetFavorite() {
     const i = profile.favorites.indexOf(id);
     if (i >= 0) profile.favorites.splice(i, 1); else profile.favorites.push(id);
     saveProfile();
     openCarSheet(id, genCode);
     renderDexGrid();
-  });
+  }
+  $('#btn-sheet-fav').addEventListener('click', toggleSheetFavorite);
+  $('#car-sheet .sheet-star').addEventListener('click', toggleSheetFavorite);
   $('#btn-sheet-close').addEventListener('click', () => closeModal('#modal-car'));
   $('#car-sheet').querySelectorAll('.gen-card').forEach((b) => {
     const g = c.gens.find((x) => x.code === b.dataset.gen);
