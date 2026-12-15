@@ -860,12 +860,13 @@ function initPano() {
   initMinimap();
 }
 
-// Cherche une vue Street View officielle de Google (voiture Google), où l'on peut se déplacer.
-// Les photos 360° publiées par des particuliers n'ont pas de flèches : on les évite.
-async function findPanorama(lat, lng, wide) {
+// Par défaut, on reste sur les vues Google. Les parcours contributifs vérifiés
+// demandent deux directions de déplacement à proximité du point exact.
+async function findPanorama(lat, lng, wide, communityRoute = false) {
   const S = google.maps.StreetViewSource;
-  const source = S.GOOGLE || S.OUTDOOR;
-  for (const radius of wide ? [60, 250, 1000, 5000, 20000] : [80, 250, 800]) {
+  const source = communityRoute ? S.DEFAULT : S.GOOGLE || S.OUTDOOR;
+  const radii = communityRoute ? [30] : wide ? [60, 250, 1000, 5000, 20000] : [80, 250, 800];
+  for (const radius of radii) {
     try {
       const { data } = await state.sv.getPanorama({
         location: { lat, lng },
@@ -873,7 +874,10 @@ async function findPanorama(lat, lng, wide) {
         sources: [source],
         preference: google.maps.StreetViewPreference.NEAREST,
       });
-      if (data?.location?.pano && data.links?.some(link => link?.pano)) return data;
+      if (!data?.location?.pano) continue;
+      const exits = new Set(data.links?.map(link => link?.pano).filter(Boolean));
+      exits.delete(data.location.pano);
+      if (exits.size >= (communityRoute ? 2 : 1)) return data;
     } catch (e) {
       // Ne pas multiplier les requêtes en cas de panne ou de refus de l’API.
       if (!String(e?.code || e?.status || e).includes('ZERO_RESULTS')) throw e;
@@ -914,7 +918,7 @@ async function travelTo(spot, starting = false) {
 async function loadDestination(spot, starting) {
   closeModal('#modal-travel');
   // défi du jour : point et orientation de départ identiques pour tous
-  const heading = spot.fixedHeading != null ? spot.fixedHeading : rand(0, 360);
+  const heading = spot.fixedHeading ?? spot.startHeading ?? rand(0, 360);
 
   if (state.demo) {
     setHudSpot(spot);
@@ -937,15 +941,16 @@ async function loadDestination(spot, starting) {
   }
   let data = null;
   for (const [lat, lng] of points) {
-    if (later) {
+    if (spot.communityRoute) {
+      data = await findPanorama(lat, lng, false, true);
+    } else if (later) {
       data = await findPanorama(lat + rand(-0.004, 0.004), lng + rand(-0.004, 0.004));
-      if (data) { lv.usedPts = [...(lv.usedPts || []), `${spot.id}|${[lat, lng]}`]; break; }
-      continue;
+    } else {
+      // petit décalage aléatoire pour ne jamais apparaître exactement au même endroit
+      // Open World : point exact au départ ; en duel, manches suivantes dans une autre rue à quelques centaines de mètres
+      const spread = spot.world && state.live && state.live.round > 1 ? 0.004 : 0;
+      data = spot.fixedHeading != null ? await findPanorama(lat, lng) : spot.world ? await findPanorama(lat + rand(-spread, spread), lng + rand(-spread, spread), true) : await findPanorama(lat + rand(-0.0006, 0.0006), lng + rand(-0.0006, 0.0006));
     }
-    // petit décalage aléatoire pour ne jamais apparaître exactement au même endroit
-    // Open World : point exact au départ ; en duel, manches suivantes dans une autre rue à quelques centaines de mètres
-    const spread = spot.world && state.live && state.live.round > 1 ? 0.004 : 0;
-    data = spot.fixedHeading != null ? await findPanorama(lat, lng) : spot.world ? await findPanorama(lat + rand(-spread, spread), lng + rand(-spread, spread), true) : await findPanorama(lat + rand(-0.0006, 0.0006), lng + rand(-0.0006, 0.0006));
     if (data && lv && !spot.world) lv.usedPts = [...(lv.usedPts || []), `${spot.id}|${[lat, lng]}`];
     if (data) break;
   }
