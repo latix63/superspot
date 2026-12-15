@@ -2334,7 +2334,6 @@ body.adm-editing *:not(.adm-ui):not(.adm-ui *):hover { outline: 1px dashed rgba(
 .year-panel .cp-opt { padding: 8px 12px; align-items: center; }
 .year-wait { padding: 10px 12px; color: var(--muted); font-size: .85rem; max-width: 240px; }
 @media (max-width: 760px) {
-  .hud-year { top: calc(78px + env(safe-area-inset-top)); }
   .year-btn { padding: 0 9px; font-size: .8rem; }
 }
 .year-wait small { display: block; margin-top: 4px; color: #fff; font-weight: 600; }
@@ -2448,4 +2447,18 @@ body[data-screen="screen-game"]:has(#hud-year:not([hidden])) #duel-bar { top: 10
   body:not(.pv-open) #minimap:not(.big) ~ .hud-bottom .shutter-wrap {
     margin-bottom: clamp(44px, 9dvh, 68px);
   }
+}
+
+/* Sur mobile, une même grille aligne les deux rangées de commandes. */
+@media (max-width: 760px) {
+  .hud-top { grid-template-columns: minmax(0, 1fr) 96px; row-gap: 6px; }
+  .hud-top .film-tools { display: contents; }
+  .hud-top .loc-wrap { grid-area: 1 / 1; }
+  .hud-top .loc { padding-block: 3px; align-self: stretch; }
+  .hud-top .film { grid-area: 1 / 2; }
+  .hud-top .film-count { height: 100%; min-height: 44px; }
+  .hud-top #btn-develop { grid-area: 2 / 2; }
+  .hud-year { grid-area: 2 / 1; justify-self: start; position: relative; inset: auto; transform: none; }
+  .year-btn { display: flex; justify-content: center; min-width: 96px; height: 38px; }
+  .year-panel { left: 0; transform: none; }
 }
