@@ -2406,3 +2406,34 @@ body[data-screen="screen-game"]:has(#hud-year:not([hidden])) #duel-bar { top: 10
   .hud-top .loc { min-width: 0; }
   body[data-screen="screen-game"]:has(#hud-year:not([hidden])) #duel-bar { top: calc(120px + env(safe-area-inset-top)); }
 }
+
+/* Fiche CarDex et sélection de ville sur mobile */
+.sheet-star { display: none; }
+@media (max-width: 760px) {
+  .hud-top .loc { width: fit-content; max-width: min(100%, 55vw, 230px); padding: 6px 8px 6px 10px; min-height: 44px; }
+  .sheet-head > div { min-width: 0; overflow-wrap: anywhere; }
+  .sheet-head .dex-sil.big { width: min(52%, 160px); }
+  .sheet-star {
+    position: absolute; z-index: 1; top: 0; right: 0;
+    display: grid; place-items: center; width: 44px; height: 44px;
+    background: radial-gradient(circle, rgba(8,10,14,.8) 0 16px, transparent 17px);
+    padding: 0; border: 0; color: white; cursor: pointer;
+  }
+  .sheet-star:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+  .car-sheet .dex-sil.big .sheet-star svg {
+    width: 21px; height: 21px; visibility: visible; filter: none;
+    fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round;
+  }
+  .car-sheet .dex-sil.big .sheet-star[aria-pressed="true"] svg { color: var(--gold); fill: currentColor; }
+  #btn-sheet-fav, #btn-sheet-close span { display: none; }
+  .car-sheet .sheet-actions { grid-template-columns: 1fr; justify-items: center; padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  #btn-sheet-close {
+    display: grid; place-items: center; width: 46px; height: 46px; padding: 0;
+    border-radius: 50%; background: var(--accent); color: white;
+  }
+  #btn-sheet-close::before, #btn-sheet-close::after {
+    content: ""; grid-area: 1 / 1; width: 23px; height: 3px; border-radius: 2px;
+    background: currentColor; transform: rotate(45deg);
+  }
+  #btn-sheet-close::after { transform: rotate(-45deg); }
+}
