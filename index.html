@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=208">
+  <link rel="stylesheet" href="style.css?v=209">
 </head>
 <body>
 <!-- icônes (traits, couleur héritée) -->
@@ -527,23 +527,24 @@
   </div>
 </div>
 
-<div class="modal" id="modal-duel">
-  <div class="modal-box mode-box">
-    <header class="mode-head"><span class="mode-ico">⚔️</span><div><h2>Duel en direct</h2><p class="mode-pitch">Affronte un ami en temps réel, au même endroit.</p></div></header>
+<div class="modal duel-screen" id="modal-duel">
+  <div class="modal-box mode-box duel-panel" role="dialog" aria-modal="true" aria-label="Duel en direct">
     <div class="mode-body">
     <div id="duel-setup">
+      <header class="duel-intro"><h2>Duel en direct</h2><p>Affronte un ami en temps réel, au même endroit.</p></header>
       <div id="duel-back" hidden>
         <button class="btn primary big" id="btn-room-back">Revenir dans la partie</button>
         <p class="muted small center" id="duel-back-info"></p>
         <p class="or">ou</p>
       </div>
       <button class="btn primary big" id="btn-room-create">Créer une salle</button>
-      <p class="or">ou</p>
-      <div class="join-row">
-        <input id="room-code" type="text" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false">
+      <div class="duel-separator"><span>ou rejoindre une salle</span></div>
+      <div class="join-row duel-join">
+        <input id="room-code" type="text" maxlength="5" placeholder="CODE" aria-label="Code de la salle" autocomplete="off" spellcheck="false">
         <button class="btn" id="btn-room-join">Rejoindre</button>
       </div>
-      <p class="mode-hint">3 manches, chacune dans un lieu différent, avec 5 minutes par manche pour photographier, choisir et retoucher tes 3 photos. L'hôte choisit la règle qui désigne le vainqueur.</p>
+      <div class="duel-facts"><span><b>3</b> manches</span><span><b>5 min</b> par manche</span><span><b>3</b> photos</span></div>
+      <p class="mode-hint duel-hint">Photographie les voitures, sélectionne et retouche tes meilleurs clichés. L’hôte choisit la règle du duel.</p>
     </div>
 
     <div id="duel-lobby" hidden>
@@ -652,7 +653,7 @@
 <script src="plates.js?v=167" defer></script>
 <script src="gemini-quota.js?v=169" defer></script>
 <script src="showcase.js?v=170" defer></script>
-<script src="game.js?v=208" defer></script>
+<script src="game.js?v=209" defer></script>
 <script src="jury.js?v=169" defer></script>
 <script src="price-conv.js?v=167" defer></script>
 <script src="wikispec.js?v=167" defer></script>
@@ -678,6 +679,6 @@
     <button class="btn ghost" id="chat-off" type="button">Désactiver la messagerie</button>
   </div>
 </dialog>
-<script src="chat.js?v=208" defer></script>
+<script src="chat.js?v=209" defer></script>
 </body>
 </html>
