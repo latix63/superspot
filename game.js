@@ -1645,7 +1645,7 @@ const GEMINI_PROMPT = `Tu es un expert en carspotting capable de reconnaître n'
 Les logos et les plaques sont souvent floutés par Google : ne t'arrête pas à leur absence. Procède comme un expert :
 1. Décris les indices visibles : type de carrosserie (SUV, break, coupé…), angle de vue, forme des feux avant ou arrière, calandre, vitres et montant arrière (custode), ligne de toit, rétroviseurs, jantes, inscriptions ou badges lisibles.
 2. Propose 2 ou 3 modèles candidats compatibles avec ces indices.
-3. Retiens le plus probable et donne sa génération.
+3. Compare les candidats par les signatures lumineuses, la calandre, les vitrages, les proportions et les différences de génération ou de restylage. Retiens le modèle étayé par les détails visibles, sans inventer la finition, les années ou la génération. Si plusieurs modèles restent possibles, réduis la confiance et indique les alternatives.
 Donne toujours la marque commerciale du véhicule, jamais le groupe propriétaire ni la plateforme partagée (ex. Land Rover et non Ford ou Tata, Audi et non Volkswagen, Lamborghini et non Audi, Cupra et non Seat si le badge Cupra est visible).
 Réponds uniquement en JSON, dans cet ordre : {"indices": "phrase courte", "candidats": ["…", "…"], "found": true|false, "brand": "marque", "model": "modèle précis (ex. Freelander 2, Range Rover Sport, 911 Carrera 4S, Vito)", "generation": "code ou nom de génération si connu (ex. L359, L494, 992), sinon vide", "years": "années de production de cette génération (ex. 2006-2014), sinon vide", "cote_eur": cote actuelle estimée en euros (entier), "confidence": nombre entre 0 et 1}.
 Pour "cote_eur" : prix moyen actuel sur le marché de l'occasion en Europe pour ce modèle et cette génération, version la plus probable d'après la photo, en bon état. Modèle encore vendu neuf et récent : prix catalogue. Voiture de collection ou série limitée : cote collectionneur. Donne un entier en euros, sans texte.
@@ -1667,7 +1667,7 @@ let geminiState = 'unknown'; // 'ok' | 'off' (API non activée) | 'unknown'
 let geminiWarned = false;
 
 // Prompt court pour le modèle léger : pas de raisonnement écrit, juste l'identification (réponse quasi instantanée)
-const GEMINI_FAST_PROMPT = `Identifie la voiture nette au centre, sinon la plus grande, par ses feux et sa silhouette malgré le floutage. JSON uniquement. Champs : found (booléen), brand, model, generation (code), years (années), confidence (0 à 1), couleur (rouge, noir, blanc, gris, bleu, jaune, orange, vert, marron, violet, rose), carrosserie (citadine, berline, break, coupe, cabriolet, suv, pickup, monospace, utilitaire), cote_eur (entier, valeur actuelle en Europe en bon état, prix neuf si récent, collection si rare). Laisse vides les détails inconnus. Sans voiture nette : {"found":false}.`;
+const GEMINI_FAST_PROMPT = `Identifie la voiture nette au centre, sinon la plus grande, par ses feux, calandre, vitres, proportions et silhouette malgré le floutage. Distingue les modèles proches, générations et restylages par les détails visibles. Ne devine pas une finition ni une génération incertaine ; réduis la confiance si plusieurs modèles sont plausibles. JSON uniquement. Champs : found (booléen), brand, model, generation (code), years (années), confidence (0 à 1), couleur (rouge, noir, blanc, gris, bleu, jaune, orange, vert, marron, violet, rose), carrosserie (citadine, berline, break, coupe, cabriolet, suv, pickup, monospace, utilitaire), cote_eur (entier, valeur actuelle en Europe en bon état, prix neuf si récent, collection si rare). Laisse vides les détails inconnus. Sans voiture nette : {"found":false}.`;
 
 // Une seule image simple pour l’aperçu, Flash-Lite et le secours de la HD.
 const plainShots = new WeakMap();
@@ -1794,7 +1794,8 @@ async function identifyWithGemini(content, models = GEMINI_MODELS, timeoutMs = 3
         if (!e.skipped) console.warn(`Gemini ${m} (réflexion ${level || 'par défaut'}) a échoué après ${Math.round(performance.now() - t0)} ms`, e);
         // une erreur de délai (DOMException) a un message en lecture seule : on en crée une nouvelle
         lastErr = e.name === 'TimeoutError' ? Object.assign(new Error(`pas de réponse en ${Math.round(timeoutMs / 1000)} s`), { timeout: true }) : e;
-        if (e.setup || e.name === 'TimeoutError') throw lastErr;
+        if (e.setup) throw lastErr;
+        if (e.name === 'TimeoutError') break; // essayer le modèle de secours sans refaire le même appel
         // réglage de réflexion refusé par ce modèle : on essaie le suivant
         if (level && e.status === 400 && /think/i.test(e.message)) { thinkRefused.add(`${m}|${level}`); continue; }
         // Aucun sommeil sur quota. Le modèle suivant a son propre délai.
@@ -1837,7 +1838,7 @@ function catalogDetails(result) {
 }
 
 function trustedLite(r) {
-  if (!r || !(r.confidence >= .90 && r.confidence <= 1) || !r.value || !r.color || !r.body) return false;
+  if (!r || !(r.confidence >= .95 && r.confidence <= 1) || !r.value || !r.color || !r.body) return false;
   const car = PROGRESS.matchCar(r)?.car;
   if (!car || car.ai) return false;
   if (!car.gens) return true;
@@ -1865,8 +1866,8 @@ async function recognizePhoto(shot, job) {
     if (geminiState !== 'off') {
       try {
         try {
-          quick = await jpeg(512, true).catch(full);
-          const light = await identifyWithGemini(quick, GEMINI_FAST_MODELS, 20000, true, done);
+          quick = await jpeg(768, true).catch(full); // conserve les 640 px natifs, sans agrandissement artificiel
+          const light = await identifyWithGemini(quick, GEMINI_FAST_MODELS, 8000, true, done);
           if (done()) return;
           job.preview = catalogDetails(light);
           if (trustedLite(job.preview)) return { ...job.preview, status:'ok', src:'gemini' };
@@ -1879,13 +1880,14 @@ async function recognizePhoto(shot, job) {
         }
         if (done()) return;
         try {
-          const precise = await identifyWithGemini(await full(), GEMINI_MODELS, 35000, false, done);
+          const precise = await identifyWithGemini(await full(), GEMINI_MODELS, 12000, false, done);
           found = catalogDetails(precise);
         } catch (error) {
           if (!job.preview && (job.fastError || error.setup)) throw error;
         }
         if (done()) return;
         found ||= job.preview;
+        if(found && !trustedLite(found) && found === job.preview) found={...found,label:found.label.replace(/\s*\?$/,'')+' ?'};
         if (found) src = 'gemini';
         else found = await identifyWithVision(await visionContent()).catch(() => null);
       } catch (e) {
@@ -1932,7 +1934,7 @@ function recognitionJob(shot) {
   if (recognitionCache.size > 24) recognitionCache.delete(recognitionCache.keys().next().value);
   let timer;
   const deadline = new Promise(resolve => {
-    timer = setTimeout(() => resolve(job.preview ? { ...job.preview, status: 'ok', src: 'gemini' } : { status: 'error' }), 60000);
+    timer = setTimeout(() => resolve(job.preview ? { ...job.preview, label:job.preview.label.replace(/\s*\?$/,'')+' ?', status: 'ok', src: 'gemini' } : { status: 'error' }), 45000);
   });
   job.result = Promise.race([recognizePhoto(shot, job), deadline]).then(car => {
     clearTimeout(timer);
