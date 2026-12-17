@@ -3291,10 +3291,10 @@ function showLobby() {
     $('#lobby-status').textContent = `Retour dans la partie (manche ${live.round}/${ROUNDS})…`;
     return;
   }
-  const me = `<div class="player"><span>${host ? '👑 ' : ''}${esc(state.name)} (toi)</span></div>`;
+  const me = `<div class="player duel-player ${host ? 'duel-host' : ''}"><span>${host ? '👑 ' : ''}${esc(state.name)} <small>(toi)</small></span></div>`;
   const opp = live.opp.name
-    ? `<div class="player"><span>${host ? '' : '👑 '}${esc(live.opp.name)}</span><span>✓ connecté</span></div>`
-    : `<div class="player waiting"><span>${host ? 'En attente d\'un adversaire…' : `Connexion à l'hôte de la salle ${esc(live.code)}…`}</span></div>`;
+    ? `<div class="player duel-player ${host ? '' : 'duel-host'}"><span>${host ? '' : '👑 '}${esc(live.opp.name)} <small>✓ connecté</small></span></div>`
+    : `<div class="player waiting duel-player"><span>${host ? 'En attente d\'un adversaire…' : `Connexion à l'hôte de la salle ${esc(live.code)}…`}</span></div>`;
   $('#lobby-players').innerHTML = host ? me + opp : opp + me;
   $('#lobby-status').textContent = host
     ? (live.opp.name ? 'Tout le monde est là : lance la partie !' : 'Envoie le lien (ou le code) à ton adversaire et garde cette fenêtre ouverte : il apparaîtra ici dès qu\'il l\'ouvre.')
