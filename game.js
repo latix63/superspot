@@ -2941,8 +2941,8 @@ const SAVE_TTL = 30 * 60 * 1000;
 const PEER_PREFIX = 'superspot-v1-';
 const PEERJS_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 // Relais de secours (gratuit, sans compte) si la connexion directe est bloquée par la box internet
-const RELAY_URL = 'https://ntfy.sh/';
-const RELAY_PREFIX = 'superspot-duel-';
+
+
 const randomId = () => Math.random().toString(36).slice(2, 10);
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -3274,6 +3274,7 @@ function showLobby() {
   $('#lobby-rule-field').hidden = !host;
   $('#btn-duel-go').hidden = !host;
   updateDuelGo();
+  window.renderLobbyInvite?.();
   if (live.back) {
     $('#lobby-dest-field').hidden = true;
     $('#lobby-rule-field').hidden = true;
@@ -3293,29 +3294,31 @@ function showLobby() {
 }
 
 // ---------- Relais (secours quand la connexion directe est bloquée) ----------
-const relayUrl = (code) => `${RELAY_URL}${RELAY_PREFIX}${code}`;
-
 function openRelay(live) {
-  return new Promise((resolve) => {
-    let es;
-    try { es = new EventSource(`${relayUrl(live.code)}/sse`); } catch (e) { resolve(); return; }
-    live.es = es;
-    es.onopen = () => resolve();
-    es.onmessage = (e) => {
-      if (state.live !== live) return;
-      let m;
-      try { m = JSON.parse(JSON.parse(e.data).message); } catch (err) { return; }
-      onRelayMessage(live, m);
+  return new Promise(resolve => {
+    const connect = () => {
+      if (state.live !== live) return resolve();
+      const url = new URL('wss://superspot-monuments-relay.onrender.com/cars-duel');
+      for (const k of ['code','role','id']) url.searchParams.set(k,live[k]);
+      const ws = new WebSocket(url); live.es = ws; live.relayReady = false;
+      ws.onmessage = e => {
+        if (state.live !== live || live.es !== ws) return;
+        let m; try { m = JSON.parse(e.data); } catch { return; }
+        if (m.type === 'relay-ready') { live.relayReady = true; resolve(); if (live.transport === 'relay') relayPost(helloMsg(live)); window.renderLobbyInvite?.(); return; }
+        if (m.type === 'relay-peer') { if (live.transport === 'relay') relayPost(helloMsg(live)); return; }
+        onRelayMessage(live,m);
+      };
+      ws.onclose = () => { if (state.live !== live || live.es !== ws) return; live.relayReady = false; window.renderLobbyInvite?.(); setTimeout(connect,2500); };
+      ws.onerror = () => {};
     };
-    setTimeout(resolve, 5000); // on n'attend pas plus : la connexion directe peut suffire
+    connect(); setTimeout(resolve,5000);
   });
 }
-
 function relayPost(msg) {
   const live = state.live;
-  if (!live) return;
-  fetch(relayUrl(live.code), { method: 'POST', body: JSON.stringify({ ...msg, f: live.id }), keepalive: true })
-    .catch(() => {});
+  if (live?.es?.readyState === WebSocket.OPEN && live.relayReady) {
+    try { live.es.send(JSON.stringify({...msg,f:live.id})); } catch {}
+  }
 }
 
 function onRelayMessage(live, m) {
