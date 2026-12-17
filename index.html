@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=206">
+  <link rel="stylesheet" href="style.css?v=207">
 </head>
 <body>
 <!-- icônes (traits, couleur héritée) -->
@@ -41,6 +41,7 @@
         <label class="top-plate" aria-label="Ton pseudo">
           <span class="plate"><i class="plate-eu">F</i><input id="player-name" type="text" maxlength="16" placeholder="TON PSEUDO" autocomplete="off"></span>
         </label>
+        <button id="btn-chat" class="btn" type="button" aria-haspopup="dialog">Messagerie <span class="chat-unread" hidden></span></button>
         <div class="lang-pick" translate="no">
           <button class="btn top-lang" id="btn-lang" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Language"><img id="lang-flag" src="" alt="" width="22" height="16"><b id="lang-code">FR</b></button>
           <div class="lang-menu" id="lang-menu" hidden></div>
@@ -575,6 +576,7 @@
       </label>
       <button class="btn primary big" id="btn-duel-go" disabled>Lancer la partie</button>
       <p class="muted small center" id="lobby-status"></p>
+<div id="lobby-invite-actions" hidden><div class="lobby-contact-row"><label for="lobby-invite-contact">Contact à inviter</label><select id="lobby-invite-contact" aria-label="Contact à inviter"></select><button class="btn ghost" id="lobby-add-contact" type="button">+ Ajouter un contact</button></div><button class="btn lobby-invite-button" id="btn-chat-lobby" type="button">Choisir un contact</button><small id="lobby-invite-feedback" role="status"></small></div>
     </div>
     </div>
     <p class="error" id="duel-error"></p>
@@ -650,7 +652,7 @@
 <script src="plates.js?v=167" defer></script>
 <script src="gemini-quota.js?v=169" defer></script>
 <script src="showcase.js?v=170" defer></script>
-<script src="game.js?v=206" defer></script>
+<script src="game.js?v=207" defer></script>
 <script src="jury.js?v=169" defer></script>
 <script src="price-conv.js?v=167" defer></script>
 <script src="wikispec.js?v=167" defer></script>
@@ -661,5 +663,21 @@
 <script src="modes.js?v=167" defer></script>
 <script src="modes-ui.js?v=175" defer></script>
 <script src="dropdown.js?v=167" defer></script>
+<div id="chat-invite-notices" aria-live="polite"></div>
+<dialog id="chat-dialog" aria-labelledby="chat-title">
+  <header class="chat-header"><h2 id="chat-title">Messagerie</h2><button class="btn" id="chat-close" type="button" aria-label="Fermer">×</button></header>
+  <div class="chat-body">
+    <p id="chat-status" role="status">Connexion…</p>
+    <div class="chat-code"><div><small>Ton code de contact</small><strong id="chat-own" translate="no">—</strong></div><button class="btn" id="chat-copy" type="button" disabled>Copier</button></div>
+    <p class="chat-note">Partage ce code avec ton ami une seule fois. Messages en direct uniquement, sans historique serveur.</p>
+    <form id="chat-contact"><label for="chat-to">Code du contact</label><div class="chat-row"><input id="chat-to" maxlength="19" autocomplete="off" spellcheck="false" placeholder="Code à 16 caractères"><button class="btn" type="submit">Ouvrir</button></div></form>
+    <div id="chat-contacts" aria-label="Conversations"></div>
+    <div id="chat-messages" role="log" aria-live="polite"></div>
+    <form id="chat-compose"><div class="chat-row"><input id="chat-text" maxlength="500" placeholder="Ton message…" aria-label="Message" autocomplete="off"><button class="btn primary" id="chat-send" type="submit" disabled>Envoyer</button></div></form>
+    <button class="btn primary" id="chat-invite" type="button" hidden>Envoyer une invitation au duel</button>
+    <button class="btn ghost" id="chat-off" type="button">Désactiver la messagerie</button>
+  </div>
+</dialog>
+<script src="chat.js?v=207" defer></script>
 </body>
 </html>
