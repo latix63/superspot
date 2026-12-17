@@ -3136,6 +3136,9 @@ function openDuelModal(code) {
   duelError('');
   $('#duel-setup').hidden = false;
   $('#duel-lobby').hidden = true;
+  $('#btn-duel-retry').hidden = true;
+  $('#btn-duel-cancel').textContent = 'Annuler';
+  $('#duel-footer').classList.add('single');
   $('#room-code').value = code || '';
   const saved = loadSaved();
   $('#duel-back').hidden = !saved;
@@ -3269,6 +3272,11 @@ function showLobby() {
   $('#duel-setup').hidden = true;
   $('#duel-lobby').hidden = false;
   $('#lobby-code').textContent = live.code;
+  $('#lobby-link').value = inviteLink(live.code);
+  $('#btn-duel-retry').hidden = false;
+  $('#btn-duel-cancel').textContent = 'Quitter la salle';
+  $('#duel-footer').classList.remove('single');
+  renderLobbyConnection(live);
   const host = live.role === 'host';
   $('#lobby-dest-field').hidden = !host;
   $('#lobby-rule-field').hidden = !host;
@@ -3294,21 +3302,28 @@ function showLobby() {
 }
 
 // ---------- Relais (secours quand la connexion directe est bloquée) ----------
+function renderLobbyConnection(live) {
+  const el = $('#lobby-connection');
+  if (!el || state.live !== live) return;
+  el.textContent = live.opp.name && !live.opp.left ? 'Adversaire connecté' : live.relayReady ? 'Serveur disponible · en attente' : 'Connexion au serveur en cours…';
+  el.classList.toggle('connected', !!live.relayReady);
+}
 function openRelay(live) {
   return new Promise(resolve => {
     const connect = () => {
       if (state.live !== live) return resolve();
+      if (live.es && live.es.readyState <= WebSocket.OPEN) return resolve();
       const url = new URL('wss://superspot-monuments-relay.onrender.com/cars-duel');
       for (const k of ['code','role','id']) url.searchParams.set(k,live[k]);
       const ws = new WebSocket(url); live.es = ws; live.relayReady = false;
       ws.onmessage = e => {
         if (state.live !== live || live.es !== ws) return;
         let m; try { m = JSON.parse(e.data); } catch { return; }
-        if (m.type === 'relay-ready') { live.relayReady = true; resolve(); if (live.transport === 'relay') relayPost(helloMsg(live)); window.renderLobbyInvite?.(); return; }
+        if (m.type === 'relay-ready') { live.relayReady = true; renderLobbyConnection(live); resolve(); if (live.transport === 'relay') relayPost(helloMsg(live)); window.renderLobbyInvite?.(); return; }
         if (m.type === 'relay-peer') { if (live.transport === 'relay') relayPost(helloMsg(live)); return; }
         onRelayMessage(live,m);
       };
-      ws.onclose = () => { if (state.live !== live || live.es !== ws) return; live.relayReady = false; window.renderLobbyInvite?.(); setTimeout(connect,2500); };
+      ws.onclose = () => { if (state.live !== live || live.es !== ws) return; live.relayReady = false; renderLobbyConnection(live); window.renderLobbyInvite?.(); setTimeout(connect,2500); };
       ws.onerror = () => {};
     };
     connect(); setTimeout(resolve,5000);
@@ -4709,6 +4724,13 @@ function bind() {
   $('#btn-duel-go').addEventListener('click', hostStart);
   $('#btn-copy-room').addEventListener('click', (e) => copyText(inviteLink(state.live.code), e.currentTarget));
   $('#btn-duel-cancel').addEventListener('click', cancelDuel);
+  $('#btn-duel-retry').addEventListener('click', async () => {
+    const live = state.live; if (!live || live.phase !== 'lobby') return;
+    if (!live.relayReady) { const old = live.es; live.es = null; try { old?.close(); } catch {} await openRelay(live); }
+    if (state.live !== live) return;
+    if (!live.opp.name && live.role === 'guest' && live.relayReady) { useTransport('relay'); relayPost(helloMsg(live)); }
+    renderLobbyConnection(live); window.renderLobbyInvite?.();
+  });
   const dest = $('#lobby-dest');
   dest.appendChild(new Option('🎲 Aléatoire', 'random'));
   if (!state.demo) dest.appendChild(new Option('🌍 Open World : choisir un lieu…', 'world'));

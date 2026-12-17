@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=207">
+  <link rel="stylesheet" href="style.css?v=208">
 </head>
 <body>
 <!-- icônes (traits, couleur héritée) -->
@@ -547,9 +547,8 @@
     </div>
 
     <div id="duel-lobby" hidden>
-      <p class="muted small center">Code de la salle</p>
-      <div class="room-code" id="lobby-code">—</div>
-      <button class="btn small" id="btn-copy-room">Copier le lien d'invitation</button>
+      <h3 class="lobby-title">Salle <span id="lobby-code">—</span></h3>
+      <div class="lobby-link-row"><input id="lobby-link" readonly aria-label="Lien d’invitation"><button class="btn small" id="btn-copy-room" type="button">Copier le lien</button></div>
       <div class="players" id="lobby-players"></div>
       <div class="field" id="lobby-dest-field">
         <span>Destination</span>
@@ -575,12 +574,13 @@
         </select>
       </label>
       <button class="btn primary big" id="btn-duel-go" disabled>Lancer la partie</button>
+      <div id="lobby-invite-actions" hidden><div class="lobby-contact-row"><label for="lobby-invite-contact">Contact à inviter</label><select id="lobby-invite-contact" aria-label="Contact à inviter"></select><button class="btn ghost" id="lobby-add-contact" type="button">+ Ajouter un contact</button></div><button class="btn lobby-invite-button" id="btn-chat-lobby" type="button">Choisir un contact</button><small id="lobby-invite-feedback" role="status"></small></div>
+      <p class="muted small center" id="lobby-connection" role="status"></p>
       <p class="muted small center" id="lobby-status"></p>
-<div id="lobby-invite-actions" hidden><div class="lobby-contact-row"><label for="lobby-invite-contact">Contact à inviter</label><select id="lobby-invite-contact" aria-label="Contact à inviter"></select><button class="btn ghost" id="lobby-add-contact" type="button">+ Ajouter un contact</button></div><button class="btn lobby-invite-button" id="btn-chat-lobby" type="button">Choisir un contact</button><small id="lobby-invite-feedback" role="status"></small></div>
     </div>
     </div>
     <p class="error" id="duel-error"></p>
-    <footer class="mode-foot single"><button class="btn ghost" id="btn-duel-cancel">Annuler</button></footer>
+    <footer class="mode-foot single" id="duel-footer"><button class="btn ghost" id="btn-duel-retry" type="button" hidden>Réessayer la connexion</button><button class="btn ghost" id="btn-duel-cancel">Annuler</button></footer>
   </div>
 </div>
 
@@ -652,7 +652,7 @@
 <script src="plates.js?v=167" defer></script>
 <script src="gemini-quota.js?v=169" defer></script>
 <script src="showcase.js?v=170" defer></script>
-<script src="game.js?v=207" defer></script>
+<script src="game.js?v=208" defer></script>
 <script src="jury.js?v=169" defer></script>
 <script src="price-conv.js?v=167" defer></script>
 <script src="wikispec.js?v=167" defer></script>
@@ -678,6 +678,6 @@
     <button class="btn ghost" id="chat-off" type="button">Désactiver la messagerie</button>
   </div>
 </dialog>
-<script src="chat.js?v=207" defer></script>
+<script src="chat.js?v=208" defer></script>
 </body>
 </html>
