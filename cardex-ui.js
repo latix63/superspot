@@ -51,11 +51,13 @@ const fileThumb = (f) => `https://en.wikipedia.org/wiki/Special:FilePath/${encod
 // Voitures ajoutées par l'IA dont le nom seul mène à un autre modèle (même nom, autre époque)
 const AI_IMG = [
   { key: 'citroenami', from: 2020, img: '2021_Citroen_Ami.jpg', wiki: 'Citroën Ami (electric vehicle)' },
+  // sinon : Oldsmobile Eighty-Eight berline des années 1990 (photo de l'article « Oldsmobile 88 »)
+  { key: 'oldsmobilesuper88convertible', from: 1951, to: 1956, img: '1956 Oldsmobile Super 88 Convertible Coupe (42215164655) (cropped).jpg', wiki: 'Oldsmobile 88' },
 ];
 function carImage(car) {
   if (car.ai && !car.img) {
     const k = CX.key(`${car.brandName} ${car.model}`), y = parseInt(String(car.years || '').match(/\d{4}/), 10);
-    const hit = AI_IMG.find((a) => a.key === k && y >= a.from);
+    const hit = AI_IMG.find((a) => a.key === k && y >= a.from && !(y > a.to));
     if (hit) return Promise.resolve({ u: fileThumb(hit.img), f: hit.img, p: hit.wiki });
   }
   if (car.img) return Promise.resolve({ u: fileThumb(car.img), f: car.img, p: car.wiki || '' });
