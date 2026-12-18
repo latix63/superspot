@@ -617,6 +617,11 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 }
 .car-tag[hidden] { display: none; }
 .car-tag-name { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+a.car-tag-name { color: inherit; text-decoration: none; cursor: pointer; }
+a.car-tag-name:hover { text-decoration: underline; text-underline-offset: 2px; }
+/* planche-contact : le nom complet sur sa propre ligne, cote et Google Lens en dessous */
+.shot-card .thumb .car-tag { flex-wrap: wrap; row-gap: 4px; }
+.shot-card .thumb .car-tag-name { flex: 1 1 100%; }
 .car-tag:not(:has(.car-tag-lens)) { padding-right: 10px; }
 .car-tag.pending .car-tag-name { opacity: .75; animation: tag-blink 1.2s ease-in-out infinite; }
 @keyframes tag-blink { 50% { opacity: .35; } }

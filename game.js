@@ -850,6 +850,7 @@ function initPano() {
     if (state.noMove && o && o.pano && state.pano.getPano() !== o.pano) { state.pano.setPano(o.pano); return; }
     checkStuck();
     yearsOnPano();
+    panoMetaSoon();
   });
   // boussole : une seule mise à jour par image affichée
   let compassFrame = 0;
@@ -1226,6 +1227,33 @@ async function openYears() {
   if (on) on.focus({ preventScroll: true });
 }
 
+// ---------- Photos 360° publiées par des particuliers : correction de l'inclinaison ----------
+// Le viseur (API JavaScript) redresse ces photos avec l'inclinaison enregistrée par leur auteur,
+// l'API Static non : la photo sortait décalée vers le haut ou le bas (vidéo de l'utilisateur, Monaco 2017).
+// L'inclinaison est lue dans data.tiles.originPitch, champ NON DOCUMENTÉ (accepté par l'utilisateur le 14/12/2026).
+// Les images de la Google Car (« © Google ») ne sont pas touchées.
+const panoMeta = new Map(); // pano → { google, tilt } une fois connu
+let panoMetaTimer = 0;
+function panoMetaSoon() {
+  clearTimeout(panoMetaTimer);
+  panoMetaTimer = setTimeout(() => { const id = state.pano && state.pano.getPano(); if (id) loadPanoMeta(id); }, 500);
+}
+function loadPanoMeta(id) {
+  if (panoMeta.has(id) || !state.sv) return;
+  panoMeta.set(id, null); // en cours
+  state.sv.getPanorama({ pano: id }).then(({ data }) => {
+    const google = /google/i.test((data && data.copyright) || '');
+    const tilt = Number(data && data.tiles && data.tiles.originPitch);
+    panoMeta.set(id, { google, tilt: Number.isFinite(tilt) ? tilt : 0 });
+    if (!google) console.info(`Photo 360° de particulier (${data.copyright || '?'}) : inclinaison ${tilt}°`, data.tiles);
+  }, () => panoMeta.delete(id));
+}
+// Inclinaison verticale à donner à l'API Static pour retrouver le cadrage du viseur
+function staticPitch(pano, pitch) {
+  const m = panoMeta.get(pano);
+  return m && !m.google && m.tilt ? clamp(pitch - m.tilt, -90, 90) : pitch;
+}
+
 function showPano(panoId, heading) {
   state.pano.setPano(panoId);
   state.pano.setPov({ heading, pitch: 0 });
@@ -1487,7 +1515,7 @@ function shoot() {
     shot = {
       pano: state.pano.getPano(),
       heading: (pov.heading + 360) % 360,
-      pitch: pov.pitch,
+      pitch: staticPitch(state.pano.getPano(), pov.pitch),
       fov: photoFov(zoomToFov(state.pano.getZoom())),
     };
     shot.src = staticUrl(shot);
@@ -1985,6 +2013,22 @@ async function identifyCar(shot) {
   if (huntMode()) modeOnCar(shot);
 }
 
+// Nom affiché : marque, modèle, génération (si Gemini la donne et qu'elle n'est pas déjà dans le nom), années
+function carFullName(c) {
+  const label = String(c.label || '');
+  const g = String(c.generation || '').trim();
+  if (!g || new RegExp(`(^|[\\s(/-])${g.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[\\s)/-])`, 'i').test(label)) return label;
+  const m = label.match(/^(.*?)(\s*\([^)]*\)\s*\??)?$/); // « Renault Clio (2019–) » → « Renault Clio V (2019–) »
+  return `${m[1]} ${g}${m[2] || ''}`;
+}
+// Recherche Google : modèle + génération + première année (« Renault Clio V 2019 »)
+function carSearchQuery(c) {
+  const name = carFullName(c).replace(/\s*\([^)]*\)/g, '').replace(/\s*\?$/, '').trim();
+  const y = String(c.years || '').match(/\d{4}/) || String(c.label || '').match(/\((\d{4})/);
+  const year = y ? (y[1] || y[0]) : '';
+  return year && !name.includes(year) ? `${name} ${year}` : name;
+}
+
 // Étiquette grise, texte blanc, posée sur la photo
 function carTag(shot, withLens) {
   const t = el('div', 'car-tag');
@@ -1999,8 +2043,13 @@ function fillCarTag(t, shot, withLens) {
   t.innerHTML = '';
   if (!c) return;
   if (c.status === 'ok') {
-    const n = el('span', 'car-tag-name', `🚘 ${c.src === 'vision' ? '≈ ' : ''}${esc(c.label)}`);
-    n.title = (c.generation ? `${c.label} · génération ${c.generation}` : c.label) + (c.src === 'vision' ? ' · reconnaissance simplifiée (Cloud Vision)' : c.src === 'gemini' ? ' · Gemini' : '') + (c.alts && c.alts.length ? ` · autres pistes : ${c.alts.join(', ')}` : '');
+    // nom complet (génération comprise) ; un clic ouvre la recherche Google du modèle (ex. « Renault Clio V 2019 »)
+    const n = el('a', 'car-tag-name', `🚘 ${c.src === 'vision' ? '≈ ' : ''}${esc(carFullName(c))}`);
+    n.href = `https://www.google.com/search?q=${encodeURIComponent(carSearchQuery(c))}`;
+    n.target = '_blank';
+    n.rel = 'noopener';
+    n.addEventListener('click', (ev) => ev.stopPropagation());
+    n.title = `Rechercher « ${carSearchQuery(c)} » sur Google` + (c.generation ? ` · génération ${c.generation}` : '') + (c.src === 'vision' ? ' · reconnaissance simplifiée (Cloud Vision)' : c.src === 'gemini' ? ' · Gemini' : '') + (c.alts && c.alts.length ? ` · autres pistes : ${c.alts.join(', ')}` : '');
     t.appendChild(n);
     if (c.value) { const v = el('span', 'car-tag-value', `💰 ${fmtEuro(c.value)}`); v.title = 'Cote estimée par Gemini (marché actuel)'; t.appendChild(v); }
   }
