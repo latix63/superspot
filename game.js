@@ -450,6 +450,7 @@ function renderTimedBar() {
 
 // Démarre une séance photo : soit vers une ville (spot), soit au départ imposé d'un duel (start)
 async function beginSession({ spot, start, oppName }) {
+  clearYearChoice();
   clearSolo();
   stopTimed();
   state.shots = [];
@@ -495,10 +496,61 @@ function applyMoveMode() {
   closeTravelMenu();
   $('#btn-back-start').hidden = fixed;
   $('#hud-mode').hidden = !fixed;
+  yearsOnPano();
   if (state.pano) state.pano.setOptions({ linksControl: !fixed, clickToGo: !fixed });
 }
 
 // ---------- Mini-carte ----------
+function bindMinimap() {
+  const box = $('#minimap'), button = $('#btn-minimap-size');
+  let pinned = false, hoverTimer, waitForExit = false;
+  // La carte réapparaît sous le pointeur après « Garder ». Ce n'est pas
+  // une entrée volontaire : attendre une sortie avant le prochain survol.
+  let mouseX = -1, mouseY = -1;
+  function rememberMouse(e) {
+    if (e.pointerType !== 'mouse') return;
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+  }
+  document.addEventListener('pointermove', rememberMouse, true);
+  document.addEventListener('pointerdown', rememberMouse, true);
+  box.addEventListener('previewclosed', () => {
+    pinned = false;
+    size(false);
+    const r = box.getBoundingClientRect();
+    waitForExit = mouseX >= r.left && mouseX < r.right && mouseY >= r.top && mouseY < r.bottom;
+  });
+  function size(big) {
+    clearTimeout(hoverTimer);
+    box.classList.toggle('big', big);
+    button.setAttribute('aria-pressed', String(pinned));
+    button.title = pinned ? 'Réduire la mini-carte' : big ? 'Épingler la carte' : 'Agrandir la mini-carte';
+    button.setAttribute('aria-label', button.title);
+    button.querySelector('span').textContent = pinned ? '⤡' : big ? '⚑' : '⤢';
+  }
+  box.addEventListener('pointerenter', e => {
+    if (e.pointerType === 'mouse' && !pinned && !waitForExit) hoverTimer = setTimeout(() => size(true), 120);
+  });
+  box.addEventListener('pointerleave', () => {
+    waitForExit = false;
+    if (!pinned) size(false);
+  });
+  button.addEventListener('click', () => { pinned = !pinned; size(pinned); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && box.classList.contains('big') && !anyModalOpen()) {
+      e.stopPropagation();
+      pinned = false;
+      size(false);
+    }
+  }, true);
+  box.addEventListener('transitionend', e => {
+    if (e.target === box && e.propertyName === 'width' && state.minimap && state.pano?.getPosition()) {
+      state.minimap.setCenter(state.pano.getPosition());
+    }
+  });
+  return () => { pinned = false; size(false); };
+}
+
 function initMinimap() {
   const box = $('#minimap');
   if (state.demo || !window.google || !google.maps) { box.hidden = true; return; }
@@ -508,19 +560,10 @@ function initMinimap() {
   for (const [id, d] of [['#btn-minimap-in', 1], ['#btn-minimap-out', -1]]) {
     $(id).addEventListener('click', (e) => { e.stopPropagation(); state.minimap.setZoom(clamp(Math.round(state.minimap.getZoom()) + d, 1, 21)); });
   }
-  // sur mobile : bouton pour agrandir / réduire la mini-carte (le survol n'existe pas au doigt)
-  $('#btn-minimap-size').addEventListener('click', (e) => {
-    e.stopPropagation();
-    const big = box.classList.toggle('big');
-    $('#btn-minimap-size').setAttribute('aria-pressed', big);
-    $('#btn-minimap-size').setAttribute('aria-label', big ? 'Réduire la mini-carte' : 'Agrandir la mini-carte');
-    $('#btn-minimap-size span').textContent = big ? '⤡' : '⤢';
-    setTimeout(() => { const pos = state.pano && state.pano.getPosition(); if (pos && state.minimap) state.minimap.panTo(pos); }, 230);
-  });
   state.minimap = new google.maps.Map($('#minimap-map'), {
     // molette et pincement sans Ctrl (comme sur GeoGuessr), du monde entier (zoom 1) jusqu'à la rue (zoom 21)
     zoom: 16, minZoom: 1, maxZoom: 21, disableDefaultUI: true, clickableIcons: false, keyboardShortcuts: false,
-    gestureHandling: 'greedy', backgroundColor: '#1d2027',
+    gestureHandling: 'greedy', backgroundColor: '#f2f3f5',
     styles: [{ featureType: 'poi', stylers: [{ visibility: 'off' }] }],
   });
   state.minimapMarker = new google.maps.Marker({
@@ -818,12 +861,13 @@ function initPano() {
   initMinimap();
 }
 
-// Cherche une vue Street View officielle de Google (voiture Google), où l'on peut se déplacer.
-// Les photos 360° publiées par des particuliers n'ont pas de flèches : on les évite.
-async function findPanorama(lat, lng, wide) {
+// Par défaut, on reste sur les vues Google. Les parcours contributifs vérifiés
+// demandent deux directions de déplacement à proximité du point exact.
+async function findPanorama(lat, lng, wide, communityRoute = false) {
   const S = google.maps.StreetViewSource;
-  const source = S.GOOGLE || S.OUTDOOR;
-  for (const radius of wide ? [60, 250, 1000, 5000, 20000] : [80, 250, 800]) {
+  const source = communityRoute ? S.DEFAULT : S.GOOGLE || S.OUTDOOR;
+  const radii = communityRoute ? [30] : wide ? [60, 250, 1000, 5000, 20000] : [80, 250, 800];
+  for (const radius of radii) {
     try {
       const { data } = await state.sv.getPanorama({
         location: { lat, lng },
@@ -831,7 +875,10 @@ async function findPanorama(lat, lng, wide) {
         sources: [source],
         preference: google.maps.StreetViewPreference.NEAREST,
       });
-      if (data?.location?.pano && data.links?.some(link => link?.pano)) return data;
+      if (!data?.location?.pano) continue;
+      const exits = new Set(data.links?.map(link => link?.pano).filter(Boolean));
+      exits.delete(data.location.pano);
+      if (exits.size >= (communityRoute ? 2 : 1)) return data;
     } catch (e) {
       // Ne pas multiplier les requêtes en cas de panne ou de refus de l’API.
       if (!String(e?.code || e?.status || e).includes('ZERO_RESULTS')) throw e;
@@ -872,7 +919,7 @@ async function travelTo(spot, starting = false) {
 async function loadDestination(spot, starting) {
   closeModal('#modal-travel');
   // défi du jour : point et orientation de départ identiques pour tous
-  const heading = spot.fixedHeading != null ? spot.fixedHeading : rand(0, 360);
+  const heading = spot.fixedHeading ?? spot.startHeading ?? rand(0, 360);
 
   if (state.demo) {
     setHudSpot(spot);
@@ -895,15 +942,16 @@ async function loadDestination(spot, starting) {
   }
   let data = null;
   for (const [lat, lng] of points) {
-    if (later) {
+    if (spot.communityRoute) {
+      data = await findPanorama(lat, lng, false, true);
+    } else if (later) {
       data = await findPanorama(lat + rand(-0.004, 0.004), lng + rand(-0.004, 0.004));
-      if (data) { lv.usedPts = [...(lv.usedPts || []), `${spot.id}|${[lat, lng]}`]; break; }
-      continue;
+    } else {
+      // petit décalage aléatoire pour ne jamais apparaître exactement au même endroit
+      // Open World : point exact au départ ; en duel, manches suivantes dans une autre rue à quelques centaines de mètres
+      const spread = spot.world && state.live && state.live.round > 1 ? 0.004 : 0;
+      data = spot.fixedHeading != null ? await findPanorama(lat, lng) : spot.world ? await findPanorama(lat + rand(-spread, spread), lng + rand(-spread, spread), true) : await findPanorama(lat + rand(-0.0006, 0.0006), lng + rand(-0.0006, 0.0006));
     }
-    // petit décalage aléatoire pour ne jamais apparaître exactement au même endroit
-    // Open World : point exact au départ ; en duel, manches suivantes dans une autre rue à quelques centaines de mètres
-    const spread = spot.world && state.live && state.live.round > 1 ? 0.004 : 0;
-    data = spot.fixedHeading != null ? await findPanorama(lat, lng) : spot.world ? await findPanorama(lat + rand(-spread, spread), lng + rand(-spread, spread), true) : await findPanorama(lat + rand(-0.0006, 0.0006), lng + rand(-0.0006, 0.0006));
     if (data && lv && !spot.world) lv.usedPts = [...(lv.usedPts || []), `${spot.id}|${[lat, lng]}`];
     if (data) break;
   }
@@ -992,7 +1040,7 @@ function onStepKeyDown(e) {
     return;
   }
   if (!canStep()) return;
-  if (e.target.closest && e.target.closest('input, textarea, select, .travel-menu, .modal')) return;
+  if (e.target.closest && e.target.closest('input, textarea, select, .travel-menu, .modal, .year-panel')) return;
   e.preventDefault();
   e.stopPropagation();
   if (e.repeat) return;
@@ -1057,14 +1105,78 @@ function panoYears(data) {
   return list.sort((a, b) => b.d - a.d);
 }
 const yearLabel = (d) => d.toLocaleDateString(LOC, { month: 'short', year: 'numeric' });
-let yearPicked = '';
+// Seule une sélection explicite active la recherche pendant les déplacements.
+let preferredDate = null, yearPicked = '', yearTimer, yearRequest = 0;
+function clearYearChoice() {
+  clearTimeout(yearTimer);
+  yearRequest++;
+  preferredDate = null;
+  yearPicked = '';
+  $('#year-cur').textContent = 'Année';
+  $('#btn-year').classList.remove('picked', 'unavailable');
+  $('#btn-year').title = 'Voir cette rue à une autre date';
+}
+function captureDates(data, id) {
+  const list = panoYears(data);
+  const match = /^(\d{4})(?:-(\d{2}))?$/.exec(data?.imageDate || '');
+  if (match && !list.some(x => x.pano === id)) {
+    list.push({ pano: id, d: new Date(+match[1], (+match[2] || 1) - 1, 1) });
+  }
+  return list.sort((a, b) => b.d - a.d);
+}
+function pickDate(it) {
+  yearPicked = it.pano;
+  const label = String(it.d.getFullYear());
+  if ($('#year-cur').textContent !== label) $('#year-cur').textContent = label;
+  $('#btn-year').classList.add('picked');
+  $('#btn-year').classList.remove('unavailable');
+  $('#btn-year').title = yearLabel(it.d) + ' · Changer de date';
+  if (it.pano !== state.pano.getPano()) state.pano.setPano(it.pano);
+}
 function yearsOnPano() {
   const box = $('#hud-year');
-  if (!box) return;
+  clearTimeout(yearTimer);
+  const request = ++yearRequest;
   box.hidden = state.demo || !state.pano || !!state.noMove;
   closeYears();
-  // la rue a changé (déplacement) : le bouton revient à « Année », sauf si c'est l'image choisie dans la liste
-  if (state.pano && state.pano.getPano() !== yearPicked) { yearPicked = ''; $('#year-cur').textContent = 'Année'; $('#btn-year').classList.remove('picked'); }
+  if (box.hidden || !preferredDate) return;
+  const id = state.pano.getPano();
+  if (!id || id === yearPicked) return;
+  yearPicked = '';
+  // Laisser Street View enchaîner les pas sans changer le libellé ni la vue.
+  // Une seule vérification après la pause, même si les liens chargent lentement.
+  const current = () => request === yearRequest && state.pano.getPano() === id &&
+    !state.noMove && !state.aiming && $('#screen-game').classList.contains('active');
+  async function checkYear() {
+    if (!current()) return;
+    if (stepKeys.held.length) {
+      yearTimer = setTimeout(checkYear, 250);
+      return;
+    }
+    let data;
+    try { ({ data } = await state.sv.getPanorama({ pano: id })); }
+    catch { return; } // Une panne ne signifie pas que l'année est absente.
+    if (!current()) return;
+    if (stepKeys.held.length) { yearsOnPano(); return; }
+    const dates = captureDates(data, id);
+    const year = preferredDate.getFullYear();
+    const matches = dates.filter(x => x.d.getFullYear() === year);
+    // Garder le panorama déjà affiché, même si un autre mois est plus proche.
+    const best = matches.find(x => x.pano === id) ||
+      matches.sort((a, b) => Math.abs(a.d - preferredDate) - Math.abs(b.d - preferredDate))[0];
+    if (best) { pickDate(best); return; }
+    const actual = dates.find(x => x.pano === id);
+    yearPicked = id;
+    $('#btn-year').classList.add('unavailable');
+    $('#btn-year').title = (actual ? yearLabel(actual.d) + ' · ' : '') +
+      `${year} indisponible ici. Reprise dès que possible.`;
+  }
+  yearTimer = setTimeout(checkYear, 850);
+}
+function dismissYears() {
+  const wasOpen = !$('#year-panel').hidden;
+  closeYears();
+  if (wasOpen && preferredDate) yearsOnPano();
 }
 function closeYears() {
   const panel = $('#year-panel');
@@ -1073,26 +1185,30 @@ function closeYears() {
 }
 async function openYears() {
   const panel = $('#year-panel'), btn = $('#btn-year');
-  if (!panel.hidden) { closeYears(); return; }
+  if (!panel.hidden) { dismissYears(); return; }
   const id = state.pano && state.pano.getPano();
   if (!id) return;
+  closeTravelMenu();
+  clearTimeout(yearTimer);
+  const request = ++yearRequest;
   btn.setAttribute('aria-expanded', 'true');
   panel.innerHTML = '<div class="year-wait">Recherche des autres années…</div>';
   panel.hidden = false;
   let data = null;
   try { ({ data } = await state.sv.getPanorama({ pano: id })); } catch (e) { console.warn('Années Street View indisponibles', e); }
-  if (panel.hidden || state.pano.getPano() !== id) return;
-  const list = panoYears(data);
-  if (data && data.imageDate && !list.some((x) => x.pano === id)) {
-    const [y, m] = String(data.imageDate).split('-').map(Number);
-    if (y) list.unshift({ pano: id, d: new Date(y, (m || 1) - 1, 1) });
-    list.sort((a, b) => b.d - a.d);
+  if (request !== yearRequest || panel.hidden || state.pano.getPano() !== id) return;
+  const list = captureDates(data, id);
+  panel.innerHTML = '';
+  if (preferredDate) {
+    const reset = el('button', 'cp-opt year-opt', `Ne plus suivre ${preferredDate.getFullYear()}`);
+    reset.type = 'button';
+    reset.setAttribute('role', 'option');
+    reset.addEventListener('click', () => { clearYearChoice(); closeYears(); btn.focus(); });
+    panel.appendChild(reset);
   }
   if (list.length < 2) {
-    panel.innerHTML = `<div class="year-wait">Pas d'autre année de prise de vue ici.${list[0] ? `<small translate="no">${esc(yearLabel(list[0].d))}</small>` : ''}</div>`;
-    return;
+    panel.appendChild(el('div', 'year-wait', data ? "Pas d'autre année de prise de vue ici." : 'Dates indisponibles. Réessaie dans un instant.'));
   }
-  panel.innerHTML = '';
   for (const it of list) {
     const b = el('button', 'cp-opt year-opt' + (it.pano === id ? ' on' : ''), esc(yearLabel(it.d)));
     b.type = 'button';
@@ -1100,11 +1216,9 @@ async function openYears() {
     b.setAttribute('aria-selected', it.pano === id ? 'true' : 'false');
     b.addEventListener('click', () => {
       closeYears();
-      if (it.pano === state.pano.getPano()) return;
-      yearPicked = it.pano;
-      $('#year-cur').textContent = String(it.d.getFullYear());
-      $('#btn-year').classList.add('picked');
-      state.pano.setPano(it.pano); // même point de vue : seule la date change
+      preferredDate = it.d;
+      pickDate(it);
+      btn.focus();
     });
     panel.appendChild(b);
   }
@@ -1186,6 +1300,7 @@ function updateCompass(heading) {
 function backToStart() {
   const o = state.origin;
   if (!o || anyModalOpen() || state.noMove) return;
+  clearYearChoice();
   setHudSpot(o.spot);
   if (state.demo) {
     state.demoView = { heading: o.heading, zoom: 1, seed: o.seed };
@@ -1279,7 +1394,8 @@ function renderFilm() {
   f.title = `${MAX_SHOTS - state.shots.length} photo(s) restante(s)`;
   $('#btn-shutter').disabled = state.shots.length >= MAX_SHOTS;
   $('#btn-develop').disabled = state.shots.length === 0;
-  $('#btn-develop').innerHTML = `<span class="dev-txt">Développer</span> <span class="dev-n">(${state.shots.length})</span>`;
+  $('#btn-develop .dev-n').textContent = n + '/' + MAX_SHOTS;
+  $('#btn-develop').setAttribute('aria-label', `Choisir mes photos, ${n} sur ${MAX_SHOTS}. Terminer la séance.`);
 }
 
 function renderStrip() { /* les miniatures sont maintenant dans la pellicule (renderFilm) */ }
@@ -1329,11 +1445,44 @@ function warmGemini() {
   }
 }
 function setAiming(on) {
+  const wasAiming = state.aiming;
   state.aiming = !!on;
+  if (wasAiming && !state.aiming && preferredDate) yearsOnPano();
   if (state.aiming) warmGemini();
   $('#viewfinder').classList.toggle('aiming', state.aiming);
   $('#btn-shutter').classList.toggle('aiming', state.aiming);
-  $('#shutter-hint').textContent = state.aiming ? 'Espace : déclencher · Échap : ranger' : 'Espace : viser';
+  $('#shutter-hint').textContent = state.aiming ? 'Clic droit pour déclencher · Clic gauche pour annuler' : 'Clic droit pour viser';
+}
+
+// Intercepter uniquement les gestes photo sur la scène, avant Street View.
+function bindMouseShutter(collapseMap) {
+  let cancelled = false;
+  const scene = e => e.target.closest('#pano, #demo-scene') && !e.target.closest('a, button, input, [role="button"]');
+  const consume = e => { e.preventDefault(); e.stopPropagation(); };
+  const game = $('#screen-game');
+  game.addEventListener('contextmenu', e => {
+    if (e.button === 2 && scene(e)) consume(e);
+  }, true);
+  game.addEventListener('pointerdown', e => {
+    cancelled = false;
+    if (e.pointerType !== 'mouse' || !scene(e) || anyModalOpen() || previewBig()) return;
+    if (e.button === 0 && state.aiming) {
+      consume(e);
+      cancelled = true;
+      setAiming(false);
+    } else if (e.button === 2 && !state.timed?.over && !state.live?.graceUsed) {
+      consume(e);
+      dismissYears();
+      closeTravelMenu();
+      collapseMap();
+      pressShutter();
+    }
+  }, true);
+  // Le navigateur peut encore émettre click après un pointerdown annulé.
+  game.addEventListener('click', e => {
+    if (cancelled && e.detail && scene(e)) consume(e);
+    cancelled = false;
+  }, true);
 }
 
 // 1er appui : viser. 2e appui : déclencher.
@@ -1524,7 +1673,7 @@ const GEMINI_PROMPT = `Tu es un expert en carspotting capable de reconnaître n'
 Les logos et les plaques sont souvent floutés par Google : ne t'arrête pas à leur absence. Procède comme un expert :
 1. Décris les indices visibles : type de carrosserie (SUV, break, coupé…), angle de vue, forme des feux avant ou arrière, calandre, vitres et montant arrière (custode), ligne de toit, rétroviseurs, jantes, inscriptions ou badges lisibles.
 2. Propose 2 ou 3 modèles candidats compatibles avec ces indices.
-3. Retiens le plus probable et donne sa génération.
+3. Compare les candidats par les signatures lumineuses, la calandre, les vitrages, les proportions et les différences de génération ou de restylage. Retiens le modèle étayé par les détails visibles, sans inventer la finition, les années ou la génération. Si plusieurs modèles restent possibles, réduis la confiance et indique les alternatives.
 Donne toujours la marque commerciale du véhicule, jamais le groupe propriétaire ni la plateforme partagée (ex. Land Rover et non Ford ou Tata, Audi et non Volkswagen, Lamborghini et non Audi, Cupra et non Seat si le badge Cupra est visible).
 Réponds uniquement en JSON, dans cet ordre : {"indices": "phrase courte", "candidats": ["…", "…"], "found": true|false, "brand": "marque", "model": "modèle précis (ex. Freelander 2, Range Rover Sport, 911 Carrera 4S, Vito)", "generation": "code ou nom de génération si connu (ex. L359, L494, 992), sinon vide", "years": "années de production de cette génération (ex. 2006-2014), sinon vide", "cote_eur": cote actuelle estimée en euros (entier), "confidence": nombre entre 0 et 1}.
 Pour "cote_eur" : prix moyen actuel sur le marché de l'occasion en Europe pour ce modèle et cette génération, version la plus probable d'après la photo, en bon état. Modèle encore vendu neuf et récent : prix catalogue. Voiture de collection ou série limitée : cote collectionneur. Donne un entier en euros, sans texte.
@@ -1546,7 +1695,7 @@ let geminiState = 'unknown'; // 'ok' | 'off' (API non activée) | 'unknown'
 let geminiWarned = false;
 
 // Prompt court pour le modèle léger : pas de raisonnement écrit, juste l'identification (réponse quasi instantanée)
-const GEMINI_FAST_PROMPT = `Identifie la voiture nette au centre, sinon la plus grande, par ses feux et sa silhouette malgré le floutage. JSON uniquement. Champs : found (booléen), brand, model, generation (code), years (années), confidence (0 à 1), couleur (rouge, noir, blanc, gris, bleu, jaune, orange, vert, marron, violet, rose), carrosserie (citadine, berline, break, coupe, cabriolet, suv, pickup, monospace, utilitaire), cote_eur (entier, valeur actuelle en Europe en bon état, prix neuf si récent, collection si rare). Laisse vides les détails inconnus. Sans voiture nette : {"found":false}.`;
+const GEMINI_FAST_PROMPT = `Identifie la voiture nette au centre, sinon la plus grande, par ses feux, calandre, vitres, proportions et silhouette malgré le floutage. Distingue les modèles proches, générations et restylages par les détails visibles. Ne devine pas une finition ni une génération incertaine ; réduis la confiance si plusieurs modèles sont plausibles. JSON uniquement. Champs : found (booléen), brand, model, generation (code), years (années), confidence (0 à 1), couleur (rouge, noir, blanc, gris, bleu, jaune, orange, vert, marron, violet, rose), carrosserie (citadine, berline, break, coupe, cabriolet, suv, pickup, monospace, utilitaire), cote_eur (entier, valeur actuelle en Europe en bon état, prix neuf si récent, collection si rare). Laisse vides les détails inconnus. Sans voiture nette : {"found":false}.`;
 
 // Une seule image simple pour l’aperçu, Flash-Lite et le secours de la HD.
 const plainShots = new WeakMap();
@@ -1673,7 +1822,8 @@ async function identifyWithGemini(content, models = GEMINI_MODELS, timeoutMs = 3
         if (!e.skipped) console.warn(`Gemini ${m} (réflexion ${level || 'par défaut'}) a échoué après ${Math.round(performance.now() - t0)} ms`, e);
         // une erreur de délai (DOMException) a un message en lecture seule : on en crée une nouvelle
         lastErr = e.name === 'TimeoutError' ? Object.assign(new Error(`pas de réponse en ${Math.round(timeoutMs / 1000)} s`), { timeout: true }) : e;
-        if (e.setup || e.name === 'TimeoutError') throw lastErr;
+        if (e.setup) throw lastErr;
+        if (e.name === 'TimeoutError') break; // essayer le modèle de secours sans refaire le même appel
         // réglage de réflexion refusé par ce modèle : on essaie le suivant
         if (level && e.status === 400 && /think/i.test(e.message)) { thinkRefused.add(`${m}|${level}`); continue; }
         // Aucun sommeil sur quota. Le modèle suivant a son propre délai.
@@ -1697,6 +1847,7 @@ async function identifyWithVision(content) {
 // Le résultat provisoire est réservé aux étiquettes. Les règles, sauvegardes et
 // duels continuent à voir « pending » jusqu’à la fin de la vérification.
 const provisionalCars = new WeakMap();
+const identificationTasks = new WeakMap();
 const recognitionCache = new Map();
 function catalogDetails(result) {
   if (!result || !window.PROGRESS || result.confidence < PROGRESS.CONFIG.minConfidence) return result;
@@ -1715,7 +1866,7 @@ function catalogDetails(result) {
 }
 
 function trustedLite(r) {
-  if (!r || !(r.confidence >= .90 && r.confidence <= 1) || !r.value || !r.color || !r.body) return false;
+  if (!r || !(r.confidence >= .95 && r.confidence <= 1) || !r.value || !r.color || !r.body) return false;
   const car = PROGRESS.matchCar(r)?.car;
   if (!car || car.ai) return false;
   if (!car.gens) return true;
@@ -1743,8 +1894,8 @@ async function recognizePhoto(shot, job) {
     if (geminiState !== 'off') {
       try {
         try {
-          quick = await jpeg(512, true).catch(full);
-          const light = await identifyWithGemini(quick, GEMINI_FAST_MODELS, 20000, true, done);
+          quick = await jpeg(768, true).catch(full); // conserve les 640 px natifs, sans agrandissement artificiel
+          const light = await identifyWithGemini(quick, GEMINI_FAST_MODELS, 8000, true, done);
           if (done()) return;
           job.preview = catalogDetails(light);
           if (trustedLite(job.preview)) return { ...job.preview, status:'ok', src:'gemini' };
@@ -1757,13 +1908,14 @@ async function recognizePhoto(shot, job) {
         }
         if (done()) return;
         try {
-          const precise = await identifyWithGemini(await full(), GEMINI_MODELS, 35000, false, done);
+          const precise = await identifyWithGemini(await full(), GEMINI_MODELS, 12000, false, done);
           found = catalogDetails(precise);
         } catch (error) {
           if (!job.preview && (job.fastError || error.setup)) throw error;
         }
         if (done()) return;
         found ||= job.preview;
+        if(found && !trustedLite(found) && found === job.preview) found={...found,label:found.label.replace(/\s*\?$/,'')+' ?'};
         if (found) src = 'gemini';
         else found = await identifyWithVision(await visionContent()).catch(() => null);
       } catch (e) {
@@ -1810,7 +1962,7 @@ function recognitionJob(shot) {
   if (recognitionCache.size > 24) recognitionCache.delete(recognitionCache.keys().next().value);
   let timer;
   const deadline = new Promise(resolve => {
-    timer = setTimeout(() => resolve(job.preview ? { ...job.preview, status: 'ok', src: 'gemini' } : { status: 'error' }), 60000);
+    timer = setTimeout(() => resolve(job.preview ? { ...job.preview, label:job.preview.label.replace(/\s*\?$/,'')+' ?', status: 'ok', src: 'gemini' } : { status: 'error' }), 45000);
   });
   job.result = Promise.race([recognizePhoto(shot, job), deadline]).then(car => {
     clearTimeout(timer);
@@ -1832,6 +1984,7 @@ async function identifyCar(shot) {
   refreshCarTags(shot);
   if (state.previewId === shot.id) clearTimeout(showPreview._t);
   const job = recognitionJob(shot);
+  identificationTasks.set(shot, job.result);
   const cached = job.closed;
   const display = car => {
     if (session !== state.shots || !session.includes(shot)) return;
@@ -1984,9 +2137,12 @@ function hidePreview() {
   if (!$('#modal-pause').classList.contains('open')) resumeTimed();
   clearTimeout(showPreview._t);
   state.previewId = null;
-  document.body.classList.remove('pv-open');
   $('#shot-preview').classList.remove('show');
   $('#shot-preview').hidden = true;
+  if (document.body.classList.contains('pv-open')) {
+    document.body.classList.remove('pv-open');
+    $('#minimap').dispatchEvent(new Event('previewclosed'));
+  }
 }
 
 function deletePreviewed() {
@@ -2006,7 +2162,7 @@ function deletePreviewed() {
 }
 
 function anyModalOpen() {
-  return !!document.querySelector('.modal.open');
+  return !!document.querySelector('.modal.open, #reveal:not([hidden])');
 }
 function openModal(sel) { $(sel).classList.add('open'); }
 function closeModal(sel) { $(sel).classList.remove('open'); }
@@ -2813,8 +2969,8 @@ const SAVE_TTL = 30 * 60 * 1000;
 const PEER_PREFIX = 'superspot-v1-';
 const PEERJS_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 // Relais de secours (gratuit, sans compte) si la connexion directe est bloquée par la box internet
-const RELAY_URL = 'https://ntfy.sh/';
-const RELAY_PREFIX = 'superspot-duel-';
+
+
 const randomId = () => Math.random().toString(36).slice(2, 10);
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -3008,6 +3164,9 @@ function openDuelModal(code) {
   duelError('');
   $('#duel-setup').hidden = false;
   $('#duel-lobby').hidden = true;
+  $('#btn-duel-retry').hidden = true;
+  $('#btn-duel-cancel').textContent = 'Annuler';
+  $('#duel-footer').classList.add('single');
   $('#room-code').value = code || '';
   const saved = loadSaved();
   $('#duel-back').hidden = !saved;
@@ -3020,7 +3179,6 @@ function openDuelModal(code) {
 }
 
 function newLive(role, code, id) {
-  try { sessionStorage.removeItem('superspot.noAutoDuel'); } catch (e) { /* stockage bloqué */ }
   state.live = {
     role, code, id: id || randomId(), oppId: null,
     transport: null,          // 'p2p' (connexion directe) ou 'relay' (relais ntfy.sh)
@@ -3067,6 +3225,37 @@ function resetRound(live, r) {
 }
 
 // ---------- Sauvegarde de la partie (pour revenir après avoir quitté) ----------
+// Seul l’onglet qui jouait peut reprendre automatiquement, une seule fois
+// par sauvegarde. Une ancienne partie reste accessible par reprise manuelle.
+function autoDuel(live) {
+  try {
+    const key = 'superspot.autoDuel';
+    if (live) sessionStorage.setItem(key, JSON.stringify([live.code, live.id]));
+    else sessionStorage.removeItem(key);
+  } catch (e) { /* stockage bloqué */ }
+}
+
+function takeAutoDuel(saved) {
+  if (!saved) return false;
+  try {
+    const token = sessionStorage.getItem('superspot.autoDuel');
+    autoDuel(null);
+    return token === JSON.stringify([saved.code, saved.id]);
+  } catch (e) { return false; }
+}
+
+function cancelDuel() {
+  const live = state.live;
+  autoDuel(null);
+  if (live?.back) {
+    const saved = loadSaved();
+    if (saved?.code === live.code && saved.id === live.id) clearSaved();
+    state.noMove = false;
+  }
+  leaveDuel();
+  closeModal('#modal-duel');
+}
+
 function saveDuel() {
   const live = state.live;
   if (!live || live.phase === 'lobby' || live.back || live.restoring || live.launching) return;
@@ -3092,6 +3281,7 @@ function saveDuel() {
       myPacked: live.myPacked, myNotes: live.myNotes, oppPhotos: live.oppPhotos, oppNotes: live.oppNotes, mySc: live.mySc || 0, oppSc: live.oppSc || 0,
       t: Date.now(),
     }));
+    autoDuel(live);
   } catch (e) { /* stockage plein ou bloqué */ }
 }
 function loadSaved() {
@@ -3110,11 +3300,17 @@ function showLobby() {
   $('#duel-setup').hidden = true;
   $('#duel-lobby').hidden = false;
   $('#lobby-code').textContent = live.code;
+  $('#lobby-link').value = inviteLink(live.code);
+  $('#btn-duel-retry').hidden = false;
+  $('#btn-duel-cancel').textContent = 'Quitter la salle';
+  $('#duel-footer').classList.remove('single');
+  renderLobbyConnection(live);
   const host = live.role === 'host';
   $('#lobby-dest-field').hidden = !host;
   $('#lobby-rule-field').hidden = !host;
   $('#btn-duel-go').hidden = !host;
   updateDuelGo();
+  window.renderLobbyInvite?.();
   if (live.back) {
     $('#lobby-dest-field').hidden = true;
     $('#lobby-rule-field').hidden = true;
@@ -3123,10 +3319,10 @@ function showLobby() {
     $('#lobby-status').textContent = `Retour dans la partie (manche ${live.round}/${ROUNDS})…`;
     return;
   }
-  const me = `<div class="player"><span>${host ? '👑 ' : ''}${esc(state.name)} (toi)</span></div>`;
+  const me = `<div class="player duel-player ${host ? 'duel-host' : ''}"><span>${host ? '👑 ' : ''}${esc(state.name)} <small>(toi)</small></span></div>`;
   const opp = live.opp.name
-    ? `<div class="player"><span>${host ? '' : '👑 '}${esc(live.opp.name)}</span><span>✓ connecté</span></div>`
-    : `<div class="player waiting"><span>${host ? 'En attente d\'un adversaire…' : `Connexion à l'hôte de la salle ${esc(live.code)}…`}</span></div>`;
+    ? `<div class="player duel-player ${host ? '' : 'duel-host'}"><span>${host ? '' : '👑 '}${esc(live.opp.name)} <small>✓ connecté</small></span></div>`
+    : `<div class="player waiting duel-player"><span>${host ? 'En attente d\'un adversaire…' : `Connexion à l'hôte de la salle ${esc(live.code)}…`}</span></div>`;
   $('#lobby-players').innerHTML = host ? me + opp : opp + me;
   $('#lobby-status').textContent = host
     ? (live.opp.name ? 'Tout le monde est là : lance la partie !' : 'Envoie le lien (ou le code) à ton adversaire et garde cette fenêtre ouverte : il apparaîtra ici dès qu\'il l\'ouvre.')
@@ -3134,29 +3330,38 @@ function showLobby() {
 }
 
 // ---------- Relais (secours quand la connexion directe est bloquée) ----------
-const relayUrl = (code) => `${RELAY_URL}${RELAY_PREFIX}${code}`;
-
+function renderLobbyConnection(live) {
+  const el = $('#lobby-connection');
+  if (!el || state.live !== live) return;
+  el.textContent = live.opp.name && !live.opp.left ? 'Adversaire connecté' : live.relayReady ? 'Serveur disponible · en attente' : 'Connexion au serveur en cours…';
+  el.classList.toggle('connected', !!live.relayReady);
+}
 function openRelay(live) {
-  return new Promise((resolve) => {
-    let es;
-    try { es = new EventSource(`${relayUrl(live.code)}/sse`); } catch (e) { resolve(); return; }
-    live.es = es;
-    es.onopen = () => resolve();
-    es.onmessage = (e) => {
-      if (state.live !== live) return;
-      let m;
-      try { m = JSON.parse(JSON.parse(e.data).message); } catch (err) { return; }
-      onRelayMessage(live, m);
+  return new Promise(resolve => {
+    const connect = () => {
+      if (state.live !== live) return resolve();
+      if (live.es && live.es.readyState <= WebSocket.OPEN) return resolve();
+      const url = new URL('wss://superspot-monuments-relay.onrender.com/cars-duel');
+      for (const k of ['code','role','id']) url.searchParams.set(k,live[k]);
+      const ws = new WebSocket(url); live.es = ws; live.relayReady = false;
+      ws.onmessage = e => {
+        if (state.live !== live || live.es !== ws) return;
+        let m; try { m = JSON.parse(e.data); } catch { return; }
+        if (m.type === 'relay-ready') { live.relayReady = true; renderLobbyConnection(live); resolve(); if (live.transport === 'relay') relayPost(helloMsg(live)); window.renderLobbyInvite?.(); return; }
+        if (m.type === 'relay-peer') { if (live.transport === 'relay') relayPost(helloMsg(live)); return; }
+        onRelayMessage(live,m);
+      };
+      ws.onclose = () => { if (state.live !== live || live.es !== ws) return; live.relayReady = false; renderLobbyConnection(live); window.renderLobbyInvite?.(); setTimeout(connect,2500); };
+      ws.onerror = () => {};
     };
-    setTimeout(resolve, 5000); // on n'attend pas plus : la connexion directe peut suffire
+    connect(); setTimeout(resolve,5000);
   });
 }
-
 function relayPost(msg) {
   const live = state.live;
-  if (!live) return;
-  fetch(relayUrl(live.code), { method: 'POST', body: JSON.stringify({ ...msg, f: live.id }), keepalive: true })
-    .catch(() => {});
+  if (live?.es?.readyState === WebSocket.OPEN && live.relayReady) {
+    try { live.es.send(JSON.stringify({...msg,f:live.id})); } catch {}
+  }
 }
 
 function onRelayMessage(live, m) {
@@ -3857,9 +4062,11 @@ function retryWithGemini(shot) {
   const prev = c;
   shot.car = { status: 'pending' };
   refreshCarTags(shot);
-  return shotJpeg(shot, 1024).then((img) => identifyWithGemini(img, [...GEMINI_FAST_MODELS, ...GEMINI_MODELS], 30000))
+  const retry = shotJpeg(shot, 1024).then((img) => identifyWithGemini(img, [...GEMINI_FAST_MODELS, ...GEMINI_MODELS], 30000))
     .then((r) => { shot.car = r ? { status: 'ok', ...r, src: 'gemini' } : prev; }, () => { shot.car = prev; })
     .then(() => { refreshCarTags(shot); if (shot.kept) registerKept(shot); });
+  identificationTasks.set(shot, retry);
+  return retry;
 }
 
 async function submitMine(shots) {
@@ -4427,7 +4634,7 @@ function onEscape() {
   if (previewBig()) { setPreviewBig(false); return; }
   const busy = anyModalOpen() || travelOpen || state.aiming || state.previewId;
   const bingoOpen = typeof bingoPanelOpen === 'function' && bingoPanelOpen();
-  closeModal('#modal-travel'); closeModal('#modal-timed'); closeModal('#modal-car'); closeModal('#modal-bingo'); closeModal('#modal-wanted'); closeModal('#modal-daily'); closeModal('#modal-contracts'); bingoPanel(false); closeTravelMenu(); setAiming(false); hidePreview();
+  closeModal('#modal-travel'); closeModal('#modal-timed'); closeCarSheet(); closeModal('#modal-bingo'); closeModal('#modal-wanted'); closeModal('#modal-daily'); closeModal('#modal-contracts'); bingoPanel(false); closeTravelMenu(); setAiming(false); hidePreview();
   if (busy || bingoOpen || !PAUSE_SCREENS.includes(document.body.dataset.screen)) return;
   openPause();
 }
@@ -4443,13 +4650,21 @@ function openPause() {
 function quitGame() {
   closeModal('#modal-pause');
   saveDuel();
-  if (state.live) try { sessionStorage.setItem('superspot.noAutoDuel', '1'); } catch (e) { /* rien */ }
+  if (state.live) autoDuel(null);
   goHome();
   toast('Partie quittée.');
 }
 
 function bind() {
   initHeroFan();
+  const collapseMap = bindMinimap();
+  for (const [id, delta] of [['#street-in', .5], ['#street-out', -.5]]) {
+    $(id).addEventListener('click', () => setZoom(getZoom() + delta));
+  }
+  $('#btn-shutter').addEventListener('click', collapseMap);
+  $('#btn-develop').addEventListener('click', collapseMap);
+  $('#btn-gear').addEventListener('click', collapseMap);
+  bindMouseShutter(collapseMap);
   $('#btn-shutter').addEventListener('click', pressShutter);
   $('#hud-loc').addEventListener('click', toggleTravelMenu);
   $('#travel-search').addEventListener('input', renderTravelMenu);
@@ -4457,7 +4672,7 @@ function bind() {
     if (e.key === 'Enter') { const first = $('#travel-menu-list .travel-row'); if (first) first.click(); }
     if (e.key === 'ArrowDown') { const r = $('#travel-menu-list .travel-row'); if (r) { e.preventDefault(); r.focus(); } }
     if (e.key === 'Escape') closeTravelMenu();
-    e.stopPropagation(); // la touche Espace ne doit pas déclencher l'appareil pendant la recherche
+    e.stopPropagation();
   });
   document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.loc-wrap')) closeTravelMenu(); });
   $('#btn-back-start').addEventListener('click', backToStart);
@@ -4507,7 +4722,7 @@ function bind() {
 
   // Duel en direct
   $('#btn-room-create').addEventListener('click', createRoom);
-  $('#btn-room-back').addEventListener('click', () => { try { sessionStorage.removeItem('superspot.noAutoDuel'); } catch (e) { /* rien */ } rejoinDuel(); });
+  $('#btn-room-back').addEventListener('click', rejoinDuel);
   $('#btn-pause-resume').addEventListener('click', () => { closeModal('#modal-pause'); resumeTimed(); });
   $('#btn-start-timed').addEventListener('click', () => { $('#home-error').textContent = ''; openModal('#modal-timed'); });
   $('#btn-timed-cancel').addEventListener('click', () => closeModal('#modal-timed'));
@@ -4515,10 +4730,10 @@ function bind() {
   $('#btn-pause-quit').addEventListener('click', quitGame);
   $('#btn-gear').addEventListener('click', openPause);
   $('#btn-year').addEventListener('click', openYears);
-  document.addEventListener('pointerdown', (e) => { if (!$('#year-panel').hidden && !$('#hud-year').contains(e.target)) closeYears(); });
+  document.addEventListener('pointerdown', (e) => { if (!$('#year-panel').hidden && !$('#hud-year').contains(e.target)) dismissYears(); });
   $('#hud-year').addEventListener('keydown', (e) => {
     if ($('#year-panel').hidden) return;
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeYears(); $('#btn-year').focus(); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dismissYears(); $('#btn-year').focus(); }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault(); e.stopPropagation();
       const opts = [...$('#year-panel').querySelectorAll('.year-opt')];
@@ -4536,7 +4751,14 @@ function bind() {
   $('#room-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinRoom(); });
   $('#btn-duel-go').addEventListener('click', hostStart);
   $('#btn-copy-room').addEventListener('click', (e) => copyText(inviteLink(state.live.code), e.currentTarget));
-  $('#btn-duel-cancel').addEventListener('click', () => { leaveDuel(); closeModal('#modal-duel'); });
+  $('#btn-duel-cancel').addEventListener('click', cancelDuel);
+  $('#btn-duel-retry').addEventListener('click', async () => {
+    const live = state.live; if (!live || live.phase !== 'lobby') return;
+    if (!live.relayReady) { const old = live.es; live.es = null; try { old?.close(); } catch {} await openRelay(live); }
+    if (state.live !== live) return;
+    if (!live.opp.name && live.role === 'guest' && live.relayReady) { useTransport('relay'); relayPost(helloMsg(live)); }
+    renderLobbyConnection(live); window.renderLobbyInvite?.();
+  });
   const dest = $('#lobby-dest');
   dest.appendChild(new Option('🎲 Aléatoire', 'random'));
   if (!state.demo) dest.appendChild(new Option('🌍 Open World : choisir un lieu…', 'world'));
@@ -4560,7 +4782,7 @@ function bind() {
     if (e.key === 'ArrowRight') moveRating(1);
     if (!$('#screen-game').classList.contains('active')) return;
     if (anyModalOpen()) return;
-    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) pressShutter(); }
+    if (e.code === 'Space' && e.target.closest?.('#btn-shutter')) e.preventDefault();
     if ((e.key === 'f' || e.key === 'F') && state.previewId) { setPreviewBig(!previewBig()); return; }
     if (e.key === 'r' || e.key === 'R') backToStart();
     if ((e.key === 'Delete' || e.key === 'Backspace') && state.previewId) { e.preventDefault(); deletePreviewed(); }
@@ -4583,9 +4805,7 @@ bind();
   if (/^#salle=/.test(location.hash)) return;
   const solo = loadSolo();
   if (solo) { resumeSolo(solo).then((ok) => { if (!ok) { clearSolo(); show('screen-home'); } }); return; }
-  let noAuto = false;
-  try { noAuto = !!sessionStorage.getItem('superspot.noAutoDuel'); } catch (e) { /* rien */ }
-  if (loadSaved() && !noAuto) { readIdentity(); openDuelModal(); rejoinDuel(); }
+  if (takeAutoDuel(loadSaved())) { readIdentity(); openDuelModal(); rejoinDuel(); }
 })();
 
 // Lien d'invitation ouvert directement (…/index.html#salle=CODE)

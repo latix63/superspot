@@ -140,7 +140,6 @@ details.rules { margin: 18px 0 0; }
 .film i { width: 12px; height: 18px; border-radius: 2px; background: var(--gold); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .25); }
 .film i.used { background: #3a3d44; }
 .zoom { display: flex; gap: 8px; width: 220px; }
-.hud-bottom .right { display: flex; align-items: flex-end; gap: 12px; width: 220px; justify-content: flex-end; }
 .strip { display: flex; gap: 4px; }
 .strip img { width: 48px; height: 30px; object-fit: cover; border-radius: 4px; border: 1px solid rgba(255, 255, 255, .3); }
 
@@ -315,7 +314,7 @@ body[data-screen="screen-game"] #duel-bar { bottom: auto; top: 62px; }
 
 @media (max-width: 860px) {
   .editor, .verdict { grid-template-columns: 1fr; }
-  .zoom, .hud-bottom .right { width: auto; }
+  .zoom { width: auto; }
   .strip { display: none; }
   .loc-city { font-size: 1.3rem; }
 }
@@ -325,8 +324,18 @@ body[data-screen="screen-game"] #duel-bar { bottom: auto; top: 62px; }
   position: absolute; left: 18px; bottom: 96px; z-index: 2; width: 220px; height: 150px; border-radius: 12px; overflow: hidden;
   border: 2px solid rgba(255, 255, 255, .25); box-shadow: 0 6px 24px rgba(0, 0, 0, .5); transition: width .2s, height .2s; opacity: .9;
 }
-.minimap:hover { width: 380px; height: 270px; opacity: 1; }
+
 #minimap-map { width: 100%; height: 100%; }
+/* À zoom fractionnaire du navigateur, les tuiles raster peuvent laisser
+   un filet entre elles. Recouvrir chaque bord de 0,77 px, sans toucher
+   au marqueur, aux boutons ou aux crédits de la carte. */
+#minimap-map .gm-style div[style*="width: 256px"][style*="height: 256px"]:has(> img, > canvas) {
+  overflow: visible !important;
+}
+#minimap-map .gm-style div[style*="width: 256px"][style*="height: 256px"] > :is(img, canvas),
+#minimap-map .gm-style img[src*="/vt"] {
+  scale: 1.006;
+}
 .hud-mode { padding: 6px 12px; border-radius: 999px; background: rgba(0, 0, 0, .55); font-size: .85rem; color: var(--gold); border: 1px solid rgba(255, 196, 61, .4); }
 @media (max-width: 760px) { .minimap { width: 140px; height: 100px; bottom: 110px; } }
 
@@ -738,21 +747,20 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
   .film-count b { font-family: var(--display); font-style: italic; font-size: 1.35rem; }
   .film-count small { color: rgba(255, 255, 255, .6); font-size: .8rem; }
 
-  /* --- bas : zoom | déclencheur | développer, toujours sur une ligne --- */
+  /* --- bas : zoom et déclencheur --- */
   .hud-bottom {
     display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 8px;
     padding: 10px 10px calc(12px + env(safe-area-inset-bottom));
   }
   .zoom { gap: 6px; width: auto; }
   .zoom .btn.round { width: 40px; height: 40px; }
-  .hud-bottom .right { width: auto; min-width: 0; justify-content: flex-end; }
   #btn-develop { height: 40px; padding: 0 12px; font-size: .85rem; min-width: 0; max-width: 100%; }
   #btn-develop .dev-n { display: none; }
   #btn-shutter { width: 68px; height: 68px; }
 
-  /* --- mini-carte plus petite, au-dessus du zoom --- */
+  /* --- mini-carte plus petite, à droite --- */
   .minimap { left: 10px; bottom: calc(76px + env(safe-area-inset-bottom)); width: 118px; height: 84px; }
-  .minimap:hover { width: 118px; height: 84px; }
+
   body.pv-open .minimap { display: none; }
 
   /* --- aperçu : panneau pleine largeur au-dessus des commandes --- */
@@ -1121,6 +1129,10 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .rar-chip { font: 600 .78rem var(--ui); color: var(--text); background: var(--panel-dark); border: 1px solid var(--rar); border-left-width: 4px; border-radius: 4px; padding: 5px 9px; cursor: pointer; }
 .rar-chip b { color: var(--rar); margin-left: 4px; }
 .rar-chip.on { background: color-mix(in srgb, var(--rar) 22%, var(--panel-dark)); }
+#btn-dex-back {
+  display: grid; place-items: center; width: 46px; height: 46px;
+  margin: 0 auto 12px; padding: 0; color: #fff;
+}
 .dex-head p { text-align: justify; hyphens: auto; -webkit-hyphens: auto; max-width: 760px; }
 .dex-search-row { display: flex; gap: 8px; margin-bottom: 8px; }
 .dex-search-row input { flex: 1; min-width: 0; background: var(--field); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: 500 .9rem var(--ui); }
@@ -1206,7 +1218,12 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .sheet-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 
 /* Animation de découverte */
-.reveal { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(5, 6, 8, .82); cursor: pointer; padding: 20px; }
+.reveal { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; overflow-y: auto; touch-action: manipulation; background: rgba(5, 6, 8, .82); cursor: pointer; padding: 20px; }
+@media (max-height: 640px) {
+  .reveal { align-content: safe center; gap: 16px; }
+  .reveal .reveal-level, .reveal .reveal-skip { position: static; transform: none; animation: none; }
+  .reveal .reveal-level { white-space: normal; text-align: center; }
+}
 .reveal[hidden] { display: none; }
 .reveal-card { --rar: var(--gold); position: relative; overflow: hidden; width: min(360px, 92vw); text-align: center; padding: 24px 18px 20px; border-radius: 12px;
   background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--rar) 28%, var(--panel)), var(--field) 70%); border: 2px solid var(--rar);
@@ -1214,6 +1231,7 @@ body[data-screen="screen-game"] #duel-bar { top: 80px; }
 .reveal-card.small { padding: 18px; }
 .reveal-card h2 { margin: 4px 0; font-family: var(--display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: 1.9rem; line-height: 1.05; }
 .reveal-kicker { margin: 0; font: 700 .72rem var(--ui); letter-spacing: .2em; text-transform: uppercase; color: var(--rar); }
+.reveal-car { margin-top: 20px; }
 .reveal-car svg { width: 70%; height: 64px; fill: var(--rar); filter: drop-shadow(0 0 12px var(--rar)); animation: reveal-car 1s ease-out both; }
 .reveal-rar { margin: 0; display: inline-block; padding: 3px 10px; font: 800 .8rem var(--ui); text-transform: uppercase; letter-spacing: .12em; color: var(--bg); background: var(--rar); transform: skewX(-10deg); }
 .reveal-xp { margin: 10px 0 0; font-family: var(--display); font-style: italic; font-weight: 800; font-size: 1.6rem; color: var(--gold); }
@@ -1556,7 +1574,7 @@ select optgroup { color: var(--muted); font-style: normal; }
   background: rgba(10, 11, 14, .78); color: #fff; font: 700 1rem/1 var(--ui); cursor: pointer; display: none; place-items: center; padding: 0; }
 @media (max-width: 760px) {
   .minimap-size { display: grid; }
-  .minimap.big, .minimap.big:hover { width: min(72vw, 320px); height: min(46vh, 240px); }
+
 }
 
 /* Destination de départ : liste maison avec drapeaux, villes regroupées par pays */
@@ -1657,8 +1675,25 @@ select optgroup { color: var(--muted); font-style: normal; }
 .home-solo::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, var(--accent), rgba(255, 43, 214, .6), transparent); }
 .solo-text { padding: 26px 26px 24px; display: flex; flex-direction: column; justify-content: center; gap: 16px; }
 .solo-text .hero-badge { align-self: flex-start; margin: 0; transform: none; border-radius: 4px; font-size: .68rem; letter-spacing: .14em; padding: 4px 10px; box-shadow: none; }
-#screen-home .solo-pitch { margin: 0; color: var(--text); font-size: 1.12rem; line-height: 1.5; text-wrap: pretty; }
-#screen-home .solo-pitch b { color: var(--gold); }
+#screen-home .solo-pitch {
+  margin: 0; color: var(--text); font-size: 1.12rem; line-height: 1.5;
+  text-align: justify; text-align-last: start; text-justify: inter-word;
+  letter-spacing: normal; word-spacing: normal; text-wrap: wrap;
+  -webkit-hyphens: auto; hyphens: auto;
+}
+@supports (font-size: 1cqi) {
+  .solo-text { container-type: inline-size; }
+  /* Garder « tes » sur la deuxième ligne et laisser le groupe en gras terminer le paragraphe. */
+  #screen-home .solo-pitch:lang(fr) {
+    text-rendering: geometricPrecision; hyphens: none;
+    font-size: clamp(.86rem, 4.54cqi, 1.12rem); max-inline-size: 22.04em;
+  }
+  @container (width < 19rem) {
+    #screen-home .solo-pitch:lang(fr) { font-size: clamp(.95rem, 6.94cqi, 1.125rem); max-inline-size: 14.41em; }
+    #screen-home .solo-pitch:lang(fr)::first-line { font-size: 95%; }
+  }
+}
+#screen-home .solo-pitch b { color: var(--gold); hyphens: none; }
 #screen-home .solo-text .field { margin: 0; }
 #screen-home .solo-text .field > span:first-child { margin-bottom: 6px; }
 .solo-go.btn.big {
@@ -2230,29 +2265,6 @@ div.mode-card, div.mode-card:hover, div.mode-card:active { display: block; flex:
 
 /* ---------- Mode administrateur : modification des textes (admin.js) ---------- */
 .adm-pill { position: fixed; left: 12px; bottom: 12px; z-index: 9000; padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: #1b1d24; color: #fff; font: 600 14px/1.2 system-ui, sans-serif; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
-/* En partie, aligner la commande d’édition à droite du drapeau. */
-body[data-screen="screen-game"] .adm-pill:not(.adm-lib) {
-  left: calc(16px + var(--hud-h) + 12px);
-  bottom: 16px;
-  height: var(--hud-h);
-}
-@media (max-width: 760px) {
-  body[data-screen="screen-game"] .adm-pill:not(.adm-lib) {
-    left: 58px;
-    bottom: calc(40px + env(safe-area-inset-bottom));
-    height: 40px;
-  }
-}
-@media (max-width: 540px) {
-  /* Garder le texte accessible et libérer la place du déclencheur. */
-  body[data-screen="screen-game"] .adm-pill:not(.adm-lib) {
-    width: 40px;
-    padding: 0;
-    font-size: 0;
-  }
-  body[data-screen="screen-game"] .adm-pill:not(.adm-lib)::before { content: "✏️"; font-size: 17px; }
-  body[data-screen="screen-game"] .adm-pill.on:not(.adm-lib)::before { content: "✓"; }
-}
 .adm-pill.on { background: #e10600; border-color: #e10600; }
 body.adm-editing *:not(.adm-ui):not(.adm-ui *):hover { outline: 1px dashed rgba(255,214,0,.85); outline-offset: 2px; cursor: text !important; }
 .adm-target { outline: 2px solid #ffd600 !important; outline-offset: 2px; }
@@ -2312,18 +2324,230 @@ body.adm-editing *:not(.adm-ui):not(.adm-ui *):hover { outline: 1px dashed rgba(
 #screen-home:not(.active) .app-version { display: none; }
 
 /* Autres années de prise de vue Street View (bouton à côté du nom de la ville) */
-.hud-year { position: relative; align-self: center; }
-.year-btn { height: var(--hud-h); display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; border-radius: 12px; cursor: pointer;
+.hud-year { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); }
+.year-btn { height: 36px; display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; border-radius: 12px; cursor: pointer;
   background: rgba(10, 11, 14, .72); border: 1px solid rgba(255, 255, 255, .18); color: #fff; font: 700 .9rem var(--ui); white-space: nowrap; }
-.year-btn:hover, .year-btn[aria-expanded="true"] { border-color: var(--neon-cyan); box-shadow: 0 0 0 1px var(--neon-cyan), 0 0 14px rgba(37, 230, 255, .3); }
-.year-panel { left: 0; right: auto; min-width: 170px; }
+.year-btn:hover, .year-btn[aria-expanded="true"] { background: rgba(10, 11, 14, .88); }
+.year-btn:focus-visible, .year-panel .year-opt:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+.year-panel .year-opt.on { background: rgba(255,255,255,.13); box-shadow: none; font-weight: 700; }
+.year-panel { left: 50%; transform: translateX(-50%); right: auto; min-width: 170px; }
 .year-panel .cp-opt { padding: 8px 12px; align-items: center; }
 .year-wait { padding: 10px 12px; color: var(--muted); font-size: .85rem; max-width: 240px; }
-/* mobile : sous le nom de la ville (qui garde toute sa place), icône seule ; l'année choisie reste affichée */
 @media (max-width: 760px) {
-  .hud-year { position: absolute; left: 0; top: calc(100% + 8px); }
-  .year-btn { height: 36px; padding: 0 11px; font-size: .8rem; }
-  .year-btn span { display: none; } .year-btn.picked span { display: inline; }
+  .year-btn { padding: 0 9px; font-size: .8rem; }
 }
 .year-wait small { display: block; margin-top: 4px; color: #fff; font-weight: 600; }
-.hud-top:has(.year-panel:not([hidden])) { z-index: 5; } /* liste des années au-dessus des messages */
+.hud-top:has(.year-panel:not([hidden])) { z-index: 10; } /* liste des années au-dessus des messages */
+
+/* SuperSpot v180 — navigation à gauche, carte et développement à droite */
+.hud-bottom { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; }
+.hud-bottom .zoom {
+  display: grid; grid-template-columns: repeat(2, 42px); gap: 10px; align-items: end;
+  width: fit-content; margin-bottom: 56px; pointer-events: none;
+}
+.hud-bottom .zoom > * { pointer-events: auto; }
+.hud-bottom .zoom > button { translate: 0 8px; }
+.hud-bottom .hud-gear, .hud-bottom #btn-back-start, .street-zoom button {
+  position: static; transform: none; display: grid; place-items: center;
+  width: 42px; height: 42px; padding: 0; cursor: pointer; color: white;
+  border: 1px solid var(--glass-line); border-radius: 50%; background: var(--glass);
+  box-shadow: var(--glass-shadow);
+}
+.street-zoom { grid-column: 1 / -1; width: fit-content; border-radius: 24px; overflow: hidden; box-shadow: var(--glass-shadow); }
+.street-zoom button { font: 500 24px/1 var(--ui); border: none; border-radius: 0; box-shadow: none; }
+.street-zoom button + button { border-top: 1px solid var(--glass-line); }
+.hud-bottom .zoom button:hover { background: var(--glass-strong); color: var(--neon-cyan); }
+.hud-bottom .zoom button:focus-visible { outline: 2px solid var(--neon-cyan); outline-offset: -3px; }
+#minimap { left: auto; right: 16px; width: min(250px, 26vw); height: min(156px, 28vh); }
+#minimap.big { width: min(65vw, 1250px); height: min(72dvh, calc(100dvh - 200px)); }
+#minimap .minimap-size { display: grid; width: 32px; height: 32px; top: 6px; right: 6px; }
+#minimap .minimap-size[aria-pressed="true"] { border-color: var(--neon-cyan); color: var(--neon-cyan); }
+body.pv-open #minimap { display: none; }
+.year-btn.unavailable { color: var(--gold); }
+.year-btn.unavailable::after { content: '*'; position: absolute; right: 4px; }
+.year-panel { width: min(232px, 80vw); }
+@media (min-width:761px) {
+  .hud-top .compass { width: min(300px, 24vw); height: 36px; border-radius: 22px; background: rgba(13,17,25,.68); }
+  .hud-top .loc { max-width: min(320px, calc(38vw - 30px)); min-width: 0; }
+  #minimap { bottom: 36px; }
+
+}
+@media (max-width:760px) {
+  .hud-top { grid-template-columns: minmax(0,1fr) auto; }
+  .hud-bottom .zoom { grid-template-columns: repeat(2, 38px); gap: 6px; margin-bottom: 50px; }
+  .hud-bottom .hud-gear, .hud-bottom #btn-back-start, .street-zoom button { width: 38px; height: 38px; }
+  #minimap { right: 10px; width: min(32vw, 152px); height: 94px; }
+  #minimap.big { width: min(78vw, 420px); height: min(45dvh, 320px); }
+}
+@media (max-height: 500px) {
+  .hud-bottom .zoom { display: flex; gap: 5px; margin-bottom: 48px; }
+  .street-zoom { display: flex; }
+  .street-zoom button + button { border: none; border-left: 1px solid var(--glass-line); }
+  #minimap { height: 85px; bottom: calc(44px + env(safe-area-inset-bottom)); }
+  #minimap.big { height: max(90px, calc(100dvh - 200px)); width: 61vw; }
+}
+@media (prefers-reduced-motion: reduce) { #minimap { transition: none; } }
+
+/* Dégager le déclencheur quand la carte passe au-dessus du centre. */
+#minimap.big ~ .hud-bottom .shutter-hint { visibility: hidden; }
+#minimap.big ~ .hud-bottom #btn-shutter { position: relative; z-index: 3; }
+
+/* La sélection prolonge la pellicule, même lorsque la carte est épinglée. */
+.film-tools { display: grid; gap: 6px; align-self: start; }
+#btn-develop { display: flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 10px; font-size: .88rem; }
+#btn-develop .dev-n { font-size: .78rem; font-variant-numeric: tabular-nums; background: rgba(0,0,0,.24); padding: 2px 6px; border-radius: 12px; }
+body[data-screen="screen-game"]:has(#hud-year:not([hidden])) #duel-bar { top: 104px; }
+@media (max-width: 760px) {
+  #btn-develop .dev-detail { display: none; }
+  #btn-develop { padding: 0 7px; gap: 4px; font-size: .8rem; }
+  .film-tools { width: 96px; }
+  .film-tools .film-count { height: 44px; }
+  .hud-top .loc { min-width: 0; }
+  body[data-screen="screen-game"]:has(#hud-year:not([hidden])) #duel-bar { top: calc(120px + env(safe-area-inset-top)); }
+}
+
+/* Fiche CarDex et sélection de ville sur mobile */
+.sheet-star { display: none; }
+@media (max-width: 760px) {
+  .hud-top .loc { width: fit-content; max-width: min(100%, 55vw, 230px); padding: 6px 8px 6px 10px; min-height: 44px; }
+  .sheet-head > div { min-width: 0; overflow-wrap: anywhere; }
+  .sheet-head .dex-sil.big { width: min(52%, 160px); }
+  .sheet-star {
+    -webkit-tap-highlight-color: transparent;
+    position: absolute; z-index: 1; top: 0; right: 0;
+    display: grid; place-items: center; width: 44px; height: 44px;
+    background: radial-gradient(circle, rgba(8,10,14,.8) 0 16px, transparent 17px);
+    padding: 0; border: 0; color: white; cursor: pointer;
+  }
+  .sheet-star:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+  .car-sheet .dex-sil.big .sheet-star svg {
+    width: 21px; height: 21px; visibility: visible; filter: none;
+    fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round;
+  }
+  .car-sheet .dex-sil.big .sheet-star[aria-pressed="true"] svg { color: var(--gold); fill: currentColor; }
+  #btn-sheet-fav, #btn-sheet-close span { display: none; }
+  .car-sheet .sheet-actions { grid-template-columns: 1fr; justify-items: center; padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  #btn-sheet-close {
+    display: grid; place-items: center; width: 46px; height: 46px; padding: 0;
+    border-radius: 50%; background: var(--accent); color: white;
+  }
+  #btn-sheet-close::before, #btn-sheet-close::after {
+    content: ""; grid-area: 1 / 1; width: 23px; height: 3px; border-radius: 2px;
+    background: currentColor; transform: rotate(45deg);
+  }
+  #btn-sheet-close::after { transform: rotate(-45deg); }
+}
+
+/* Sur téléphone, rapprocher les commandes latérales du bord inférieur
+   et garder le déclencheur centré, au-dessus de la zone du pouce. */
+@media (max-width: 760px) and (min-height: 501px) {
+  .hud-bottom .zoom { margin-bottom: 0; }
+  .hud-bottom .zoom > button { translate: none; }
+  #minimap:not(.big) { bottom: calc(40px + env(safe-area-inset-bottom)); }
+  body:not(.pv-open) #minimap:not(.big) ~ .hud-bottom .shutter-wrap {
+    margin-bottom: clamp(44px, 9dvh, 68px);
+  }
+}
+
+/* Sur mobile, une même grille aligne les deux rangées de commandes. */
+@media (max-width: 760px) {
+  .hud-top { grid-template-columns: minmax(0, 1fr) 96px; row-gap: 6px; }
+  .hud-top .film-tools { display: contents; }
+  .hud-top .loc-wrap { grid-area: 1 / 1; }
+  .hud-top .loc { padding-block: 3px; align-self: stretch; }
+  .hud-top .film { grid-area: 1 / 2; }
+  .hud-top .film-count { height: 100%; min-height: 44px; }
+  .hud-top #btn-develop { grid-area: 2 / 2; }
+  .hud-year { grid-area: 2 / 1; justify-self: start; position: relative; inset: auto; transform: none; }
+  .year-btn { display: flex; justify-content: center; min-width: 96px; height: 38px; }
+  .year-panel { left: 0; transform: none; }
+}
+
+/* ---------- choix du jeu (game-pick.js) ---------- */
+.game-pick { position: fixed; inset: 0; z-index: 200; background: radial-gradient(circle at 50% 20%, #1d2027, #07080a 70%); display: grid; place-items: center; overflow-y: auto; padding: 24px 16px; }
+.gp-wrap { width: min(980px, 100%); text-align: center; }
+.gp-title { font-family: var(--display); text-transform: uppercase; font-size: clamp(2rem, 5vw, 3.2rem); margin: 0 0 24px; letter-spacing: .03em; }
+.gp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+.gp-card { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 28px 22px; border-radius: 18px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; text-align: center; transition: transform .15s, border-color .2s, box-shadow .2s; }
+.gp-card:hover, .gp-card:focus-visible { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(0, 0, 0, .5); }
+.gp-superspot:hover { border-color: var(--accent); }
+.gp-monuments:hover { border-color: var(--gold); }
+.gp-card img { width: min(300px, 90%); height: auto; }
+.gp-monuments { isolation: isolate; }
+/* Même hauteur que le logo SuperSpot. Les deux zones du WebP sont
+   affichées côte à côte sans modifier le visuel original (1774 × 887). */
+.gp-monuments-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 400px);
+  height: auto;
+  aspect-ratio: 700 / 159.3;
+  transform: translateY(-6%);
+  max-height: 75.857px;
+  gap: 2.5%;
+  mix-blend-mode: lighten;
+}
+.gp-monuments-logo::before, .gp-monuments-logo::after {
+  content: "";
+  background: url("img/logo-superspot-monuments.webp") no-repeat;
+}
+.gp-monuments-logo::before {
+  width: 22.5%;
+  /* Compenser le poids visuel des bâtiments à la base de la tour. */
+  transform: translateY(-3%);
+  aspect-ratio: 710 / 478;
+  background-size: 249.86% 185.56%;
+  background-position: 50.75% 21.76%;
+}
+.gp-monuments-logo::after {
+  width: 75%;
+  aspect-ratio: 1620 / 160;
+  background-size: 109.506% 554.375%;
+  background-position: 54.545% 81.155%;
+}
+.gp-sub { color: var(--muted); line-height: 1.5; flex: 1; }
+.gp-go { padding: 12px 22px; border-radius: 10px; background: var(--accent); color: #fff; }
+.gp-monuments .gp-go { background: linear-gradient(180deg, #ffd35c, #f0a91e); color: #1a1300; }
+.top-games { margin: 0; height: 42px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 10px; }
+#superspot-v201-jeux-rail {
+  position: fixed;
+  top: 24px;
+  left: 16px;
+  z-index: 6;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+@media (max-width: 1100px) {
+  #superspot-v201-jeux-rail { position: static; justify-self: start; margin: 8px 12px 0; }
+}
+@media (width > 1100px) {
+  /* Garder le bouton hors du cadre même si la marge latérale est étroite. */
+  #screen-home .home-wrap {
+    width: min(1240px, calc(100% - 152px));
+    margin-left: max(132px, (100% - 1240px) / 2);
+  }
+}
+@media (max-width: 720px) { .top-games span:last-child { display: none; } }
+
+#chat-dialog{width:min(540px,calc(100% - 24px));max-height:90dvh;padding:0;background:#191b20;color:#f2f2f2;border:1px solid #49402a;border-top:3px solid #ffc43d;border-radius:16px;box-shadow:0 20px 70px #0009}#chat-dialog::backdrop{background:#0009}.chat-header{display:flex;align-items:center;justify-content:space-between;padding:15px 20px;border-bottom:1px solid #333}.chat-header h2{margin:0;color:#ffc43d}.chat-body{display:grid;gap:12px;padding:18px;overflow:auto;max-height:calc(90dvh - 65px)}.chat-body p{margin:0}.chat-note,#chat-status{font-size:.84rem;color:#b9bbc4}.chat-code,.chat-row{display:flex;align-items:center;gap:8px}.chat-code{justify-content:space-between;padding:10px;background:#23262e;border-radius:9px}.chat-code strong,.chat-code small{display:block}.chat-code strong{letter-spacing:.08em;color:#ffc43d}.chat-row input{min-width:0;flex:1;background:#101114;color:#eee;border:1px solid #444;border-radius:7px;padding:10px}.chat-body label{display:block;font-size:.8rem;margin-bottom:5px}#chat-contacts{display:flex;gap:6px;flex-wrap:wrap}#chat-contacts button[aria-pressed=true]{border-color:#ffc43d;color:#ffc43d}#chat-messages{height:clamp(110px,25vh,240px);overflow:auto;background:#111318;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:9px}.chat-bubble{max-width:86%;align-self:flex-start;background:#282c36;border-radius:9px;padding:9px 12px;overflow-wrap:anywhere;white-space:pre-wrap}.chat-bubble.mine{align-self:flex-end;background:#40351e}.chat-bubble small{display:block;color:#b9bbc4;font-size:.72rem;margin-bottom:4px}.chat-bubble button{display:block;margin-top:8px}.chat-unread{background:#ffc43d;color:#111;border-radius:20px;padding:1px 6px;font-size:.75rem}#chat-dialog [hidden],.chat-unread[hidden]{display:none!important}@media(max-width:600px){#btn-chat{font-size:.8rem;padding:6px} .chat-body{padding:12px}}
+#lobby-invite-actions{display:grid;gap:8px;margin:16px 0 12px;width:100%}#lobby-invite-actions[hidden],#lobby-invite-contact[hidden]{display:none!important}.lobby-invite-button{width:100%;min-height:48px;padding:12px 18px;font-weight:700;color:#ffc43d;border-color:#72613b}#lobby-invite-contact{width:100%;padding:10px;background:#101114;color:#eee;border:1px solid #444;border-radius:8px}#lobby-invite-feedback{color:#aaa;font-size:.8rem}#lobby-invite-feedback:empty{display:none}#chat-invite-notices{position:fixed;top:18px;right:18px;z-index:99999;display:grid;gap:10px;width:min(350px,calc(100vw - 36px));pointer-events:none}.invite-notice{pointer-events:auto;background:#191b20;color:#fff;border:1px solid #65512a;border-top:3px solid #ffc43d;border-radius:12px;padding:16px;box-shadow:0 12px 36px #0008;display:grid;gap:10px}.invite-notice small{color:#bbb}.invite-notice-actions{display:flex;gap:10px}.invite-notice-actions .primary{flex:1}#chat-dialog{overflow:hidden;color-scheme:dark}.chat-body{min-height:0;max-height:calc(90dvh - 82px);scrollbar-width:thin}#chat-messages{scrollbar-width:thin}
+.lobby-contact-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left}.lobby-contact-row label{grid-column:1/-1;color:#b9bbc4;font-size:.8rem;font-weight:600}.lobby-contact-row select{min-width:0}.lobby-contact-row .btn{white-space:nowrap;min-height:42px}@media(max-width:420px){.lobby-contact-row{grid-template-columns:1fr}}
+#btn-chat{white-space:nowrap} .top-tools{flex-wrap:wrap} #chat-dialog{margin:auto} #chat-invite-notices{z-index:99999}
+/* v208 — invitations : direction artistique SuperSpot */
+#chat-dialog{width:min(540px,calc(100% - 24px));background:var(--panel);color:var(--text);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:18px;max-height:calc(100dvh - 32px);overflow:hidden}
+#chat-dialog[open]{display:flex;flex-direction:column}.chat-header{flex:none;border-color:var(--line);padding:14px 20px}.chat-header h2{color:var(--text);font-family:var(--display);font-style:italic;text-transform:uppercase;font-size:1.9rem}.chat-body{flex:1;min-height:0;max-height:none;overflow:auto;gap:12px;padding:16px 20px}.chat-code{background:var(--panel-2)}.chat-code strong{color:var(--text)}.chat-row input,#lobby-invite-contact,#lobby-link{background:var(--field);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0;font:inherit}.chat-note,#chat-status{color:var(--muted)}#chat-contacts button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}#chat-messages{background:var(--panel-dark);height:clamp(110px,22dvh,220px);min-height:110px}.chat-bubble{background:var(--panel-2)}.chat-bubble.mine{background:#49211f}.chat-unread{background:var(--accent);color:white}.lobby-title{font:800 2rem/1 var(--display);text-transform:uppercase;text-align:center;margin:2px 0 4px;font-style:italic}.lobby-title span{color:var(--accent-2);letter-spacing:.13em}.lobby-link-row{display:flex;gap:8px;align-items:center}.lobby-link-row input{flex:1;width:0;font-size:.82rem}.lobby-link-row button{white-space:nowrap;min-height:40px}#lobby-invite-actions{margin:2px 0;gap:8px}.lobby-contact-row{gap:8px}.lobby-contact-row label{color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.lobby-invite-button{color:var(--text);background:var(--panel-2);border-color:var(--accent);min-height:46px}.lobby-invite-button:hover:not(:disabled){background:var(--accent);border-color:var(--accent)}#lobby-invite-feedback,#lobby-connection{color:var(--muted);text-align:center;margin:0}#lobby-connection.connected{color:var(--ok)}#lobby-status{margin:0}.invite-notice{background:var(--panel);border-color:var(--line);border-top:3px solid var(--accent);color:var(--text)}#duel-footer:not(.single){grid-template-columns:1fr 1fr}#duel-footer .btn{font-size:.85rem;padding:10px}#btn-chat{white-space:nowrap}@media(max-width:600px){.chat-body{padding:12px}.chat-header{padding:12px}.lobby-link-row button{padding:8px}.lobby-contact-row{grid-template-columns:minmax(0,1fr) auto}.lobby-contact-row .btn{font-size:.76rem;padding:8px}#duel-footer .btn{font-size:.78rem}}@media(max-width:360px){.lobby-contact-row{grid-template-columns:1fr}}
+
+/* v209 — écran duel autonome, structure Monuments et identité SuperSpot */
+#modal-duel.open{display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at 50% 0%,#1b1518 0%,var(--bg) 62%);padding:clamp(12px,3vh,30px) 16px;z-index:10}
+#modal-duel .duel-panel{flex:none;width:min(480px,100%);max-height:none;overflow:visible;margin:auto 0;padding:24px 20px 18px;gap:12px;border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:16px;background:var(--panel);box-shadow:0 12px 45px #0005}
+#modal-duel .mode-body{overflow:visible;flex:none;padding:0;gap:0;min-height:0}#modal-duel #duel-setup,#modal-duel #duel-lobby{gap:11px}
+#modal-duel .duel-intro{text-align:center;margin:0 0 8px}#modal-duel .duel-intro h2{font-size:2rem;font-style:italic;line-height:1.15;color:var(--text)}#modal-duel .duel-intro p{font-size:.88rem;color:var(--muted);margin:7px 0 0;line-height:1.4}
+#modal-duel .duel-separator{display:flex;align-items:center;gap:12px;font-size:.78rem;color:var(--muted);text-align:center;margin:2px 0}#modal-duel .duel-separator::before,#modal-duel .duel-separator::after{content:'';height:1px;background:var(--line);flex:1}
+#modal-duel .duel-join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}#modal-duel #room-code{width:100%;min-width:0;height:44px;font-size:1.2rem}#modal-duel .duel-join .btn{min-height:44px}
+#modal-duel .duel-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:8px}#modal-duel .duel-facts span{display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:8px 3px;color:var(--muted);font-size:.75rem}#modal-duel .duel-facts b{font:800 1.4rem/1 var(--display);color:var(--text)}#modal-duel .duel-hint{margin:0;text-align:center;line-height:1.45;font-size:.82rem}
+#modal-duel .lobby-title{font:800 1.9rem/1.1 var(--display);text-transform:uppercase;text-align:center;margin:4px 0 2px;font-style:italic}#modal-duel .lobby-title span{color:var(--accent-2);letter-spacing:.13em}#modal-duel .lobby-link-row{gap:6px}#modal-duel .lobby-link-row input{height:36px;font-size:.8rem}#modal-duel .lobby-link-row button{min-height:36px;padding:7px 12px}
+#modal-duel .players{gap:7px;margin:2px 0}#modal-duel .player{justify-content:center;text-align:center;min-height:38px;padding:10px 8px;background:var(--panel-2);border:0;border-radius:8px;font-size:.87rem;font-weight:600;overflow-wrap:anywhere}#modal-duel .player.duel-host{border-left:3px solid var(--accent)}#modal-duel .player small{color:var(--ok);font-size:.75rem;font-weight:500}#modal-duel .player.waiting{font-weight:400;font-style:italic;color:var(--muted)}
+#modal-duel .field{margin:0;gap:5px;text-align:left}#modal-duel .field>span,#modal-duel .lobby-contact-row label{color:var(--muted);font-size:.73rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}#modal-duel .field select,#modal-duel .field .dd-btn{min-height:38px;font-size:.85rem}#modal-duel .btn.big{min-height:46px;padding:11px 12px;font-size:1.25rem}#modal-duel #lobby-invite-actions{margin:1px 0 2px;gap:7px}#modal-duel .lobby-contact-row .btn,#modal-duel #lobby-invite-contact{min-height:36px;font-size:.8rem;padding:8px 10px}#modal-duel .lobby-invite-button{min-height:40px;font-size:.88rem;padding:9px 12px}#modal-duel #lobby-connection,#modal-duel #lobby-status{font-size:.8rem;line-height:1.4;margin:0;text-align:center}#modal-duel .mode-foot{padding:0;border:0;background:transparent;gap:8px;margin-top:0}#modal-duel .mode-foot .btn{min-height:36px;padding:8px 10px;font-size:.8rem}#modal-duel .error{padding:0;text-align:center}#modal-duel .mode-foot.single{grid-template-columns:1fr}#modal-duel #duel-back{display:grid;gap:8px}
+@media(max-width:480px){#modal-duel.open{padding:10px}#modal-duel .duel-panel{padding:18px 14px 14px}#modal-duel .lobby-contact-row .btn{font-size:.73rem}#modal-duel .lobby-title{font-size:1.7rem}}@media(max-width:360px){#modal-duel .lobby-contact-row{grid-template-columns:1fr}#modal-duel .mode-foot:not(.single){grid-template-columns:1fr}}

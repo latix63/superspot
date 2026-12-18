@@ -51,11 +51,13 @@ const fileThumb = (f) => `https://en.wikipedia.org/wiki/Special:FilePath/${encod
 // Voitures ajoutées par l'IA dont le nom seul mène à un autre modèle (même nom, autre époque)
 const AI_IMG = [
   { key: 'citroenami', from: 2020, img: '2021_Citroen_Ami.jpg', wiki: 'Citroën Ami (electric vehicle)' },
+  // sinon : Oldsmobile Eighty-Eight berline des années 1990 (photo de l'article « Oldsmobile 88 »)
+  { key: 'oldsmobilesuper88convertible', from: 1951, to: 1956, img: '1956 Oldsmobile Super 88 Convertible Coupe (42215164655) (cropped).jpg', wiki: 'Oldsmobile 88' },
 ];
 function carImage(car) {
   if (car.ai && !car.img) {
     const k = CX.key(`${car.brandName} ${car.model}`), y = parseInt(String(car.years || '').match(/\d{4}/), 10);
-    const hit = AI_IMG.find((a) => a.key === k && y >= a.from);
+    const hit = AI_IMG.find((a) => a.key === k && y >= a.from && !(y > a.to));
     if (hit) return Promise.resolve({ u: fileThumb(hit.img), f: hit.img, p: hit.wiki });
   }
   if (car.img) return Promise.resolve({ u: fileThumb(car.img), f: car.img, p: car.wiki || '' });
@@ -130,6 +132,7 @@ function cityKeyOf(shot) {
 }
 function progressAfterGame(shots, gameKey) {
   if (state.demo || !shots || !shots.length) return;
+  trackIdentifications(shots);
   const g = P.rewardGame(profile, gameKey || shots.map((s) => s.id).join('+'), { cityKey: cityKeyOf(shots[0]), cityName: shots[0].city, cityPlace: shots[0].place, world: !!spotById(shots[0].spotId).world });
   if (g) {
     queueReveal({ type: 'game', xp: g.xp, newCity: g.newCity, city: shots[0].city, levelUp: g.levelUp });
@@ -196,24 +199,41 @@ function missionsOn(ev) {
 //  Animation de découverte (file d'attente, touche ou clic pour passer)
 // ---------------------------------------------------------------------
 const revealQueue = [];
-let revealOn = false;
+let waitingForCar = false;
+let pendingCars = null;
+
+// Suivre uniquement les analyses déjà lancées pour les photos gardées.
+function trackIdentifications(shots) {
+  const tasks = shots.filter(s => s.car?.status === 'pending').map(s => identificationTasks.get(s)).filter(Boolean);
+  const batch = pendingCars = tasks.length ? Promise.allSettled(tasks) : null;
+  pendingCars?.then(() => {
+    if (pendingCars !== batch) return;
+    pendingCars = null;
+    if (waitingForCar) nextReveal();
+  });
+}
+
 function queueReveal(ev) {
   revealQueue.push(ev);
-  if (revealOn) return;
-  revealOn = true; // une seule animation à la fois, les suivantes attendent
-  clearTimeout(nextReveal.t);
-  nextReveal.t = setTimeout(nextReveal, 400);
+  if ($('#reveal').hidden || waitingForCar) nextReveal();
 }
 function nextReveal() {
   const box = $('#reveal');
   const ev = revealQueue.shift();
-  if (!ev) { revealOn = false; box.hidden = true; box.className = 'reveal'; return; }
-  revealOn = true;
-  let html, cls = 'reveal', ms = 1600;
-  if (ev.type === 'new') {
+  // Un second clic permet de quitter l'attente sans annuler les analyses.
+  waitingForCar = !ev && !!pendingCars && !waitingForCar;
+  if (!ev && !waitingForCar) {
+    box.hidden = true;
+    box.className = 'reveal';
+    box.replaceChildren();
+    return;
+  }
+  let html, cls = 'reveal';
+  if (waitingForCar) {
+    html = '<div class="reveal-card small"><p class="reveal-kicker">Identification des voitures…</p></div>';
+  } else if (ev.type === 'new') {
     const r = rarityOf(ev.car.rarity);
     cls += ` rar-${ev.car.rarity}`;
-    ms = { C: 1600, K: 1800, U: 1900, R: 2200, E: 2600, L: 3400, M: 4000 }[ev.car.rarity];
     html = `<div class="reveal-card" style="--rar:${r.color}">
       <div class="reveal-flash"></div>${ev.car.rarity === 'L' || ev.car.rarity === 'M' ? '<div class="reveal-rays"></div><div class="reveal-sparks">' + '<i></i>'.repeat(14) + '</div>' : ''}
       <p class="reveal-kicker">${ev.ai ? 'Nouveau modèle ajouté au CarDex' : 'Nouvelle découverte'}</p>
@@ -232,7 +252,6 @@ function nextReveal() {
   } else if (ev.type === 'trophy') {
     const tier = P.TIER[ev.trophy.tier];
     cls += ' trophy';
-    ms = ev.trophy.tier === 'platine' || ev.trophy.tier === 'or' ? 2600 : 2000;
     html = `<div class="reveal-card" style="--rar:${tier.color}"><div class="reveal-flash"></div>
       <p class="reveal-kicker">Trophée ${esc(tier.name)}${ev.trophy.secret ? ' secret' : ''}</p>
       <div class="trophy-cup">${CUP_SVG}</div>
@@ -243,7 +262,6 @@ function nextReveal() {
     html = `<div class="reveal-card small"><p class="reveal-kicker">Car Bingo</p><h2>${ev.won ? (ev.full ? 'Carton plein !' : 'BINGO !') : `${ev.filled}/${ev.total} cases`}</h2><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   } else if (ev.type === 'collection') {
     cls += ' trophy';
-    ms = 2600;
     html = `<div class="reveal-card" style="--rar:#ffc21a"><div class="reveal-flash"></div><p class="reveal-kicker">Collection terminée</p><div class="col-big">${esc(ev.icon)}</div><h2>${esc(ev.name)}</h2><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   } else if (ev.type === 'mission') {
     html = `<div class="reveal-card small"><p class="reveal-kicker">Mission ${ev.scope === 'week' ? 'de la semaine' : 'du jour'} accomplie</p><h2>${esc(ev.title)}</h2><p class="reveal-xp">+${ev.xp} XP</p></div>`;
@@ -256,13 +274,12 @@ function nextReveal() {
   } else if (ev.type === 'duel') {
     html = `<div class="reveal-card small"><p class="reveal-kicker">${ev.won ? 'Duel gagné' : 'Duel terminé'}</p><p class="reveal-xp">+${ev.xp} XP</p></div>`;
   }
-  if (ev.levelUp) html += `<div class="reveal-level">Niveau ${ev.levelUp} · ${esc(P.titleFor(ev.levelUp))}</div>`;
-  if (reducedMotion()) { cls += ' still'; ms = Math.min(ms, 1800); }
+  if (ev?.levelUp) html += `<div class="reveal-level">Niveau ${ev.levelUp} · ${esc(P.titleFor(ev.levelUp))}</div>`;
+  if (reducedMotion()) cls += ' still';
   box.className = cls;
   box.innerHTML = html + '<p class="reveal-skip">Touche pour continuer</p>';
   box.hidden = false;
-  clearTimeout(nextReveal.t);
-  nextReveal.t = setTimeout(nextReveal, ms + (ev.levelUp ? 900 : 0));
+  box.focus({ preventScroll: true });
 }
 
 // ---------------------------------------------------------------------
@@ -733,12 +750,23 @@ window.refreshSpecs = () => document.querySelectorAll('.sheet-spec-box').forEach
   if (b._spec) fillSpec(b._spec[0], b._spec[1], b);
   else if (b._static) b.innerHTML = specHtml(staticSpec(b._static[0], b._static[1]));
 });
+// Ne pas déplacer les cartes derrière la fiche lors d'un retrait des favoris.
+let refreshFavoritesOnClose = false;
+function closeCarSheet() {
+  closeModal('#modal-car');
+  if (refreshFavoritesOnClose) {
+    refreshFavoritesOnClose = false;
+    renderDexGrid();
+  }
+}
+
 function openCarSheet(id, genCode) {
   const c = CX.CARS.find((x) => x.id === id);
   if (!c) return;
   const d = profile.discoveries[id];
   const r = rarityOf(c.rarity);
   const fav = profile.favorites.includes(id);
+  const favLabel = fav ? 'Retirer des favoris' : 'Ajouter aux favoris';
   const seen = gensSeen(c, d);
   const gen = c.gens && genCode ? c.gens.find((g) => g.code === genCode) : null;
   const row = (k, v) => `<tr><th>${k}</th><td>${v}</td></tr>`;
@@ -748,7 +776,11 @@ function openCarSheet(id, genCode) {
   $('#car-sheet').innerHTML = `
     <div class="sheet-scroll">
     <div class="sheet-head rar-${c.rarity}">
-      <span class="dex-sil big${d ? '' : ' missing'}" data-car="${c.id}">${CAR_SVG}</span>
+      <span class="dex-sil big${d ? '' : ' missing'}" data-car="${c.id}">${CAR_SVG}
+        <button class="sheet-star" type="button" aria-pressed="${fav}" aria-label="${favLabel}" title="${favLabel}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 15 8.5 22 9.3 16.8 14.2 18.2 21.5 12 18 5.8 21.5 7.2 14.2 2 9.3 9 8.5Z"/></svg>
+        </button>
+      </span>
       <div><p class="dex-brand">${flagHtml(c.country)}${esc(c.brandName)}</p><h2>${esc(gen ? gen.name : c.model)}</h2><p class="sheet-rar">${esc(r.name)} · ${r.xp} XP à la découverte</p></div>
     </div>
     ${c.gens ? `<h3 class="sheet-gens-title">Générations <small>${d ? `${seen.size}/${c.gens.length} photographiée${seen.size > 1 ? 's' : ''}` : `${c.gens.length} au total`}</small></h3>
@@ -773,17 +805,36 @@ function openCarSheet(id, genCode) {
     <p class="sheet-credit muted small" id="sheet-credit"></p>
     </div>
     <div class="sheet-actions">
-      <button class="btn" id="btn-sheet-fav" type="button" aria-pressed="${fav}" title="${fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${fav ? '★ Favori' : '☆ Favori'}</button>
-      <button class="btn primary" id="btn-sheet-close" type="button">Fermer</button>
+      <button class="btn" id="btn-sheet-fav" type="button" aria-pressed="${fav}" title="${favLabel}">${fav ? '★ Favori' : '☆ Favori'}</button>
+      <button class="btn primary" id="btn-sheet-close" type="button" aria-label="Fermer"><span>Fermer</span></button>
     </div>`;
-  $('#btn-sheet-fav').addEventListener('click', () => {
-    const i = profile.favorites.indexOf(id);
-    if (i >= 0) profile.favorites.splice(i, 1); else profile.favorites.push(id);
+  function toggleSheetFavorite() {
+    const active = P.toggleFavorite(profile, id);
     saveProfile();
-    openCarSheet(id, genCode);
-    renderDexGrid();
-  });
-  $('#btn-sheet-close').addEventListener('click', () => closeModal('#modal-car'));
+    // Garder les images, le défilement et le focus intacts.
+    const label = window.t(active ? 'Retirer des favoris' : 'Ajouter aux favoris');
+    const star = $('#car-sheet .sheet-star');
+    const button = $('#btn-sheet-fav');
+    for (const control of [star, button]) {
+      control.setAttribute('aria-pressed', String(active));
+      control.title = label;
+    }
+    star.setAttribute('aria-label', label);
+    button.textContent = window.t(active ? '★ Favori' : '☆ Favori');
+    if (dexUi.filter === 'fav') {
+      refreshFavoritesOnClose = true;
+    } else {
+      const meta = $('#dex-grid [data-car="' + CSS.escape(id) + '"]')?.closest('.dex-card')?.querySelector('.dex-meta');
+      if (meta) {
+        const badge = meta.querySelector('.dex-fav');
+        if (active && !badge) meta.appendChild(el('span', 'dex-fav', '★'));
+        if (!active) badge?.remove();
+      }
+    }
+  }
+  $('#btn-sheet-fav').addEventListener('click', toggleSheetFavorite);
+  $('#car-sheet .sheet-star').addEventListener('click', toggleSheetFavorite);
+  $('#btn-sheet-close').addEventListener('click', closeCarSheet);
   $('#car-sheet').querySelectorAll('.gen-card').forEach((b) => {
     const g = c.gens.find((x) => x.code === b.dataset.gen);
     fillGenImg(b.querySelector('.gen-img'), c, g);
@@ -933,8 +984,15 @@ function initProgress() {
   $('#dex-import-file').addEventListener('change', (e) => { importSave(e.target.files[0]); e.target.value = ''; });
   $('#btn-sync-copy').addEventListener('click', copyTransferCode);
   $('#btn-sync-merge').addEventListener('click', mergeTransferCode);
-  $('#modal-car').addEventListener('click', (e) => { if (e.target.id === 'modal-car') closeModal('#modal-car'); });
-  $('#reveal').addEventListener('click', () => { clearTimeout(nextReveal.t); nextReveal(); });
+  $('#modal-car').addEventListener('click', (e) => { if (e.target.id === 'modal-car') closeCarSheet(); });
+  $('#reveal').addEventListener('click', nextReveal);
+  $('#reveal').addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (!e.repeat) nextReveal();
+    }
+  });
   // le profil peut changer dans un autre onglet
   addEventListener('storage', (e) => {
     if (e.key !== PROFILE_STORAGE) return;

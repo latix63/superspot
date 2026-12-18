@@ -61,3 +61,28 @@ host.ctx.onDuelMessage({t:'ready',r:1});
 assert.equal(host.live.oppReady,false);
 assert.equal(host.live.pending.size,0);
 console.log('Duel OK');
+
+// Une coupure permet une reprise, Annuler ne doit jamais la relancer.
+const session = new Map();
+const {ctx,live,store} = player('guest');
+Object.assign(ctx, {
+  SAVE_TTL: 1800000,
+  sessionStorage: {getItem:k=>session.get(k),setItem:(k,v)=>session.set(k,v),removeItem:k=>session.delete(k)},
+  leaveDuel(){ ctx.state.live=null; }, closeModal(){},
+});
+ctx.localStorage.getItem = k=>store.get(k);
+vm.runInNewContext(segment('function loadSaved(', 'const helloMsg'),ctx);
+ctx.saveDuel();
+const saved = ctx.loadSaved();
+assert.equal(ctx.takeAutoDuel(saved),true);
+assert.equal(ctx.takeAutoDuel(saved),false);
+ctx.saveDuel();
+live.back=true;
+ctx.cancelDuel();
+assert.equal(ctx.loadSaved(),null);
+assert.equal(ctx.takeAutoDuel(saved),false);
+assert.equal(ctx.state.live,null);
+store.set('test',JSON.stringify(saved));
+assert.equal(ctx.takeAutoDuel(ctx.loadSaved()),false);
+assert.equal(ctx.loadSaved().code,saved.code);
+console.log('Annulation et reprise du duel OK');

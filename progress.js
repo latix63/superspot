@@ -144,6 +144,7 @@
       others: {},        // voitures reconnues hors catalogue, sans rareté
       custom: {},        // modèles ajoutés au CarDex par l'IA (id → définition), propres à ce joueur
       favorites: [],
+      favoriteChanges: {}, // dernière action par modèle, retraits compris
       cities: {},        // destinations où une partie a été terminée
       stats: { games: 0, kept: 0, duels: 0, duelWins: 0, shots: 0, worldGames: 0, nightGames: 0, duelStreak: 0, bestStreak: 0, judged: 0, bestScore: 0, scores90: 0, perfectFrames: 0, missions: 0, bingoGames: 0, bingos: 0, bingoFull: 0, bingoCells: 0, wantedGames: 0, wantedFound: 0, wantedExpert: 0, contracts: 0 },
       opponents: {},     // pseudo de l'adversaire → nombre de duels
@@ -155,6 +156,36 @@
       rewarded: [],      // clés déjà récompensées (photos, parties, duels) : pas de double XP après F5
     };
   }
+  function toggleFavorite(p, id, now = Date.now()) {
+    const active = !p.favorites.includes(id);
+    // Deux clics dans la même milliseconde restent ordonnés.
+    const at = Math.max(now, (p.favoriteChanges[id]?.at || 0) + 1);
+    p.favoriteChanges[id] = { at, active };
+    if (active) p.favorites.push(id);
+    else p.favorites = p.favorites.filter(item => item !== id);
+    return active;
+  }
+
+  function mergeFavorites(out, other) {
+    // Les anciens profils ne connaissent que les ajouts sans date.
+    const favorites = new Set([...out.favorites, ...(other?.favorites || [])]);
+    const changes = new Map();
+    for (const source of [out.favoriteChanges, other?.favoriteChanges]) {
+      for (const [id, change] of Object.entries(source || {})) {
+        if (!Number.isSafeInteger(change?.at) || change.at < 0 || typeof change.active !== 'boolean') continue;
+        const prev = changes.get(id);
+        // En cas d'égalité entre appareils, le retrait prime dans les deux sens.
+        if (!prev || change.at > prev.at || (change.at === prev.at && !change.active)) changes.set(id, change);
+      }
+    }
+    for (const [id, change] of changes) {
+      if (change.active) favorites.add(id);
+      else favorites.delete(id);
+    }
+    out.favoriteChanges = Object.fromEntries(changes);
+    out.favorites = [...favorites];
+  }
+
   // Migration des anciennes sauvegardes : chaque version ajoute ce qui manque, sans rien perdre
   function migrate(p) {
     if (!p || typeof p !== 'object') return newProfile();
@@ -162,6 +193,7 @@
     const out = { ...base, ...p };
     for (const k of ['discoveries', 'others', 'custom', 'cities', 'opponents', 'trophies', 'missions', 'collections', 'daily', 'contracts']) if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
     for (const k of ['favorites', 'rewarded']) if (!Array.isArray(out[k])) out[k] = [];
+    mergeFavorites(out);
     out.stats = { ...base.stats, ...(p.stats || {}) };
     out.xp = Math.max(0, Math.round(+out.xp || 0));
     out.v = CONFIG.version;
@@ -489,7 +521,7 @@
     for (const key of ['trophies', 'collections']) for (const [k, v] of Object.entries(b[key])) out[key][k] = out[key][k] ? Math.min(out[key][k], v) : v;
     for (const [k, v] of Object.entries(b.opponents)) out.opponents[k] = Math.max(out.opponents[k] || 0, +v || 0);
     for (const [k, v] of Object.entries(b.stats)) if (typeof v === 'number') out.stats[k] = Math.max(out.stats[k] || 0, v);
-    out.favorites = [...new Set([...a.favorites, ...b.favorites])];
+    mergeFavorites(out, b);
     out.rewarded = [...new Set([...a.rewarded, ...b.rewarded])].slice(-CONFIG.caps.rewarded);
     // défi du jour : jours joués des deux côtés
     const da = out.daily, db = b.daily;
@@ -501,7 +533,7 @@
     return { profile: out, added };
   }
 
-  const api = { CONFIG, mergeProfiles, levelFor, titleFor, levelInfo, matchCar, genOf, parseYears, adoptCustom, newProfile, migrate, registerShot, rewardGame, rewardBingo, rewardWanted, rewardDuel, addXp, recordScore, progress, TIER, TROPHIES, checkTrophies, trophyState, exportProfile, importProfile, meters };
+  const api = { CONFIG, toggleFavorite, mergeProfiles, levelFor, titleFor, levelInfo, matchCar, genOf, parseYears, adoptCustom, newProfile, migrate, registerShot, rewardGame, rewardBingo, rewardWanted, rewardDuel, addXp, recordScore, progress, TIER, TROPHIES, checkTrophies, trophyState, exportProfile, importProfile, meters };
   root.PROGRESS = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

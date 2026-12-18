@@ -57,8 +57,10 @@ const SPOTS = [
     points: [[46.4752, 7.2860], [46.4740, 7.2840]] },
   { id: 'ibiza', name: 'Ibiza', place: 'Marina Botafoch', country: 'ES', prestige: 1.1,
     points: [[38.9150, 1.4475], [38.9120, 1.4430]] },
-  { id: 'abudhabi', name: 'Abu Dhabi', place: 'Corniche & Yas Marina', country: 'AE', prestige: 1.2,
-    points: [[24.4610, 54.3180], [24.4672, 54.6052], [24.4825, 54.3370]] },
+  { id: 'abudhabi', name: 'Abu Dhabi', place: 'Corniche & Etihad Towers', country: 'AE', prestige: 1.2,
+    // Parcours contributif sur route ouverte. Ne pas élargir la recherche vers le circuit.
+    communityRoute: true, startHeading: 310,
+    points: [[24.4626592, 54.3245967], [24.4594546, 54.3284592]] },
   { id: 'doha', name: 'Doha', place: 'The Pearl', country: 'QA', prestige: 1.2,
     points: [[25.3700, 51.5510], [25.3680, 51.5470]] },
   { id: 'hongkong', name: 'Hong Kong', place: 'Central', country: 'HK', prestige: 1.15,

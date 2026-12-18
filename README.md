@@ -10,8 +10,8 @@ puis tu défies un adversaire en **1 vs 1**.
 1. Ouvre `index.html` dans un navigateur (ou sur GitHub Pages, voir plus bas).
 2. Entre ton pseudo et ta clé API Google Maps, choisis une destination, puis clique sur **Prendre l'appareil**.
 3. Déplace-toi en cliquant sur la route ou avec les flèches. Zoome avec la molette ou **− / +**.
-4. **Espace** (ou le gros bouton rouge) une première fois pour sortir le viseur, une deuxième fois
-   pour déclencher (**Échap** pour ranger l'appareil).
+4. **Clic droit** sur la rue pour viser, puis **clic droit** pour prendre la photo.
+   **Clic gauche** sur la rue ou **Échap** pour annuler la visée. Le bouton blanc reste disponible.
 5. **Voyager** pour changer de ville à tout moment.
 6. À la fin : choisis 3 photos, retouche-les (styles, réglages, bandes cinéma, légende),
    puis télécharge-les.
@@ -50,6 +50,13 @@ Les deux navigateurs se connectent directement grâce à [PeerJS](https://peerjs
 cette connexion, le jeu passe automatiquement par le relais gratuit [ntfy.sh](https://ntfy.sh) (limité à 250 messages par jour
 et par connexion internet, soit plusieurs parties).
 Chaque joueur a besoin d'une clé API (la même peut être partagée en privé, ou chacun la sienne).
+
+## SuperSpot Monuments (deuxième jeu)
+
+À l'ouverture du site, un écran **Choisis ton jeu** propose SuperSpot ou **SuperSpot Monuments**.
+Le bouton **🏛 Jeux** de l'accueil de SuperSpot rouvre ce choix. Monuments a son propre dépôt,
+[latix63/superspot-monuments](https://github.com/latix63/superspot-monuments), publié sur
+https://latix63.github.io/superspot-monuments/ (même clé Google Maps, même pseudo et même langue, partagés par le navigateur).
 
 ## Obtenir une clé API Google
 
