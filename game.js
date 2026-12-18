@@ -2013,6 +2013,22 @@ async function identifyCar(shot) {
   if (huntMode()) modeOnCar(shot);
 }
 
+// Nom affiché : marque, modèle, génération (si Gemini la donne et qu'elle n'est pas déjà dans le nom), années
+function carFullName(c) {
+  const label = String(c.label || '');
+  const g = String(c.generation || '').trim();
+  if (!g || new RegExp(`(^|[\\s(/-])${g.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[\\s)/-])`, 'i').test(label)) return label;
+  const m = label.match(/^(.*?)(\s*\([^)]*\)\s*\??)?$/); // « Renault Clio (2019–) » → « Renault Clio V (2019–) »
+  return `${m[1]} ${g}${m[2] || ''}`;
+}
+// Recherche Google : modèle + génération + première année (« Renault Clio V 2019 »)
+function carSearchQuery(c) {
+  const name = carFullName(c).replace(/\s*\([^)]*\)/g, '').replace(/\s*\?$/, '').trim();
+  const y = String(c.years || '').match(/\d{4}/) || String(c.label || '').match(/\((\d{4})/);
+  const year = y ? (y[1] || y[0]) : '';
+  return year && !name.includes(year) ? `${name} ${year}` : name;
+}
+
 // Étiquette grise, texte blanc, posée sur la photo
 function carTag(shot, withLens) {
   const t = el('div', 'car-tag');
@@ -2027,8 +2043,13 @@ function fillCarTag(t, shot, withLens) {
   t.innerHTML = '';
   if (!c) return;
   if (c.status === 'ok') {
-    const n = el('span', 'car-tag-name', `🚘 ${c.src === 'vision' ? '≈ ' : ''}${esc(c.label)}`);
-    n.title = (c.generation ? `${c.label} · génération ${c.generation}` : c.label) + (c.src === 'vision' ? ' · reconnaissance simplifiée (Cloud Vision)' : c.src === 'gemini' ? ' · Gemini' : '') + (c.alts && c.alts.length ? ` · autres pistes : ${c.alts.join(', ')}` : '');
+    // nom complet (génération comprise) ; un clic ouvre la recherche Google du modèle (ex. « Renault Clio V 2019 »)
+    const n = el('a', 'car-tag-name', `🚘 ${c.src === 'vision' ? '≈ ' : ''}${esc(carFullName(c))}`);
+    n.href = `https://www.google.com/search?q=${encodeURIComponent(carSearchQuery(c))}`;
+    n.target = '_blank';
+    n.rel = 'noopener';
+    n.addEventListener('click', (ev) => ev.stopPropagation());
+    n.title = `Rechercher « ${carSearchQuery(c)} » sur Google` + (c.generation ? ` · génération ${c.generation}` : '') + (c.src === 'vision' ? ' · reconnaissance simplifiée (Cloud Vision)' : c.src === 'gemini' ? ' · Gemini' : '') + (c.alts && c.alts.length ? ` · autres pistes : ${c.alts.join(', ')}` : '');
     t.appendChild(n);
     if (c.value) { const v = el('span', 'car-tag-value', `💰 ${fmtEuro(c.value)}`); v.title = 'Cote estimée par Gemini (marché actuel)'; t.appendChild(v); }
   }
