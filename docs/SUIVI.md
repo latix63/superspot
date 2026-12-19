@@ -260,3 +260,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 19/12/2026 (v246) : plaques FR/IT bande droite, DE pastilles, SA deux lignes (arabe/latin), UK drapeau + UK, Suisse sans canton.
 - 19/12/2026 (v247) : plaque FR sans numéro de département.
 - 19/12/2026 (v248) : plaque FR sans logo de région (bande bleue vide).
+- 19/12/2026 (v249) : Tes derniers clichés : modèle (attend l'identification) + rue de la photo.

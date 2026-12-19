@@ -9,10 +9,10 @@ const Showcase = (() => {
       if (!Array.isArray(list)) continue;
       for (const item of list) {
         if (!item || typeof item.img !== 'string' || !/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(item.img)) continue;
-        const { img, at, city, car } = item;
+        const { img, at, city, car, addr } = item;
         if (!Number.isSafeInteger(at) || at < 0 || at > 8640000000000000) continue;
         if (photos.has(img) && photos.get(img).at >= at) continue;
-        photos.set(img, { img, city: String(city || '').slice(0, 160), car: String(car || '').slice(0, 160), at });
+        photos.set(img, { img, city: String(city || '').slice(0, 160), car: String(car || '').slice(0, 160), addr: String(addr || '').slice(0, 160), at });
       }
     }
     return [...photos.values()].sort((a,b) => b.at - a.at || (a.img < b.img ? -1 : 1)).slice(0, 8);
