@@ -216,6 +216,7 @@ details.rules { margin: 18px 0 0; }
 /* ---------- résultats ---------- */
 .score-big { color: var(--gold); font-family: var(--display); font-size: 1.8rem; }
 .results { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.results:has(> .result-card:only-child) { grid-template-columns: minmax(0, 760px); justify-content: center; }
 .result-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .result-card canvas { width: 100%; height: auto; display: block; }
 .result-card .body { padding: 14px 16px; }
