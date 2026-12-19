@@ -118,19 +118,19 @@
       'color:rouge', 'color:noir', 'color:blanc', 'color:bleu', 'color:jaune', 'color:gris',
       'body:cabriolet', 'body:suv', 'body:coupe', 'body:break',
       'value:100000', 'value:200000', 'era:old', 'era:new',
-      'country:it', 'country:jp', 'country:us', 'country:gb', 'country:de', 'value:50000', 'new:1', 'cat:super', 'cat:luxe'] },
+      'country:it', 'country:jp', 'country:us', 'country:gb', 'country:de', 'new:1', 'rarity:R', 'cat:super', 'cat:luxe'] },
     supercars: { name: 'Supercars', desc: 'Pour les quartiers chics : Monaco, Dubaï, Londres…', pool: [
       'brand:ferrari', 'brand:lamborghini', 'brand:porsche', 'brand:mclaren', 'brand:rollsroyce', 'brand:bentley', 'brand:astonmartin', 'brand:mercedes', 'brand:maserati',
-      'cat:super', 'cat:gt', 'cat:luxe', 'cat:sport', 'value:200000', 'value:300000', 'value:500000', 'value:1000000', 'new:1',
+      'cat:super', 'cat:gt', 'cat:luxe', 'cat:sport', 'value:200000', 'value:300000', 'value:500000', 'rarity:R', 'rarity:E',
       'color:rouge', 'color:jaune', 'color:noir', 'color:blanc', 'color:orange', 'color:vert', 'body:cabriolet', 'body:coupe', 'country:it', 'country:gb'] },
     jdm: { name: 'JDM', desc: 'Japonaises : Tokyo, Osaka… ou partout ailleurs avec de la chance.', pool: [
       'brand:toyota', 'brand:nissan', 'brand:honda', 'brand:mazda', 'brand:subaru', 'brand:mitsubishi', 'brand:lexus', 'brand:suzuki', 'brand:daihatsu',
       'country:jp', 'cat:jdm', 'cat:daily', 'body:citadine', 'body:monospace', 'body:suv', 'body:coupe', 'era:old', 'era:new',
-      'color:blanc', 'color:noir', 'color:gris', 'color:rouge', 'color:bleu', 'value:30000', 'new:1'] },
+      'color:blanc', 'color:noir', 'color:gris', 'color:rouge', 'color:bleu', 'rarity:K', 'new:1'] },
     muscle: { name: 'Américaines', desc: 'Muscle cars, pick-up et gros SUV : Detroit, Los Angeles, Miami…', pool: [
       'brand:ford', 'brand:chevrolet', 'brand:dodge', 'brand:jeep', 'brand:ram', 'brand:gmc', 'brand:cadillac', 'brand:tesla',
       'country:us', 'cat:muscle', 'body:pickup', 'body:suv', 'body:coupe', 'body:cabriolet', 'era:old', 'era:new',
-      'color:noir', 'color:blanc', 'color:rouge', 'color:gris', 'color:bleu', 'value:100000', 'value:30000', 'new:1'] },
+      'color:noir', 'color:blanc', 'color:rouge', 'color:gris', 'color:bleu', 'value:100000', 'rarity:K', 'new:1'] },
     colors: { name: 'Couleurs', desc: 'Que des couleurs : ouvre l\'œil, la marque ne compte pas.', pool: Object.keys(COLORS).map((c) => `color:${c}`).concat(['body:cabriolet', 'body:suv', 'body:break', 'body:citadine', 'body:coupe']) },
     brands: { name: 'Marques', desc: 'Que des marques, des plus courantes aux plus exclusives.', pool: [
       'brand:renault', 'brand:peugeot', 'brand:citroen', 'brand:volkswagen', 'brand:toyota', 'brand:bmw', 'brand:mercedes', 'brand:audi', 'brand:ford',

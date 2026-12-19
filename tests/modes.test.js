@@ -252,5 +252,5 @@ t('Bingo : case « Nouveau modèle au CarDex »', () => {
   assert.ok(id);
   assert.deepStrictEqual(M.bingoApply(g, 's1', c, true, [id]), []);
   assert.deepStrictEqual(M.bingoApply(g, 's1', c, true, []), [0]);
-  for (const v of Object.values(M.BINGO_VARIANTS)) assert.ok(!v.pool.some((x) => x.startsWith('rarity:')));
+  for (const v of Object.values(M.BINGO_VARIANTS)) assert.ok(!v.pool.includes('rarity:U'));
 });
