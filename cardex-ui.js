@@ -84,6 +84,39 @@ function pumpCarImg() {
     }).catch(() => resolve(null)).finally(() => { carImgActive--; carImgPending.delete(car.id); pumpCarImg(); });
   }
 }
+// Précharge les miniatures connues par petits lots, sans bloquer le jeu.
+const carThumbReady = new Set(), carThumbPending = new Map(), carWarmAttempted = new Set();
+let carWarmRunning = false, carWarmTimer = 0;
+function warmThumb(url) {
+  if(carThumbReady.has(url)) return Promise.resolve(true);
+  if(carThumbPending.has(url)) return carThumbPending.get(url);
+  const p = new Promise(resolve => {
+    const img = new Image(); let done=false;
+    const finish=ok=>{if(done)return;done=true;clearTimeout(timer);img.onload=img.onerror=null;if(ok)carThumbReady.add(url);resolve(ok);};
+    const timer=setTimeout(()=>{finish(false);img.removeAttribute('src');},12000);
+    img.onload=()=>finish(true);img.onerror=()=>finish(false);
+    img.referrerPolicy='no-referrer';img.fetchPriority='low';img.src=url;
+  }).finally(()=>carThumbPending.delete(url));
+  carThumbPending.set(url,p);return p;
+}
+function scheduleCarWarm(delay=1500) {
+  if(carWarmRunning||carWarmTimer)return;
+  carWarmTimer=setTimeout(()=>{carWarmTimer=0;warmCarBatch();},delay);
+}
+async function warmCarBatch(){
+  if(carWarmRunning)return;
+  if(document.hidden||navigator.connection?.saveData||/^(slow-2g|2g)$/.test(navigator.connection?.effectiveType||''))return;
+  // Priorité aux découvertes, puis aux images dont le fichier ou l'URL est déjà connu.
+  // Les références manquantes sont recherchées à l'ouverture du CarDex, pas en masse.
+  const list=CX.CARS.filter(c=>!carWarmAttempted.has(c.id)&&(c.img||carImgCache[c.id]?.u||profile.discoveries[c.id]))
+    .sort((a,b)=>Number(!!profile.discoveries[b.id])-Number(!!profile.discoveries[a.id]));
+  if(!list.length)return;
+  if(!$('#screen-cardex').classList.contains('active')&&$('#screen-game').classList.contains('active')){scheduleCarWarm(4000);return;}
+  carWarmRunning=true;
+  try{await Promise.all(list.slice(0,4).map(async car=>{carWarmAttempted.add(car.id);try{const ref=await carImage(car);if(ref?.u)await warmThumb(ref.u);}catch{}}));}
+  finally{carWarmRunning=false;scheduleCarWarm(700);}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleCarWarm();});
 // Remplace la silhouette d'une carte par la photo quand la carte devient visible
 const carImgObserver = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
   for (const e of entries) {
@@ -99,15 +132,15 @@ function fillCarImg(slot) {
     if (!r || !slot.isConnected) return;
     const img = new Image();
     img.alt = car.name;
-    img.loading = 'lazy';
+    img.loading = 'eager';
     img.decoding = 'async';
     img.referrerPolicy = 'no-referrer';
-    img.onload = () => slot.classList.add('has-photo');
+    img.onload = () => { carThumbReady.add(r.u); slot.classList.add('has-photo'); };
     img.src = r.u;
     slot.prepend(img);
   });
 }
-function watchCarImg(slot) { if (carImgObserver) carImgObserver.observe(slot); else fillCarImg(slot); }
+function watchCarImg(slot) { const car=CX.CARS.find(c=>c.id===slot.dataset.car);const url=car?.img?fileThumb(car.img):carImgCache[car?.id]?.u;if(url&&carThumbReady.has(url))fillCarImg(slot);else if(carImgObserver)carImgObserver.observe(slot);else fillCarImg(slot); }
 // Crédit de la photo (auteur et licence lus sur Wikimedia Commons)
 async function carImgCredit(car, box) {
   const r = await carImage(car);
@@ -534,6 +567,7 @@ function renderDexGrid() {
     frag.appendChild(b);
   }
   grid.appendChild(frag);
+  scheduleCarWarm(100);
 }
 function renderOthers() {
   const o = Object.values(profile.others).sort((a, b) => (b.first.t || 0) - (a.first.t || 0));
@@ -1005,3 +1039,4 @@ function initProgress() {
   renderProfileStrip();
 }
 initProgress();
+scheduleCarWarm();
