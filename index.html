@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=263">
+  <link rel="stylesheet" href="style.css?v=265">
 </head>
 <body>
 <!-- icônes (traits, couleur héritée) -->
@@ -121,10 +121,14 @@
             <li>Déplace-toi comme dans GeoGuessr : clique sur la route ou garde une <b>flèche</b> enfoncée pour avancer en continu.</li>
             <li><b>Molette</b> (ou pincement sur mobile) pour zoomer.</li>
             <li><b>Clic droit</b> pour viser, puis à nouveau pour prendre la photo. Tu peux aussi utiliser le bouton blanc. Clic gauche sur la rue ou <b>Échap</b> pour ranger l'appareil. Clique sur l'aperçu (ou touche <b>F</b>) pour l'agrandir.</li>
-            <li>À la fin, garde tes <b>3 meilleures photos</b> et retouche-les. Chaque voiture reconnue dans une photo gardée rejoint ton <b>CarDex</b>.</li>
-            <li><b>Duel en direct</b> : un joueur crée une salle et envoie le code, l'autre la rejoint. Vous partez du même endroit, avec <b>5 minutes</b> par manche pour photographier, choisir et retoucher, sur <b>3 manches</b> chacune dans un lieu différent. L'hôte choisit la règle qui désigne le vainqueur : notes entre vous, cote des voitures, jury IA, rareté, Car Bingo ou Wanted. Si tu quittes par erreur, rouvre « Duel en direct » pour revenir dans la partie.</li>
+            <li><b>Solo</b> : prends jusqu'à 10 clichés, garde tes <b>3 meilleures photos</b> et retouche-les. Les voitures reconnues dans les photos gardées alimentent ton <b>CarDex</b>. Les nouveaux modèles identifiés et classés par l'IA peuvent rejoindre les Découvertes IA.</li>
+            <li><b>Contre la montre</b> : prends tes 10 clichés avant la fin du chrono. <b>Open World</b> : pars de l'adresse de ton choix et explore librement les rues.</li>
+            <li><b>Duel en direct</b> : crée une salle et partage son code ou invite directement un contact depuis la messagerie. Ton adversaire peut rejoindre la partie depuis la notification d'invitation. Vous partez du même endroit, avec <b>5 minutes</b> par manche pour photographier, choisir et retoucher, sur <b>3 manches</b> dans des lieux différents. L'hôte choisit la règle qui désigne le vainqueur : notes entre vous, cote des voitures, jury IA, rareté, Car Bingo ou Wanted. Si tu quittes par erreur, rouvre « Duel en direct » pour revenir dans la partie.</li>
+            <li><b>Puzzle Spot</b> : retrouve et photographie la voiture correspondant au détail mystère en <b>5 minutes</b>. Choisis Facile, Normal, Expert ou Aléatoire. Tu obtiens 1 000 points de base si tu réussis, avec des bonus de rapidité et de cadrage et un multiplicateur de difficulté. Chaque indice réduit le score de 20 %. Après les trois indices, une aide <b>Chaud / Froid</b> te guide vers le panorama cible. Depuis le panorama exact, le bon cadrage valide le défi sans attendre Gemini.</li>
+            <li><b>Enrichir Puzzle Spot</b> : clique sur « Ajouter à Puzzle Spot » sous l'aperçu d'une photo. Si nécessaire, confirme le modèle ou saisis le nom d'une nouvelle voiture. Tu peux aussi générer des défis par lots de 15 maximum, les vérifier et les enregistrer dans ton catalogue local, sans doublons de modèle. Les défis enregistrés sont disponibles en mode Aléatoire.</li>
             <li><b>Car Bingo</b> : chaque voiture reconnue coche les cases de la grille qu'elle remplit. <b>Wanted</b> : retrouve et photographie le véhicule recherché avant la fin du chrono.</li>
-            <li><b>Défi du jour</b> : le même lieu et le même thème pour tout le monde, une tentative officielle par jour. <b>Missions</b> et <b>contrats</b> te donnent des objectifs en plus, dans tous les modes.</li>
+            <li><b>Défi du jour</b> : le même lieu et le même thème pour tout le monde, une tentative officielle par jour. <b>Missions</b> et <b>contrats</b> te donnent des objectifs supplémentaires au fil de tes parties.</li>
+            <li><b>Messagerie</b> : ajoute un contact avec son code, échange des messages en direct et invite-le à jouer. Les messages ne sont pas conservés sur le serveur.</li>
           </ul>
         </details>
       </section>
@@ -666,11 +670,11 @@
 <script src="plates.js?v=247" defer></script>
 <script src="gemini-quota.js?v=169" defer></script>
 <script src="showcase.js?v=249" defer></script>
-<script src="game.js?v=264" defer></script>
+<script src="game.js?v=265" defer></script>
 <script src="jury.js?v=169" defer></script>
 <script src="price-conv.js?v=167" defer></script>
 <script src="wikispec.js?v=167" defer></script>
-<script src="cardex-ui.js?v=264" defer></script>
+<script src="cardex-ui.js?v=265" defer></script>
 <script src="sync.js?v=244" defer></script>
 <script src="admin-media.js?v=167" defer></script>
 <script src="admin.js?v=184" defer></script>
