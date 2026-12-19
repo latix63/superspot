@@ -139,7 +139,7 @@ function cityPicker(sel) {
   };
   const row = (o, ico) => {
     const sp = SPOTS.find((s) => s.id === o.value);
-    const b = el('button', 'cp-opt' + (o.value === sel.value ? ' on' : ''), `${ico}<b>${esc(sp ? sp.name : o.text.replace(/^🎲\s*/, ''))}</b>${sp ? `<small>${esc(sp.place)}</small>` : ''}`);
+    const b = el('button', 'cp-opt' + (o.value === sel.value ? ' on' : ''), `${ico}<b>${esc(sp ? (sp.st ? `${sp.name}, ${sp.st}` : sp.name) : o.text.replace(/^🎲\s*/, ''))}</b>`);
     b.type = 'button';
     b.setAttribute('role', 'option');
     b.setAttribute('aria-selected', o.value === sel.value);
