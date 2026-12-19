@@ -11,7 +11,7 @@ const local=()=>read(KEY,[]).filter(valid).map(clean);
 const all=()=>[...new Map([...catalog,...local()].map(p=>[p.id,p])).values()];
 function image(p,fov=p.fov){return staticUrl({pano:p.pano,heading:p.heading,pitch:p.pitch,fov});}
 function error(msg,editor=false){q(editor?'puzzle-editor-error':'puzzle-error').textContent=msg;}
-function update(){const list=all().filter(p=>p.diff===diff),n=list.length,stats=read(STATS,{});q('puzzle-available').textContent=n?n+' défi(s) disponible(s) · départ à environ '+D[diff].distance+' m':'Aucun défi '+D[diff].name.toLowerCase()+' disponible. Crée ou importe un défi réel.';q('puzzle-go').disabled=!n||busy;q('puzzle-state').textContent=stats.best?'Record : '+stats.best+' pts':'nouveau';}
+function update(){const list=all().filter(p=>p.diff===diff),n=list.length;q('puzzle-available').textContent=n?n+' défi(s) disponible(s) · départ à environ '+D[diff].distance+' m':'Aucun défi '+D[diff].name.toLowerCase()+' disponible. Crée ou importe un défi réel.';q('puzzle-go').disabled=!n||busy;}
 function open(){error('');update();openModal('#modal-puzzle');}
 function reset(){round=null;busy=false;document.body.classList.remove('puzzle-active');q('puzzle-panel').hidden=true;for(const id of ['modal-puzzle-result','modal-puzzle-editor'])closeModal('#'+id);q('puzzle-detail').removeAttribute('src');}
 function dist(a,b){const rad=Math.PI/180,dlat=(a.lat-b.lat)*rad,dlng=(a.lng-b.lng)*rad;return 6371000*2*Math.asin(Math.min(1,Math.sqrt(Math.sin(dlat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dlng/2)**2)));}
