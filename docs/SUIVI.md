@@ -246,3 +246,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 19/12/2026 (v232) : Bingo/Wanted/Défi : bouton fermer retiré, pictos distincts Réduire (−) / Agrandir (⤢).
 - 19/12/2026 (v233) : villes américaines suivies du code de l'État (Scottsdale, AZ) dans le menu, le HUD et le salon.
 - 19/12/2026 (v234) : Wanted validé dès l'aperçu Gemini ; cible Mini Cooper accepte Clubman/Cabrio hors catalogue.
+- 19/12/2026 (v235) : Contre la montre : 2:00 / 3:00 / 4:00 / 5:00.
