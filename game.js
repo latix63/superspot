@@ -1996,6 +1996,7 @@ async function identifyCar(shot) {
     job.previewMs ??= Math.round(performance.now()-job.start);
     provisionalCars.set(shot, { ...car, value:0, status: 'ok', src: 'gemini' });
     refreshCarTags(shot);
+    if (state.bingo && typeof bingoOnCar === 'function') bingoOnCar(shot, provisionalCars.get(shot)); // cases du Bingo dès l'aperçu
     console.info('SuperSpot aperçu', shot.id, Math.round(performance.now() - start), 'ms');
   };
   if (!job.closed) {

@@ -248,18 +248,24 @@ function useJoker(i) {
 }
 
 // Une photo vient d'être identifiée
-function bingoOnCar(shot) {
+// provisional : premier résultat rapide de Gemini (aperçu) → cases cochées tout de suite,
+// puis recalculées avec le résultat définitif (une case peut alors se décocher)
+function bingoOnCar(shot, provisional) {
   const b = state.bingo;
-  if (!b || !shot.car || shot.car.status !== 'ok' || shot.car.src !== 'gemini') { renderTimedBar(); return; }
-  if (!state.shots.includes(shot)) return; // photo supprimée entre-temps
-  const hits = MX.bingoApply(b.grid, shot.id, shot.car, true, b.known);
+  if (!b || !state.shots.includes(shot)) return; // photo supprimée entre-temps
+  const car = provisional || shot.car;
+  const prev = [];
+  b.grid.cells.forEach((c, i) => { if (c.shot === shot.id) { prev.push(i); c.shot = null; } });
+  const ok = car && car.status === 'ok' && car.src === 'gemini';
+  const all = ok ? MX.bingoApply(b.grid, shot.id, car, true, b.known) : [];
+  const hits = all.filter((i) => !prev.includes(i));
   renderTimedBar();
-  if (!hits.length) { if (bingoPanelOpen()) renderBingoPanel(); return; }
+  if (!hits.length) { if (bingoPanelOpen()) renderBingoPanel(); if (prev.length) saveSolo(); if (!provisional && !b.won && MX.bingoWon(b.grid, b.goal)) bingoWin(); return; }
   const labels = hits.map((i) => MX.criterion(b.grid.cells[i].id).label);
   toast(`✅ ${labels.join(' · ')}`, 2600);
   if (bingoPanelOpen() || window.innerWidth >= 760) { bingoPanel(true); renderBingoPanel(hits); }
   saveSolo();
-  if (!b.won && MX.bingoWon(b.grid, b.goal)) bingoWin();
+  if (!provisional && !b.won && MX.bingoWon(b.grid, b.goal)) bingoWin();
 }
 
 function bingoWin() {

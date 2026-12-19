@@ -241,3 +241,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - v227 : fenêtre Car Bingo, Destination passée en bas de la colonne de gauche, alignée sur le bas de « Ta grille ».
 - v228 : fenêtre Car Bingo, plus de changement d'affichage de « Ta grille » au survol.
 - v229 : fenêtre Car Bingo en 4×4, Destination remonte sous « Pour gagner » (3×3 inchangé).
+- v230 : Car Bingo, cases cochées dès le premier résultat rapide de Gemini (aperçu), puis recalculées avec le résultat définitif.
