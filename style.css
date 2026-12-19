@@ -1418,7 +1418,21 @@ select optgroup { color: var(--muted); font-style: normal; }
 .bingo-burst-card h1 { margin: 0; font-family: var(--display); font-style: italic; font-weight: 800; font-size: clamp(3.4rem, 14vw, 7rem); color: var(--gold); text-shadow: 0 0 30px rgba(255, 196, 61, .8), 0 6px 0 #000; }
 .bingo-burst-card p { margin: 0; font-weight: 800; text-transform: uppercase; letter-spacing: .2em; color: #fff; text-shadow: 0 2px 8px #000; }
 @keyframes bingo-in { from { transform: scale(.3) rotate(-8deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
-#results-bingo { margin: 14px 0 4px; }
+#results-bingo { margin: 0; }
+#screen-results .head-actions { flex-direction: column; align-items: flex-end; }
+#results-bingo .bingo-result { width: 300px; padding: 10px; }
+#results-bingo .bingo-result h2 { font-size: 1.1rem; }
+#results-bingo .bingo-result p { font-size: .78rem; margin-bottom: 6px; }
+#results-bingo .bingo-grid { gap: 4px; }
+#results-bingo .bingo-cell { min-height: 0; padding: 4px 3px; font-size: .62rem; gap: 1px; border-radius: 7px; }
+#results-bingo .bc-icon { font-size: .95rem; }
+#results-bingo .bc-icon .flag { width: 18px; }
+#results-bingo .bc-check { top: 1px; right: 3px; font-size: .7rem; }
+.result-card { position: relative; }
+.shot-bingo { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; z-index: 2; }
+.shot-bingo span { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: rgba(15, 16, 20, .82); border: 1px solid var(--gold); color: #fff; font-size: .8rem; font-weight: 700; }
+.shot-bingo .flag { width: 18px; height: auto; border-radius: 2px; }
+@media (max-width: 760px) { #screen-results .head-actions { align-items: stretch; } #results-bingo .bingo-result { width: auto; } }
 .bingo-result { max-width: 520px; margin: 0 auto; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(15, 16, 20, .7); }
 .bingo-result.won { border-color: var(--gold); box-shadow: 0 0 22px rgba(255, 196, 61, .25); }
 .bingo-result h2 { margin: 0 0 4px; font-family: var(--display); font-style: italic; text-transform: uppercase; color: var(--gold); }

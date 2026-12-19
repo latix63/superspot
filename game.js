@@ -2918,6 +2918,9 @@ async function goToResults(shots) {
     const card = el('div', 'result-card');
     const canvas = await photoCanvas(shot);
     card.appendChild(canvas);
+    // Car Bingo : cases cochées par cette photo, affichées sur l'image
+    const hits = state.bingo && typeof MX !== 'undefined' ? state.bingo.grid.cells.filter((c) => c.shot === shot.id).map((c) => MX.criterion(c.id)).filter(Boolean) : [];
+    if (hits.length) card.appendChild(el('div', 'shot-bingo', hits.map((c) => `<span>${c.type === 'country' && typeof bingoFlag === 'function' ? bingoFlag(c.id.split(':')[1]) : c.icon} ${esc(c.label)}</span>`).join('')));
     const body = el('div', 'body', `
       <div class="title-row"><b>${esc(shot.city)}</b><span class="muted">${focalMm(shot.fov)} mm</span></div>
       <div class="muted small">${esc(shot.place)}</div>${locHtml(shot)}`);

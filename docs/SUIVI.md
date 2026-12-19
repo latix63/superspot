@@ -233,3 +233,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - v219 : Car Bingo, durée « ∞ Illimité » (sans chrono), grille rangée à gauche (ne chevauche plus « Choisir mes photos » ni l'aperçu), 1-2 cases faciles selon le pays de la destination (ex. New York : un taxi, voiture américaine…), Gemini signale les taxis.
 - v220 : Car Bingo, drapeaux en images dans la grille (Windows n'affiche pas les émojis drapeaux), grille déplaçable (glisser l'en-tête, position mémorisée) et réductible (bouton –).
 - v221 : Car Bingo solo, « Passer » actif même sans photo choisie (mode découverte, pas de jugement).
+- v222 : résultats Car Bingo en petit en haut à droite, et cases cochées affichées sur chaque photo.
