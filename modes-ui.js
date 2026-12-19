@@ -120,6 +120,7 @@ function renderBingoDraft() {
   $('#bingo-variant-desc').textContent = MX.BINGO_VARIANTS[d.variant].desc;
   const card = $('#bingo-card');
   card.className = `bingo-grid s${d.size}`;
+  $('#modal-bingo .bingo-wide').classList.toggle('s4', d.size === 4); // 4×4 : Destination remonte sous « Pour gagner »
   card.innerHTML = bingoCellsHtml({ grid: d.grid });
   const X = P.CONFIG.xp;
   $('#bingo-meta').textContent = `${spot ? `📍 ${spot.name} · ` : ''}⏱ ${d.ms ? fmtClock(d.ms) : 'sans chrono'} · ${MX.BINGO_GOALS[d.goal].desc} · ${X.bingoCell} XP par case, +${X.bingoWin} XP au Bingo`;

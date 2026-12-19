@@ -1559,6 +1559,7 @@ select optgroup { color: var(--muted); font-style: normal; }
   .mode-box.bingo-wide { width: min(1040px, 100%); }
   .bingo-wide .mode-body { display: grid; grid-template-columns: 1fr 1.15fr; gap: 24px; align-items: stretch; }
   .bingo-wide .mode-bottom { margin-top: auto; }
+  .bingo-wide.s4 .mode-bottom { margin-top: 0; }
   .bingo-wide div.bingo-preview, .bingo-wide div.bingo-preview:hover { flex: 1; display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; }
   .bingo-wide .mode-col > :last-child { margin-bottom: 0; }
 }
