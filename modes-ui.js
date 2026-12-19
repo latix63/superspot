@@ -47,7 +47,7 @@ const newSeed = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1e
 let bingoDraft = null;
 function initBingoUi() {
   const pr = bingoPrefs();
-  bingoDraft = { variant: MX.BINGO_VARIANTS[pr.variant] ? pr.variant : 'classic', size: +pr.size === 4 ? 4 : 3, goal: MX.BINGO_GOALS[pr.goal] ? pr.goal : 'line', ms: [180000, 300000, 600000].includes(+pr.ms) ? +pr.ms : 300000, seed: newSeed() };
+  bingoDraft = { variant: MX.BINGO_VARIANTS[pr.variant] ? pr.variant : 'classic', size: +pr.size === 4 ? 4 : 3, goal: MX.BINGO_GOALS[pr.goal] ? pr.goal : 'line', ms: [0, 180000, 300000, 600000].includes(+pr.ms) ? +pr.ms : 300000, seed: newSeed() };
   const v = $('#bingo-variant');
   v.innerHTML = '';
   for (const [k, x] of Object.entries(MX.BINGO_VARIANTS)) v.appendChild(new Option(x.name, k));
@@ -55,15 +55,17 @@ function initBingoUi() {
   v.addEventListener('change', () => { bingoDraft.variant = v.value; renderBingoDraft(); });
   fillSeg('#bingo-size', [[3, '3 × 3'], [4, '4 × 4']], bingoDraft.size);
   fillSeg('#bingo-goal', Object.entries(MX.BINGO_GOALS).map(([k, x]) => [k, x.name]), bingoDraft.goal);
-  fillSeg('#bingo-time', [[180000, '3 min'], [300000, '5 min'], [600000, '10 min']], bingoDraft.ms);
+  fillSeg('#bingo-time', [[180000, '3 min'], [300000, '5 min'], [600000, '10 min'], [0, '∞ Illimité']], bingoDraft.ms);
   onSeg('#bingo-size', (x) => { bingoDraft.size = +x; renderBingoDraft(); });
   onSeg('#bingo-goal', (x) => { bingoDraft.goal = x; renderBingoDraft(); });
   onSeg('#bingo-time', (x) => { bingoDraft.ms = +x; renderBingoDraft(); });
-  $('#btn-bingo-reroll').addEventListener('click', () => { bingoDraft.seed = newSeed(); renderBingoDraft(); });
+  $('#btn-bingo-reroll').addEventListener('click', () => { bingoDraft.seed = newSeed(); bingoDraft.rand = null; renderBingoDraft(); });
+  $('#bingo-dest').addEventListener('change', () => { bingoDraft.rand = null; renderBingoDraft(); });
   $('#btn-start-bingo').addEventListener('click', () => {
     $('#home-error').textContent = '';
     $('#bingo-error').textContent = '';
     bingoDraft.seed = newSeed();
+    bingoDraft.rand = null;
     fillDest('#bingo-dest');
     renderBingoDraft();
     openModal('#modal-bingo');
@@ -78,13 +80,14 @@ function initBingoUi() {
 }
 function renderBingoDraft() {
   const d = bingoDraft;
-  d.grid = MX.bingoGrid(d.variant, d.size, d.seed);
+  const spot = bingoSpot();
+  d.grid = MX.bingoGrid(d.variant, d.size, d.seed, spot && spot.country);
   $('#bingo-variant-desc').textContent = MX.BINGO_VARIANTS[d.variant].desc;
   const card = $('#bingo-card');
   card.className = `bingo-grid s${d.size}`;
   card.innerHTML = bingoCellsHtml({ grid: d.grid });
   const X = P.CONFIG.xp;
-  $('#bingo-meta').textContent = `⏱ ${fmtClock(d.ms)} · ${MX.BINGO_GOALS[d.goal].desc} · ${X.bingoCell} XP par case, +${X.bingoWin} XP au Bingo`;
+  $('#bingo-meta').textContent = `${spot ? `📍 ${spot.name} · ` : ''}⏱ ${d.ms ? fmtClock(d.ms) : 'sans chrono'} · ${MX.BINGO_GOALS[d.goal].desc} · ${X.bingoCell} XP par case, +${X.bingoWin} XP au Bingo`;
 }
 
 // ---------- Aiguillage commun (appelé par game.js) ----------
@@ -113,12 +116,24 @@ function endHunt(token) {
   setTimeout(() => { if ($('#screen-game').classList.contains('active') && (state.bingo === token || state.wanted === token)) { hidePreview(); bingoPanel(false); goToSelection(); } }, 2700);
 }
 
+// Destination du Bingo : en « aléatoire », la ville est tirée dès la préparation pour adapter la grille au lieu
+function bingoSpot() {
+  const v = $('#bingo-dest').value;
+  const s = destSpot(v);
+  if (s) return s;
+  if (v === 'random' || (v === 'home' && $('#dest').value === 'random')) {
+    if (!bingoDraft.rand) bingoDraft.rand = SPOTS[Math.floor(Math.random() * SPOTS.length)];
+    return bingoDraft.rand;
+  }
+  return null;
+}
 async function startBingo() {
   if (!needGemini('#bingo-error')) return;
   const d = bingoDraft;
   try { localStorage.setItem(BINGO_PREFS, JSON.stringify({ variant: d.variant, size: d.size, goal: d.goal, ms: d.ms })); } catch (e) { /* rien */ }
   closeModal('#modal-bingo');
-  await startGame(d.ms, { spot: destSpot($('#bingo-dest').value), bingo: { grid: MX.bingoGrid(d.variant, d.size, d.seed), goal: d.goal, ms: d.ms, won: false } });
+  const spot = bingoSpot();
+  await startGame(d.ms, { spot, bingo: { grid: MX.bingoGrid(d.variant, d.size, d.seed, spot && spot.country), goal: d.goal, ms: d.ms, won: false } });
 }
 
 // Appelé quand la séance démarre (ou reprend après F5)
@@ -129,7 +144,7 @@ function bingoStarted(resumed) {
   bingoPanel(true);
   if (!resumed) {
     const g = MX.BINGO_GOALS[state.bingo.goal];
-    toast(`🎯 Car Bingo : ${g.name.toLowerCase()} en ${fmtClock(state.bingo.ms)}. Chaque voiture reconnue coche ses cases !`, 4000);
+    toast(`🎯 Car Bingo : ${g.name.toLowerCase()} ${state.bingo.ms ? `en ${fmtClock(state.bingo.ms)}` : 'sans chrono'}. Chaque voiture reconnue coche ses cases !`, 4000);
   }
   if (window.innerWidth < 760) { clearTimeout(bingoStarted.t); bingoStarted.t = setTimeout(() => bingoPanel(false), 3500); }
 }

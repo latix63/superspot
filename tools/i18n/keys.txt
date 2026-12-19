@@ -1002,3 +1002,6 @@
 1000	Voir cette rue à une autre date
 1001	Recherche des autres années…
 1002	Pas d'autre année de prise de vue ici.
+1003	Un taxi
+1004	∞ Illimité
+1005	sans chrono
