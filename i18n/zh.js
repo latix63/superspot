@@ -998,5 +998,7 @@ I18N_SET({
  "Notes, prix, jury ou rareté": "评分、价格、评审或稀有度",
  "N'importe où dans le monde": "世界任何地方",
  "La même grille pour vous deux": "两人同一张表格",
- "Le premier qui trouve la cible": "谁先找到目标"
+ "Le premier qui trouve la cible": "谁先找到目标",
+ "🔑 Clés API enregistrées": "🔑 已保存的 API 密钥",
+ "· modifier": "· 修改"
 });

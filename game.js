@@ -249,6 +249,8 @@ function openSettings(need) {
   $('#settings-need').textContent = need || '';
   $('#modal-settings').classList.toggle('needs-key', !!need);
   renderPlatePicker();
+  $('#keys-box').open = !state.key || !!need; // clés déjà enregistrées : repliées
+  $('#keys-sum').hidden = !state.key; // pas de clé : champs affichés directement
   openModal('#modal-settings');
   setTimeout(() => (need ? $('#api-key') : $('#btn-settings-save')).focus(), 30);
 }

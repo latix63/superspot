@@ -992,5 +992,7 @@ I18N_SET({
  "Notes, prix, jury ou rareté": "Bewertung, Preis, Jury oder Seltenheit",
  "N'importe où dans le monde": "Überall auf der Welt",
  "La même grille pour vous deux": "Dasselbe Raster für beide",
- "Le premier qui trouve la cible": "Wer das Ziel zuerst findet"
+ "Le premier qui trouve la cible": "Wer das Ziel zuerst findet",
+ "🔑 Clés API enregistrées": "🔑 Gespeicherte API-Schlüssel",
+ "· modifier": "· ändern"
 });

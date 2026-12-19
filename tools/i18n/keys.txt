@@ -1011,3 +1011,5 @@
 1009	N'importe où dans le monde
 1010	La même grille pour vous deux
 1011	Le premier qui trouve la cible
+1012	🔑 Clés API enregistrées
+1013	· modifier

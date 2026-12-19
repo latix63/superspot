@@ -997,5 +997,7 @@ I18N_SET({
  "Notes, prix, jury ou rareté": "Оценки, цена, жюри или редкость",
  "N'importe où dans le monde": "В любой точке мира",
  "La même grille pour vous deux": "Одна сетка на двоих",
- "Le premier qui trouve la cible": "Кто первым найдёт цель"
+ "Le premier qui trouve la cible": "Кто первым найдёт цель",
+ "🔑 Clés API enregistrées": "🔑 Сохранённые ключи API",
+ "· modifier": "· изменить"
 });

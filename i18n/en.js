@@ -964,5 +964,7 @@ I18N_SET({
  "Notes, prix, jury ou rareté": "Ratings, price, jury or rarity",
  "N'importe où dans le monde": "Anywhere in the world",
  "La même grille pour vous deux": "The same grid for both of you",
- "Le premier qui trouve la cible": "First to find the target wins"
+ "Le premier qui trouve la cible": "First to find the target wins",
+ "🔑 Clés API enregistrées": "🔑 Saved API keys",
+ "· modifier": "· edit"
 });
