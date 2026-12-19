@@ -2622,7 +2622,6 @@ body[data-screen="screen-game"]:has(#hud-year:not([hidden])) #duel-bar { top: 10
 
 /* Plaques fidèles (19/12/2026) : bande droite FR/IT, pastilles DE, deux lignes SA, bande UK */
 .pl-rb .plate-r { width: var(--band, 26px); background: #0039a6; color: #fff; border-radius: 0 4px 4px 0; flex-direction: column; font-family: var(--ui); font-weight: 800; font-size: .55rem; line-height: 1; gap: 1px; padding-top: 3px; justify-content: flex-end; padding-bottom: 3px; }
-.pl-FR .plate-r::before { content: ''; width: 12px; height: 9px; border-radius: 2px; background: linear-gradient(135deg, #f6c400 0 40%, #e2001a 40% 70%, #fff 70%); }
 .pl-rb .plate-r small { font-size: .5rem; font-weight: 700; }
 .plate-seal { flex: none; display: flex; flex-direction: column; gap: 2px; margin-left: 6px; font-style: normal; }
 .plate-seal b { display: block; width: 9px; height: 9px; border-radius: 50%; }
