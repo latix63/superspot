@@ -966,6 +966,7 @@ async function loadDestination(spot, starting) {
   }
   // Conserver la ville et le point de retour précédents jusqu’à trouver une rue.
   setHudSpot(spot);
+  if (!spot.world && data.location.description) $('#hud-place').textContent = data.location.description; // rue réelle du point de départ
   state.origin = { spot, pano: data.location.pano, heading };
   showPano(data.location.pano, heading);
   if (spot.world) try { localStorage.setItem(LAST_WORLD, JSON.stringify({ lat: spot.points[0][0], lng: spot.points[0][1] })); rememberWorld(spot); } catch (e) { /* rien */ }
