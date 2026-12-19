@@ -2412,7 +2412,7 @@ function placeholderImage(text) {
 const HD_W = 1280;
 const HD_H = 800;
 const HD_TILE = 640;
-const HD_MIN_FOV = 25; // plus zoomé que ça, Google n'a pas plus de détails : une image suffit
+const HD_MIN_FOV = 0; // photo HD à tous les zooms (avant : 640 px sous 25°, pixellisée sur les résultats)
 const RAD = Math.PI / 180;
 
 // Repère de la caméra (x = droite, y = haut, z = devant) pour un cap et une inclinaison donnés
