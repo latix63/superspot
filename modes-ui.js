@@ -223,7 +223,7 @@ function renderBingoPanel(flash) {
   if (!b || !p) return;
   const s = MX.bingoState(b.grid);
   const g = MX.BINGO_GOALS[b.goal];
-  p.innerHTML = `<div class="bingo-head"><b>🎯 ${esc(MX.BINGO_VARIANTS[b.grid.variant].name)}</b><span class="muted small">Objectif : ${esc(g.name.toLowerCase())} · ${s.filled}/${s.total}</span><button class="bingo-min" type="button" aria-label="Réduire" title="Réduire / agrandir">–</button><button class="bingo-close" type="button" aria-label="Ranger la grille">✕</button></div>
+  p.innerHTML = `<div class="bingo-head"><b>🎯 ${esc(MX.BINGO_VARIANTS[b.grid.variant].name)}</b><span class="muted small">Objectif : ${esc(g.name.toLowerCase())} · ${s.filled}/${s.total}</span><button class="bingo-min" type="button" aria-label="Réduire / agrandir" title="Réduire / agrandir"></button></div>
     <div class="bingo-grid s${b.grid.size}">${bingoCellsHtml(b, flash)}</div>
     <p class="bingo-foot muted small">${bingoJokers() ? `🎲 <b>Joker</b> (${bingoJokers()}) : clique sur une case non cochée pour la changer. ` : ''}Photographie une voiture : Gemini la reconnaît et coche toutes les cases qu'elle remplit.</p>`;
   p.classList.toggle('jokers', !!bingoJokers());
@@ -343,7 +343,7 @@ function wantedChipHtml() {
 function renderWantedPanel() {
   const w = state.wanted;
   const c = MX.criterion(w.target);
-  $('#bingo-panel').innerHTML = `<div class="bingo-head"><b>🔎 Wanted · ${w.duel ? 'Duel' : esc(MX.WANTED[w.diff].name)}</b><span class="muted small"></span><button class="bingo-min" type="button" aria-label="Réduire" title="Réduire / agrandir">–</button><button class="bingo-close" type="button" aria-label="Ranger l'avis">✕</button></div>
+  $('#bingo-panel').innerHTML = `<div class="bingo-head"><b>🔎 Wanted · ${w.duel ? 'Duel' : esc(MX.WANTED[w.diff].name)}</b><span class="muted small"></span><button class="bingo-min" type="button" aria-label="Réduire / agrandir" title="Réduire / agrandir"></button></div>
     <div class="wanted-card${w.found ? ' found' : ''}"><p class="wanted-kicker">${w.found ? 'Trouvée !' : 'Avis de recherche'}</p><h3>${esc(c ? c.label : '?')}</h3>
     ${(w.hints || []).length ? `<ul class="wanted-hints">${w.hints.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}</div>
     <p class="bingo-foot muted small">${w.duel ? (w.found ? 'Trouvée ! Ton score de manche est fixé. Continue tes photos jusqu\'à la fin du chrono.' : 'Le plus rapide marque le plus : 100 points + 1 point par seconde restante quand Gemini la reconnaît.') : w.found ? 'Bien joué ! Choisis maintenant tes 3 meilleures photos.' : 'Photographie-la : dès que Gemini la reconnaît, la traque est gagnée. Supprime une photo ratée pour en reprendre une.'}</p>`;
@@ -444,7 +444,7 @@ function dailyLive() {
 function renderDailyPanel() {
   const dl = state.daily;
   const rows = dailyLive().rows.filter((r) => r.pts).sort((a, b) => b.pts - a.pts);
-  $('#bingo-panel').innerHTML = `<div class="bingo-head"><b>📅 Défi du jour${dl.official ? '' : ' · entraînement'}</b><span class="muted small"></span><button class="bingo-min" type="button" aria-label="Réduire" title="Réduire / agrandir">–</button><button class="bingo-close" type="button" aria-label="Ranger">✕</button></div>
+  $('#bingo-panel').innerHTML = `<div class="bingo-head"><b>📅 Défi du jour${dl.official ? '' : ' · entraînement'}</b><span class="muted small"></span><button class="bingo-min" type="button" aria-label="Réduire / agrandir" title="Réduire / agrandir"></button></div>
     <div class="wanted-card"><p class="wanted-kicker">Thème · points ×2</p><h3>${esc(dailyThemeLabel(dl.theme))}</h3></div>
     ${rows.length ? `<ul class="daily-list">${rows.slice(0, 6).map((r) => `<li><span>${r.bonus ? '⭐ ' : ''}${esc(r.label)}</span><b>${r.pts}</b></li>`).join('')}</ul>` : ''}
     <p class="bingo-foot muted small">Ce sont tes 3 photos gardées qui comptent à la fin. Garde les voitures les plus rares, et celles qui collent au thème.</p>`;
