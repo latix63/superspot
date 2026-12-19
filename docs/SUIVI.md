@@ -248,3 +248,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 19/12/2026 (v234) : Wanted validé dès l'aperçu Gemini ; cible Mini Cooper accepte Clubman/Cabrio hors catalogue.
 - 19/12/2026 (v235) : Contre la montre : 2:00 / 3:00 / 4:00 / 5:00.
 - 19/12/2026 (v236) : villes enregistrées : point de départ tiré à ±300 m (au lieu de ±60 m).
+- 19/12/2026 (v237) : sous-titre du HUD = rue réelle du point de départ (description Street View).
