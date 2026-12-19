@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=225">
+  <link rel="stylesheet" href="style.css?v=226">
 </head>
 <body>
 <!-- icônes (traits, couleur héritée) -->
@@ -456,12 +456,15 @@
 </div>
 
 <div class="modal" id="modal-bingo">
-  <div class="modal-box mode-box">
+  <div class="modal-box mode-box bingo-wide">
     <header class="mode-head"><span class="mode-ico">🎯</span><div><h2>Car Bingo</h2><p class="mode-pitch">Chaque voiture reconnue coche toutes les cases qu'elle remplit.</p></div></header>
     <div class="mode-body">
+      <div class="mode-col">
       <div class="mode-field"><span class="mode-label">Grille</span><select id="bingo-variant"></select><p class="mode-hint" id="bingo-variant-desc"></p></div>
       <div class="mode-field"><span class="mode-label">Taille</span><div class="seg" id="bingo-size"></div></div>
       <div class="mode-field"><span class="mode-label">Pour gagner</span><div class="seg" id="bingo-goal"></div></div>
+      </div>
+      <div class="mode-col">
       <div class="mode-field"><span class="mode-label">Durée</span><div class="seg" id="bingo-time"></div></div>
       <div class="mode-card bingo-preview">
         <div class="mode-card-top"><p class="wanted-kicker">Ta grille</p><button class="mode-reroll" type="button" id="btn-bingo-reroll">🎲 Autre grille</button></div>
@@ -469,6 +472,7 @@
         <p class="wanted-meta" id="bingo-meta"></p>
       </div>
       <div class="mode-field"><span class="mode-label">Destination</span><select id="bingo-dest"></select></div>
+      </div>
     </div>
     <p class="error" id="bingo-error"></p>
     <footer class="mode-foot"><button class="btn ghost" id="btn-bingo-cancel">Annuler</button><button class="btn primary" id="btn-bingo-go">C'est parti</button></footer>
