@@ -2047,7 +2047,9 @@ function fillCarTag(t, shot, withLens) {
   if (!c) return;
   if (c.status === 'ok') {
     // nom complet (génération comprise) ; un clic ouvre la recherche Google du modèle (ex. « Renault Clio V 2019 »)
-    const n = el('a', 'car-tag-name', `🚘 ${c.src === 'vision' ? '≈ ' : ''}${esc(carFullName(c).replace(/\s*\?$/, ''))}`);
+    // années de production « (2012–2015) » sur une 2e ligne (planche-contact)
+    const full = carFullName(c).replace(/\s*\?$/, ''), ym = full.match(/^(.*?)\s*(\([^()]*\d{4}[^()]*\))$/);
+    const n = el('a', 'car-tag-name', `<span class="car-tag-model">🚘 ${c.src === 'vision' ? '≈ ' : ''}${esc(ym ? ym[1] : full)}</span>${ym ? ` <span class="car-tag-years">${esc(ym[2])}</span>` : ''}`);
     n.href = `https://www.google.com/search?q=${encodeURIComponent(carSearchQuery(c))}`;
     n.target = '_blank';
     n.rel = 'noopener';

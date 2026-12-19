@@ -638,7 +638,9 @@ a.car-tag-name:hover { text-decoration: underline; text-underline-offset: 2px; }
 #contact-grid .shot-card .thumb img { aspect-ratio: 16 / 10; height: auto; }
 #contact-grid .shot-card .thumb .car-tag { position: static; max-width: none; margin: 0; padding: 12px 12px 10px; gap: 8px 10px; align-items: center;
   border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; font-size: .9rem; }
-#contact-grid .car-tag-name { font-weight: 700; font-size: .84rem; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 100%; }
+#contact-grid .car-tag-name { font-weight: 700; font-size: .9rem; min-width: 0; max-width: 100%; flex: 1 1 100%; }
+#contact-grid .car-tag-model { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#contact-grid .car-tag-years { display: block; font-weight: 500; font-size: .8rem; color: var(--text-2, #b9b9c3); }
 #contact-grid .car-tag-value { padding: 3px 10px; border-radius: 999px; background: rgba(255, 211, 107, .12); border: 1px solid rgba(255, 211, 107, .35); font-size: .82rem; }
 #contact-grid .car-tag-lens { margin-left: auto; padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .22); background: transparent; font-size: .78rem; }
 #contact-grid .car-tag-lens:hover { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .4); }
