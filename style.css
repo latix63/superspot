@@ -1381,7 +1381,8 @@ select optgroup { color: var(--muted); font-style: normal; }
 .bingo-chip b { color: var(--gold); }
 .bingo-pending { color: var(--muted); }
 .bingo-panel {
-  position: fixed; z-index: 9; right: 12px; top: 128px; width: min(360px, calc(100vw - 24px));
+  position: fixed; z-index: 9; left: 12px; top: 250px; width: min(340px, calc(100vw - 24px));
+  max-height: max(300px, calc(100vh - 500px)); overflow-y: auto;
   background: rgba(15, 16, 20, .94); border: 1px solid rgba(255, 196, 61, .45); border-radius: 14px; padding: 10px;
   box-shadow: 0 10px 34px rgba(0, 0, 0, .5);
 }
@@ -1416,7 +1417,7 @@ select optgroup { color: var(--muted); font-style: normal; }
 .bingo-result.won { border-color: var(--gold); box-shadow: 0 0 22px rgba(255, 196, 61, .25); }
 .bingo-result h2 { margin: 0 0 4px; font-family: var(--display); font-style: italic; text-transform: uppercase; color: var(--gold); }
 .bingo-result p { margin: 0 0 10px; }
-@media (max-width: 760px) { .bingo-panel { top: 120px; right: 50%; transform: translateX(50%); } }
+@media (max-width: 760px) { .bingo-panel { top: 120px; left: 50%; transform: translateX(-50%); max-height: calc(100vh - 260px); } }
 @media (prefers-reduced-motion: reduce) { .bingo-cell.flash, .bingo-burst-card { animation: none; } }
 
 /* ---------- Wanted ---------- */

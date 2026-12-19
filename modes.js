@@ -48,6 +48,7 @@
       color: ai(norm(car.color), COLORS),
       body: ai(norm(car.body), BODIES),
       year: y ? y[0] : 0,
+      taxi: car.taxi === true,
     };
   }
 
@@ -84,6 +85,8 @@
         if (v === 'old') return { id, type, label: 'Sortie avant 2000', icon: '🕰️', test: (f) => f.year > 0 && f.year < 2000 };
         if (v === 'new') return { id, type, label: 'Sortie après 2020', icon: '🆕', test: (f) => f.year >= 2020 };
         return null;
+      case 'taxi':
+        return { id, type, label: 'Un taxi', icon: '🚕', test: (f) => !!f.taxi };
       case 'model': {
         const c = CARDEX && CARDEX.CARS.find((x) => x.id === v);
         return c && { id, type, label: c.name, icon: '🎯', test: (f) => f.id === v };
@@ -139,10 +142,34 @@
     full: { name: 'Grille complète', desc: 'toutes les cases' },
     max: { name: 'Maximum de cases', desc: 'le plus de cases avant la fin du chrono' },
   };
-  function bingoGrid(variant, size, seed) {
+  // Cases faciles selon le pays de la destination (1 ou 2 au début de la grille), le reste vient de la variante
+  const LOCAL_EASY = {
+    us: ['taxi:1', 'country:us', 'body:pickup', 'brand:ford', 'brand:chevrolet', 'brand:tesla'],
+    gb: ['taxi:1', 'country:gb', 'brand:landrover', 'brand:mini'],
+    jp: ['taxi:1', 'country:jp', 'brand:toyota', 'body:citadine'],
+    fr: ['country:fr', 'brand:renault', 'brand:peugeot', 'body:citadine'],
+    de: ['country:de', 'brand:volkswagen', 'brand:mercedes', 'brand:bmw'],
+    it: ['country:it', 'brand:fiat', 'body:citadine'],
+    es: ['taxi:1', 'brand:seat', 'body:citadine'],
+    mc: ['cat:luxe', 'brand:ferrari', 'value:100000'],
+    ae: ['taxi:1', 'cat:luxe', 'body:suv', 'value:100000'],
+    cn: ['taxi:1', 'body:suv', 'body:berline'],
+    kr: ['taxi:1', 'country:kr', 'brand:hyundai', 'brand:kia'],
+    ch: ['country:de', 'body:suv', 'value:100000'],
+    ca: ['country:us', 'body:pickup', 'body:suv'],
+    au: ['country:jp', 'body:pickup', 'body:suv'],
+  };
+  function localEasy(country, r) {
+    const list = (LOCAL_EASY[String(country || '').toLowerCase()] || []).filter((id) => criterion(id));
+    if (!list.length) return [];
+    const a = shuffle(list, r);
+    return a.slice(0, a.length > 2 && r() < 0.5 ? 1 : 2);
+  }
+  function bingoGrid(variant, size, seed, country) {
     const v = BINGO_VARIANTS[variant] || BINGO_VARIANTS.classic;
     const n = size === 4 ? 4 : 3;
-    const pool = shuffle(v.pool.filter((id) => criterion(id)), rng(`${variant}|${n}|${seed}`));
+    const easy = localEasy(country, rng(`local|${country}|${seed}`));
+    const pool = easy.concat(shuffle(v.pool.filter((id) => criterion(id) && !easy.includes(id)), rng(`${variant}|${n}|${seed}`)));
     // pas deux cases du même type côte à côte en trop grand nombre : on alterne un peu les types
     const out = [], byType = {};
     for (const id of pool) {
@@ -152,7 +179,9 @@
       if (out.length === n * n) break;
     }
     for (const id of pool) { if (out.length === n * n) break; if (!out.includes(id)) out.push(id); }
-    return { variant, size: n, seed: String(seed), cells: out.map((id) => ({ id, shot: null })) };
+    // cases locales placées au hasard dans la grille (pas toujours en haut à gauche)
+    const cells = shuffle(out, rng(`place|${seed}`));
+    return { variant, size: n, seed: String(seed), country: country || '', cells: cells.map((id) => ({ id, shot: null })) };
   }
   // Lignes, colonnes et diagonales (indices des cases)
   function bingoLines(n) {
@@ -541,7 +570,7 @@
   const duelBingoScore = (grid) => { const st = bingoState(grid); return st.filled * 10 + st.lines * 30; };
   const duelWantedScore = (foundLeftMs) => (foundLeftMs == null ? 0 : 100 + Math.max(0, Math.floor(foundLeftMs / 1000)));
 
-  const api = { COLORS, BODIES, COUNTRY_ADJ, facts, criterion, meets, rng, shuffle, BINGO_VARIANTS, BINGO_GOALS, bingoGrid, bingoLines, bingoState, bingoWon, bingoApply, WANTED, wantedPick, wantedHints, wantedMatch, MISSIONS, dayKey, weekKey, periodEnd, ensureMissions, missionEvent, missionState, DIFF, COLLECTIONS, collectionState, checkCollections, DAILY_THEMES, DAILY_POINTS, dailyChallenge, dailyScore, dailyBegin, dailyFinish, dayBefore, CONTRACT_MAX, contractPeriod, contractOffers, contractState, contractAccept, contractDrop, contractEvent, duelWantedPick, duelBingoScore, duelWantedScore };
+  const api = { COLORS, BODIES, COUNTRY_ADJ, LOCAL_EASY, facts, criterion, meets, rng, shuffle, BINGO_VARIANTS, BINGO_GOALS, bingoGrid, bingoLines, bingoState, bingoWon, bingoApply, WANTED, wantedPick, wantedHints, wantedMatch, MISSIONS, dayKey, weekKey, periodEnd, ensureMissions, missionEvent, missionState, DIFF, COLLECTIONS, collectionState, checkCollections, DAILY_THEMES, DAILY_POINTS, dailyChallenge, dailyScore, dailyBegin, dailyFinish, dayBefore, CONTRACT_MAX, contractPeriod, contractOffers, contractState, contractAccept, contractDrop, contractEvent, duelWantedPick, duelBingoScore, duelWantedScore };
   root.MODES = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

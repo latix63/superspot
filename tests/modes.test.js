@@ -235,3 +235,13 @@ t('Bingo et Wanted en duel', () => {
   assert.strictEqual(M.duelBingoScore(g), 0);
 });
 console.log(`${n} groupes de tests OK`);
+t('Bingo : cases faciles selon le pays de la destination', () => {
+  for (let i = 0; i < 20; i++) {
+    const g = M.bingoGrid('classic', 3, 'ny' + i, 'US');
+    assert.strictEqual(g.cells.length, 9);
+    assert.ok(g.cells.some((c) => M.LOCAL_EASY.us.includes(c.id)));
+    assert.strictEqual(new Set(g.cells.map((c) => c.id)).size, 9);
+  }
+  assert.ok(M.meets('taxi:1', M.facts(car('Toyota', 'Camry', { taxi: true }))));
+  assert.ok(!M.meets('taxi:1', M.facts(car('Toyota', 'Camry'))));
+});

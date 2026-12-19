@@ -1693,12 +1693,13 @@ Ajoute aussi au JSON "rarete", "categorie" et "pays", pour classer le modèle da
 - "pays" : code ISO à 2 lettres du pays d'origine de la marque (ex. fr, de, jp, us).
 - "couleur" : couleur principale de la carrosserie, un mot parmi rouge, noir, blanc, gris (argent compris), bleu, jaune, orange, vert, marron (beige compris), violet, rose.
 - "carrosserie" : un mot parmi citadine, berline, break, coupe, cabriolet (roadster, spider, targa ou capote compris), suv (4×4 compris), pickup, monospace, utilitaire.
+- "taxi" : true seulement si c'est clairement un taxi (enseigne lumineuse, livrée ou marquage taxi visibles), sinon false.
 S'il n'y a aucune voiture nette, réponds {"found": false}.`;
 let geminiState = 'unknown'; // 'ok' | 'off' (API non activée) | 'unknown'
 let geminiWarned = false;
 
 // Prompt court pour le modèle léger : pas de raisonnement écrit, juste l'identification (réponse quasi instantanée)
-const GEMINI_FAST_PROMPT = `Identifie la voiture nette au centre, sinon la plus grande, par ses feux, calandre, vitres, proportions et silhouette malgré le floutage. Distingue les modèles proches, générations et restylages par les détails visibles. Ne devine pas une finition ni une génération incertaine ; réduis la confiance si plusieurs modèles sont plausibles. JSON uniquement. Champs : found (booléen), brand, model, generation (code), years (années), confidence (0 à 1), couleur (rouge, noir, blanc, gris, bleu, jaune, orange, vert, marron, violet, rose), carrosserie (citadine, berline, break, coupe, cabriolet, suv, pickup, monospace, utilitaire), cote_eur (entier, valeur actuelle en Europe en bon état, prix neuf si récent, collection si rare). Laisse vides les détails inconnus. Sans voiture nette : {"found":false}.`;
+const GEMINI_FAST_PROMPT = `Identifie la voiture nette au centre, sinon la plus grande, par ses feux, calandre, vitres, proportions et silhouette malgré le floutage. Distingue les modèles proches, générations et restylages par les détails visibles. Ne devine pas une finition ni une génération incertaine ; réduis la confiance si plusieurs modèles sont plausibles. JSON uniquement. Champs : found (booléen), brand, model, generation (code), years (années), confidence (0 à 1), couleur (rouge, noir, blanc, gris, bleu, jaune, orange, vert, marron, violet, rose), carrosserie (citadine, berline, break, coupe, cabriolet, suv, pickup, monospace, utilitaire), cote_eur (entier, valeur actuelle en Europe en bon état, prix neuf si récent, collection si rare), taxi (true seulement si enseigne, livrée ou marquage taxi visibles). Laisse vides les détails inconnus. Sans voiture nette : {"found":false}.`;
 
 // Une seule image simple pour l’aperçu, Flash-Lite et le secours de la HD.
 const plainShots = new WeakMap();
@@ -1781,6 +1782,7 @@ function geminiLabel(j) {
     cat: String(j.categorie || '').trim().toLowerCase().slice(0, 12),
     country: String(j.pays || '').trim().toLowerCase().slice(0, 2),
     color: String(j.couleur || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').slice(0, 12),
+    taxi: j.taxi === true,
     body: String(j.carrosserie || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '').slice(0, 12),
   };
 }
