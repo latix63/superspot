@@ -26,6 +26,7 @@
 
   // ---------- Ce qu'on sait d'une voiture reconnue ----------
   // car = résultat Gemini (brand, model, years, value, rarity, cat, country, color, body, confidence)
+  const FAMILY_ALSO = { 'mini-cooper': /cooper|clubman|hatch|cabrio|convertible|\bone\b/ };
   function facts(car) {
     if (!car || car.status && car.status !== 'ok') return null;
     if ((+car.confidence || 0) < 0.5 || !car.brand) return null;
@@ -100,7 +101,8 @@
       case 'family': { // un modèle et ses versions (porsche-911 accepte la 911 GT3 RS)
         const c = CARDEX && CARDEX.CARS.find((x) => x.id === v);
         const more = c && CARDEX.CARS.some((x) => x.id.startsWith(v + '-'));
-        return c && { id, type, label: more ? `${c.brandName} ${c.model.replace(/ (Carrera|Italia|GTB)$/, '')} (toutes versions)` : c.name, icon: '🎯', car: c, test: (f) => f.id === v || f.id.startsWith(v + '-') };
+        const also = FAMILY_ALSO[v]; // versions hors catalogue (Mini Clubman = une Mini Cooper)
+        return c && { id, type, label: more ? `${c.brandName} ${c.model.replace(/ (Carrera|Italia|GTB)$/, '')} (toutes versions)` : c.name, icon: '🎯', car: c, test: (f) => f.id === v || f.id.startsWith(v + '-') || !!(also && !f.id && f.brand === c.brand && also.test(f.name.toLowerCase())) };
       }
       default: return null;
     }
