@@ -2650,3 +2650,6 @@ body.puzzle-active #hud-film,body.puzzle-active #btn-select{display:none!importa
 
 /* CarDex — respiration entre le visuel et le nom du véhicule */
 .dex-card .dex-sil { margin-bottom: 8px; }
+
+/* Règles du jeu : texte justifié, sans modifier les autres panneaux. */
+#screen-home .home-modes details.rules > ul > li { text-align: justify; text-align-last: start; hyphens: auto; overflow-wrap: break-word; }
