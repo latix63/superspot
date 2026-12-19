@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=251">
+  <link rel="stylesheet" href="style.css?v=252">
 </head>
 <body>
 <!-- icônes (traits, couleur héritée) -->
@@ -20,6 +20,7 @@
     <symbol id="i-timed" viewBox="0 0 24 24"><circle cx="12" cy="14" r="7.5"/><path d="M12 14V10M9.5 2.5h5M12 2.5v4M19 6.5l1.5-1.5"/></symbol>
     <symbol id="i-world" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9S14.6 18.4 12 21C9.4 18.4 8.2 15.4 8.2 12S9.4 5.6 12 3z"/></symbol>
     <symbol id="i-bingo" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><path d="M10.6 12.2l1.1 1.1 1.9-2.1" stroke-width="1.6"/></symbol>
+    <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v5h2a2 2 0 1 1 0 4H3v5a2 2 0 0 0 2 2h5v-2a2 2 0 1 1 4 0v2h5a2 2 0 0 0 2-2v-5h-2a2 2 0 1 1 0-4h2V5a2 2 0 0 0-2-2h-5v2a1 1 0 0 1-2 0z"/></symbol>
     <symbol id="i-wanted" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></symbol>
     <symbol id="i-missions" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 3h6v3H9zM9 13l2 2 4-4.5"/></symbol>
     <symbol id="i-contracts" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8.5 7V5.5A2 2 0 0 1 10.5 3.5h3a2 2 0 0 1 2 2V7M3 12.5h18M11 12.5v2h2v-2"/></symbol>
@@ -109,10 +110,10 @@
           <button id="btn-start-daily" class="mode-card daily-btn" type="button"><span class="mc-ico"><svg class="ico"><use href="#i-daily"/></svg></span><span class="mc-txt"><b>Défi du jour <span class="mc-state" id="daily-state"></span></b><small>Le même lieu et le même thème pour tous, un essai par jour.</small></span></button>
           <button id="btn-start-duel" class="mode-card duel-btn" type="button"><span class="mc-ico"><svg class="ico"><use href="#i-duel"/></svg></span><span class="mc-txt"><b>Duel en direct <span class="mc-state" id="duel-state"></span></b><small>Affronte un ami en 3 manches de 5 minutes.</small></span></button>
           <button id="btn-start-timed" class="mode-card timed-btn" type="button"><span class="mc-ico"><svg class="ico"><use href="#i-timed"/></svg></span><span class="mc-txt"><b>Contre la montre <span class="mc-state" id="timed-state"></span></b><small>Prends tes 10 clichés avant la fin du chrono.</small></span></button>
-          <button id="btn-start-world" class="mode-card world-btn" type="button"><span class="mc-ico"><svg class="ico"><use href="#i-world"/></svg></span><span class="mc-txt"><b>Open World <span class="mc-state" id="world-state"></span></b><small>Pars de n'importe quelle adresse du monde.</small></span></button>
+          <button id="btn-start-puzzle" class="mode-card puzzle-btn" type="button"><span class="mc-ico" aria-hidden="true"><svg class="ico"><use href="#i-puzzle"/></svg></span><span class="mc-txt"><b>Puzzle Spot <span class="mc-state" id="puzzle-state">nouveau</span></b><small>Identifie le détail mystère et retrouve la voiture dans Street View.</small></span></button>
           <button id="btn-start-bingo" class="mode-card bingo-btn" type="button"><span class="mc-ico"><svg class="ico"><use href="#i-bingo"/></svg></span><span class="mc-txt"><b>Car Bingo <span class="mc-state" id="bingo-state"></span></b><small>Coche la grille avec les voitures que tu photographies.</small></span></button>
           <button id="btn-start-wanted" class="mode-card wanted-btn" type="button"><span class="mc-ico"><svg class="ico"><use href="#i-wanted"/></svg></span><span class="mc-txt"><b>Wanted <span class="mc-state" id="wanted-state"></span></b><small>Retrouve le véhicule recherché avant la fin du temps.</small></span></button>
-          <button id="btn-start-puzzle" class="mode-card puzzle-btn" type="button"><span class="mc-ico" aria-hidden="true">🧩</span><span class="mc-txt"><b>Puzzle Spot <span class="mc-state" id="puzzle-state">nouveau</span></b><small>Identifie le détail mystère et retrouve la voiture dans Street View.</small></span></button>
+          <button id="btn-start-world" class="mode-card world-btn" type="button"><span class="mc-ico"><svg class="ico"><use href="#i-world"/></svg></span><span class="mc-txt"><b>Open World <span class="mc-state" id="world-state"></span></b><small>Pars de n'importe quelle adresse du monde.</small></span></button>
         </div>
         <details class="rules">
           <summary>Règles du jeu</summary>
@@ -664,11 +665,11 @@
 <script src="plates.js?v=247" defer></script>
 <script src="gemini-quota.js?v=169" defer></script>
 <script src="showcase.js?v=249" defer></script>
-<script src="game.js?v=251" defer></script>
+<script src="game.js?v=252" defer></script>
 <script src="jury.js?v=169" defer></script>
 <script src="price-conv.js?v=167" defer></script>
 <script src="wikispec.js?v=167" defer></script>
-<script src="cardex-ui.js?v=251" defer></script>
+<script src="cardex-ui.js?v=252" defer></script>
 <script src="sync.js?v=244" defer></script>
 <script src="admin-media.js?v=167" defer></script>
 <script src="admin.js?v=184" defer></script>
