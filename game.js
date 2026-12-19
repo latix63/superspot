@@ -1999,6 +1999,7 @@ async function identifyCar(shot) {
     provisionalCars.set(shot, { ...car, value:0, status: 'ok', src: 'gemini' });
     refreshCarTags(shot);
     if (state.bingo && typeof bingoOnCar === 'function') bingoOnCar(shot, provisionalCars.get(shot)); // cases du Bingo dès l'aperçu
+    else if (state.wanted && typeof wantedOnCar === 'function') wantedOnCar(shot, provisionalCars.get(shot)); // Wanted aussi
     console.info('SuperSpot aperçu', shot.id, Math.round(performance.now() - start), 'ms');
   };
   if (!job.closed) {

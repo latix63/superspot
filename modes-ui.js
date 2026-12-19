@@ -348,12 +348,13 @@ function renderWantedPanel() {
     ${(w.hints || []).length ? `<ul class="wanted-hints">${w.hints.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}</div>
     <p class="bingo-foot muted small">${w.duel ? (w.found ? 'Trouvée ! Ton score de manche est fixé. Continue tes photos jusqu\'à la fin du chrono.' : 'Le plus rapide marque le plus : 100 points + 1 point par seconde restante quand Gemini la reconnaît.') : w.found ? 'Bien joué ! Choisis maintenant tes 3 meilleures photos.' : 'Photographie-la : dès que Gemini la reconnaît, la traque est gagnée. Supprime une photo ratée pour en reprendre une.'}</p>`;
 }
-function wantedOnCar(shot) {
+function wantedOnCar(shot, provisional) {
   const w = state.wanted;
+  const car = provisional || shot.car;
   renderTimedBar();
-  if (!w || w.found || !shot.car || shot.car.status !== 'ok' || shot.car.src !== 'gemini' || !state.shots.includes(shot)) return;
-  if (!MX.wantedMatch(w, shot.car)) return;
-  w.found = { shot: shot.id, label: shot.car.label, t: Date.now() };
+  if (!w || w.found || !car || car.status !== 'ok' || car.src !== 'gemini' || !state.shots.includes(shot)) return;
+  if (!MX.wantedMatch(w, car)) return;
+  w.found = { shot: shot.id, label: car.label || `${car.brand} ${car.model || ''}`.trim(), t: Date.now() };
   if (state.live) w.found.left = Math.max(0, state.live.endsAt - Date.now()); // duel : le temps restant compte
   if (!state.selected.includes(shot.id)) state.selected.unshift(shot.id); // la photo de la cible est déjà choisie
   state.selected = state.selected.slice(0, KEEP);
