@@ -108,20 +108,21 @@ function appendSpotGroups(sel, cls = 'og-cities') {
 // Liste déroulante maison (le <select> natif ne sait pas afficher d'images) : drapeaux et pays en intertitres.
 // Le <select> reste la source de vérité (valeur, événement change), il est seulement masqué.
 function cityPicker(sel) {
-  const wrap = el('div', 'cp');
-  sel.parentNode.insertBefore(wrap, sel);
-  wrap.appendChild(sel);
+  const existing = sel.parentElement.id === 'home-city-picker' ? sel.parentElement : null;
+  const wrap = existing || el('div', 'cp');
+  if (!existing) { sel.parentNode.insertBefore(wrap, sel); wrap.appendChild(sel); }
   sel.classList.add('cp-native');
   sel.tabIndex = -1;
   sel.setAttribute('aria-hidden', 'true');
-  const btn = el('button', 'cp-btn');
+  const btn = existing ? wrap.querySelector('.cp-btn') : el('button', 'cp-btn');
   btn.type = 'button';
+  btn.disabled = false;
   btn.setAttribute('aria-haspopup', 'listbox');
   btn.setAttribute('aria-expanded', 'false');
-  const panel = el('div', 'cp-panel');
+  const panel = existing ? wrap.querySelector('.cp-panel') : el('div', 'cp-panel');
   panel.setAttribute('role', 'listbox');
   panel.hidden = true;
-  wrap.append(btn, panel);
+  if (!existing) wrap.append(btn, panel);
   const spotFlag = (id) => { const sp = SPOTS.find((s) => s.id === id); return sp ? flagHtml(String(sp.country || '').toLowerCase()) : '<span class="flag flag-none">🎲</span>'; };
   const label = () => {
     const o = sel.options[sel.selectedIndex];
@@ -177,7 +178,7 @@ function cityPicker(sel) {
 
 function initHome() {
   const sel = $('#dest');
-  sel.appendChild(new Option('🎲 Aléatoire', 'random'));
+  if (!sel.options.length) sel.appendChild(new Option('🎲 Aléatoire', 'random'));
   appendSpotGroups(sel);
   cityPicker(sel);
 
@@ -4679,9 +4680,8 @@ function initHeroFan() {
   }
   if (document.readyState === 'complete') setTimeout(loadEggs, 800);
   else window.addEventListener('load', () => setTimeout(loadEggs, 800), { once: true });
-  all.forEach(c => { c.dataset.pos = 'off'; });
-  main.forEach((c, j) => { if (j) c.dataset.pos = '1'; });
-  place(main[0]);
+  all.forEach(c => { c.dataset.pos = c === main[0] ? '0' : 'off'; });
+  bgs.forEach((b,j)=>b.classList.toggle('on',j===all.indexOf(main[0])));
   clearInterval(timer);
   timer = setInterval(() => { if (!$('#screen-home').classList.contains('active') || document.hidden) return; next(); }, 3500);
 }
