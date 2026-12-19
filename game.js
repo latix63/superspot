@@ -442,9 +442,11 @@ function renderTimedBar() {
   const t = state.timed;
   if (state.live) return;
   const bar = $('#duel-bar');
-  const visible = !!t && $('#screen-game').classList.contains('active');
+  const hunt = huntMode() && typeof modeChipHtml === 'function';
+  const visible = (!!t || hunt) && $('#screen-game').classList.contains('active');
   bar.hidden = !visible;
   if (!visible) return;
+  if (!t) { bar.innerHTML = modeChipHtml(); return; } // sans chrono (Car Bingo illimité) : seulement le bouton de la grille
   const left = timedLeft();
   const low = !t.over && left <= 15000;
   bar.innerHTML = `<span class="clock${low ? ' low' : ''}">${t.pausedAt ? '⏸ ' : ''}${t.over ? '0:00' : fmtClock(left)}</span>
