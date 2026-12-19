@@ -1559,7 +1559,7 @@ select optgroup { color: var(--muted); font-style: normal; }
   .mode-box.bingo-wide { width: min(1040px, 100%); }
   .bingo-wide .mode-body { display: grid; grid-template-columns: 1fr 1.15fr; gap: 24px; align-items: stretch; }
   .bingo-wide .mode-bottom { margin-top: auto; }
-  .bingo-wide .bingo-preview { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+  .bingo-wide div.bingo-preview, .bingo-wide div.bingo-preview:hover { flex: 1; display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; }
   .bingo-wide .mode-col > :last-child { margin-bottom: 0; }
 }
 .mode-label { font-size: .74rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
@@ -1839,6 +1839,7 @@ select optgroup { color: var(--muted); font-style: normal; }
 .mode-card:focus-visible { outline: 2px solid rgba(var(--mc), .9); outline-offset: 2px; }
 .mode-card:active { transform: scale(.98); }
 /* Les cartes d'aperçu des fenêtres Bingo et Wanted (div.mode-card) ne prennent pas le style des boutons de l'accueil */
+div.mode-card:hover { border-color: rgba(var(--mc), .28); background: linear-gradient(135deg, rgba(var(--mc), .1), rgba(var(--mc), .02) 60%), #16181d; }
 div.mode-card, div.mode-card:hover, div.mode-card:active { display: block; flex: none; min-height: 0; padding: 12px; cursor: default; text-align: center; transform: none; }
 .mc-ico { flex: none; width: 46px; height: 46px; display: grid; place-items: center; font-size: 1.5rem; border-radius: 12px; background: rgba(var(--mc), .14); border: 1px solid rgba(var(--mc), .3); }
 .mc-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
