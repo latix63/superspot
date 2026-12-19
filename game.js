@@ -4408,8 +4408,8 @@ async function renderRanking(ch) {
 function plateHtml(name) {
   const live = state.live;
   const cc = name === state.name ? myPlate() : live && live.opp && name === live.opp.name ? live.opp.plate : 'FR';
-  const d = plateDeco(cc);
-  return `<span class="${d.cls} plate-name">${d.left}<b>${esc(name)}</b>${d.right}${d.extra}</span>`;
+  const d = plateDeco(cc, name);
+  return `<span class="${d.cls} plate-name">${d.left}${d.seal}<b>${esc(name)}</b>${d.right}${d.extra}</span>`;
 }
 // Choix de la plaque dans les Réglages : une par pays des destinations
 function renderPlatePicker() {
@@ -4419,7 +4419,7 @@ function renderPlatePicker() {
   const txt = ($('#player-name').value.trim() || 'SUPERSPOT').slice(0, 9);
   const name = (cc) => PLATES[cc].label || spotCountry(cc);
   box.innerHTML = Object.keys(PLATES).sort((a, b) => (a === 'FR' ? -1 : b === 'FR' ? 1 : name(a).localeCompare(name(b), LANG)))
-    .map((cc) => { const d = plateDeco(cc); return `<button type="button" class="pp-opt${cc === cur ? ' on' : ''}" data-cc="${cc}" role="radio" aria-checked="${cc === cur}"><span class="${d.cls} plate-name">${d.left}<b>${esc(txt)}</b>${d.right}${d.extra}</span><small>${esc(name(cc))}</small></button>`; }).join('');
+    .map((cc) => { const d = plateDeco(cc, txt); return `<button type="button" class="pp-opt${cc === cur ? ' on' : ''}" data-cc="${cc}" role="radio" aria-checked="${cc === cur}"><span class="${d.cls} plate-name">${d.left}${d.seal}<b>${esc(txt)}</b>${d.right}${d.extra}</span><small>${esc(name(cc))}</small></button>`; }).join('');
 }
 function choosePlate(cc) {
   if (!plateCode(cc)) return;

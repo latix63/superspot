@@ -2619,3 +2619,16 @@ body[data-screen="screen-game"]:has(#hud-year:not([hidden])) #duel-bar { top: 10
 
 /* Langue : drapeau seul */
 #lang-code { display: none; }
+
+/* Plaques fidèles (19/12/2026) : bande droite FR/IT, pastilles DE, deux lignes SA, bande UK */
+.pl-rb .plate-r { width: var(--band, 26px); background: #0039a6; color: #fff; border-radius: 0 4px 4px 0; flex-direction: column; font-family: var(--ui); font-weight: 800; font-size: .55rem; line-height: 1; gap: 1px; padding-top: 3px; justify-content: flex-end; padding-bottom: 3px; }
+.pl-FR .plate-r::before { content: ''; width: 12px; height: 9px; border-radius: 2px; background: linear-gradient(135deg, #f6c400 0 40%, #e2001a 40% 70%, #fff 70%); }
+.pl-rb .plate-r small { font-size: .5rem; font-weight: 700; }
+.plate-seal { flex: none; display: flex; flex-direction: column; gap: 2px; margin-left: 6px; font-style: normal; }
+.plate-seal b { display: block; width: 9px; height: 9px; border-radius: 50%; }
+.plate-seal b:first-child { background: conic-gradient(#3a8f3a 0 25%, #d9b100 0 50%, #2266cc 0 75%, #c33 0); }
+.plate-seal b:last-child { background: radial-gradient(circle, #c9a000 30%, #888 32% 60%, #ccc 62%); }
+.pl-SA .plate-ar { position: absolute; top: 1px; left: 6px; right: 32px; text-align: center; font-style: normal; font-weight: 700; font-size: .62rem; line-height: 1; color: #111; direction: rtl; pointer-events: none; white-space: nowrap; overflow: hidden; }
+.pl-SA input, .pl-SA > b:not(.pl-ico) { padding-top: 9px !important; }
+.pl-gb .plate-eu { background: transparent; color: #111; justify-content: center; gap: 2px; padding: 0; font-size: .5rem; }
+.uk-flag { width: 15px; height: 9px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 30'%3E%3CclipPath id='t'%3E%3Cpath d='M30,15h30v15zv15h-30zh-30v-15zv-15h30z'/%3E%3C/clipPath%3E%3Cpath d='M0,0v30h60v-30z' fill='%23012169'/%3E%3Cpath d='M0,0 60,30M60,0 0,30' stroke='%23fff' stroke-width='6'/%3E%3Cpath d='M0,0 60,30M60,0 0,30' clip-path='url(%23t)' stroke='%23C8102E' stroke-width='4'/%3E%3Cpath d='M30,0v30M0,15h60' stroke='%23fff' stroke-width='10'/%3E%3Cpath d='M30,0v30M0,15h60' stroke='%23C8102E' stroke-width='6'/%3E%3C/svg%3E") center / cover; }
