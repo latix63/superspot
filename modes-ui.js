@@ -28,7 +28,7 @@ function onSeg(sel, fn) {
 function fillDest(sel, recommended = [], imposed = false) {
   const box = $(sel);
   box.innerHTML = '';
-  for (const id of recommended) { const sp = spotById(id); if (sp) box.appendChild(new Option(`⭐ ${imposed ? '' : 'Conseillé : '}${sp.name} — ${sp.place}`, id)); }
+  for (const id of recommended) { const sp = spotById(id); if (sp) box.appendChild(new Option(`⭐ ${imposed ? '' : 'Conseillé : '}${sp.name}`, id)); }
   if (imposed) { box.value = recommended[0] || ''; return; }
   const home = $('#dest');
   const homeTxt = home.value === 'random' ? 'aléatoire' : home.value === 'world' ? 'aléatoire' : home.options[home.selectedIndex].text;

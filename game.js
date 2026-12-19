@@ -101,7 +101,7 @@ function appendSpotGroups(sel, cls = 'og-cities') {
     const og = document.createElement('optgroup');
     og.label = g.name;
     og.className = cls;
-    for (const s of g.spots) og.appendChild(new Option(`${s.name}${s.st ? ', ' + s.st : ''} — ${s.place}`, s.id));
+    for (const s of g.spots) og.appendChild(new Option(`${s.name}${s.st ? ', ' + s.st : ''}`, s.id));
     sel.appendChild(og);
   }
 }
@@ -2240,8 +2240,8 @@ function renderTravelMenu() {
     const cur = state.spot && s.id === state.spot.id;
     // lieu Open World : la ville en titre, la rue dessous (« Castelnau-le-Lez · 1560 Avenue de l'Europe »)
     const title = s.world ? (s.place.split(',')[0].trim() || s.name) : (s.st ? `${s.name}, ${s.st}` : s.name);
-    const sub = s.world ? s.name : s.place;
-    const b = el('button', 'travel-row' + (cur ? ' current' : '') + extra, `<b>${esc(title)}</b><small>${s.world ? '📍 ' : ''}${esc(sub)}</small>${cur ? '<i>ici</i>' : ''}`);
+    const sub = s.world ? s.name : ''; // villes : pas de quartier affiché (départ aléatoire)
+    const b = el('button', 'travel-row' + (cur ? ' current' : '') + extra, `<b>${esc(title)}</b>${sub ? `<small>${s.world ? '📍 ' : ''}${esc(sub)}</small>` : ''}${cur ? '<i>ici</i>' : ''}`);
     b.addEventListener('click', () => { closeTravelMenu(); if (!cur) travelTo(s); });
     return b;
   };
