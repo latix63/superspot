@@ -242,3 +242,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - v228 : fenêtre Car Bingo, plus de changement d'affichage de « Ta grille » au survol.
 - v229 : fenêtre Car Bingo en 4×4, Destination remonte sous « Pour gagner » (3×3 inchangé).
 - v230 : Car Bingo, cases cochées dès le premier résultat rapide de Gemini (aperçu), puis recalculées avec le résultat définitif.
+- v231 : Car Bingo, cases locales plus nombreuses (2 en 3×3, 3 en 4×4) avec les marques les plus vues par pays (USA : Ford, Chevrolet, Jeep, Tesla, Toyota, Honda… ; Japon : Toyota, Honda, Nissan, Mazda…) ; Honda, Nissan, Hyundai, Kia, Chevrolet, Jeep ajoutés à la grille Classique ; bouton de la grille toujours visible en partie sans chrono.

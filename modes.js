@@ -119,7 +119,7 @@
   const BINGO_VARIANTS = {
     classic: { hardMax: 1, name: 'Classique', desc: 'Un peu de tout : marques, couleurs, carrosseries, valeur.', pool: [
       'brand:ferrari', 'brand:porsche', 'brand:mercedes', 'brand:bmw', 'brand:audi', 'brand:landrover', 'brand:tesla', 'brand:volkswagen', 'brand:mini',
-      'brand:renault', 'brand:peugeot', 'brand:toyota',
+      'brand:renault', 'brand:peugeot', 'brand:toyota', 'brand:honda', 'brand:nissan', 'brand:hyundai', 'brand:kia', 'brand:chevrolet', 'brand:jeep',
       'color:rouge', 'color:noir', 'color:blanc', 'color:bleu', 'color:jaune', 'color:gris',
       'body:cabriolet', 'body:suv', 'body:coupe', 'body:break', 'body:citadine', 'body:monospace', 'body:utilitaire',
       'under:10000', 'under:20000', 'country:fr',
@@ -152,26 +152,36 @@
   };
   // Cases faciles selon le pays de la destination (1 ou 2 au début de la grille), le reste vient de la variante
   const LOCAL_EASY = {
-    us: ['taxi:1', 'country:us', 'body:pickup', 'brand:ford', 'brand:chevrolet', 'brand:tesla'],
-    gb: ['taxi:1', 'country:gb', 'brand:landrover', 'brand:mini'],
-    jp: ['taxi:1', 'country:jp', 'brand:toyota', 'body:citadine'],
-    fr: ['country:fr', 'brand:renault', 'brand:peugeot', 'body:citadine'],
-    de: ['country:de', 'brand:volkswagen', 'brand:mercedes', 'brand:bmw'],
-    it: ['country:it', 'brand:fiat', 'body:citadine'],
-    es: ['taxi:1', 'brand:seat', 'body:citadine'],
-    mc: ['cat:luxe', 'brand:ferrari', 'value:100000'],
-    ae: ['taxi:1', 'cat:luxe', 'body:suv', 'value:100000'],
-    cn: ['taxi:1', 'body:suv', 'body:berline'],
-    kr: ['taxi:1', 'country:kr', 'brand:hyundai', 'brand:kia'],
-    ch: ['country:de', 'body:suv', 'value:100000'],
-    ca: ['country:us', 'body:pickup', 'body:suv'],
-    au: ['country:jp', 'body:pickup', 'body:suv'],
+    us: ['taxi:1', 'country:us', 'body:pickup', 'brand:ford', 'brand:chevrolet', 'brand:tesla', 'brand:jeep', 'brand:dodge', 'brand:ram', 'brand:gmc', 'brand:toyota', 'brand:honda', 'brand:nissan'],
+    ca: ['country:us', 'body:pickup', 'brand:ford', 'brand:chevrolet', 'brand:ram', 'brand:toyota', 'brand:honda', 'brand:hyundai'],
+    jp: ['taxi:1', 'country:jp', 'brand:toyota', 'brand:honda', 'brand:nissan', 'brand:mazda', 'brand:suzuki', 'brand:daihatsu', 'brand:subaru', 'brand:lexus', 'body:citadine'],
+    kr: ['taxi:1', 'country:kr', 'brand:hyundai', 'brand:kia', 'brand:genesis'],
+    cn: ['taxi:1', 'brand:byd', 'brand:volkswagen', 'brand:toyota', 'brand:honda', 'body:suv'],
+    hk: ['taxi:1', 'brand:toyota', 'brand:lexus', 'brand:honda', 'brand:tesla', 'brand:mercedes'],
+    mo: ['taxi:1', 'brand:toyota', 'brand:lexus', 'brand:honda', 'brand:nissan', 'brand:mercedes'],
+    sg: ['taxi:1', 'brand:toyota', 'brand:honda', 'brand:hyundai', 'brand:tesla', 'brand:mercedes'],
+    my: ['brand:perodua', 'brand:proton', 'brand:toyota', 'brand:honda', 'country:jp'],
+    ae: ['taxi:1', 'brand:toyota', 'brand:nissan', 'brand:lexus', 'brand:landrover', 'cat:luxe', 'body:suv'],
+    sa: ['brand:toyota', 'brand:nissan', 'brand:lexus', 'brand:hyundai', 'body:suv', 'body:pickup'],
+    qa: ['brand:toyota', 'brand:nissan', 'brand:lexus', 'brand:landrover', 'body:suv'],
+    kw: ['brand:toyota', 'brand:nissan', 'brand:lexus', 'brand:chevrolet', 'body:suv'],
+    gb: ['taxi:1', 'country:gb', 'brand:landrover', 'brand:mini', 'brand:jaguar', 'brand:ford'],
+    fr: ['country:fr', 'brand:renault', 'brand:peugeot', 'brand:citroen', 'brand:dacia', 'body:citadine'],
+    de: ['country:de', 'brand:volkswagen', 'brand:mercedes', 'brand:bmw', 'brand:audi', 'brand:opel'],
+    it: ['country:it', 'brand:fiat', 'brand:alfaromeo', 'brand:lancia', 'body:citadine'],
+    es: ['taxi:1', 'brand:seat', 'brand:cupra', 'brand:renault', 'brand:peugeot', 'body:citadine'],
+    ch: ['brand:tesla', 'brand:audi', 'brand:skoda', 'brand:volkswagen', 'brand:mercedes'],
+    be: ['brand:peugeot', 'brand:renault', 'brand:volkswagen', 'brand:bmw', 'brand:audi'],
+    mc: ['cat:luxe', 'brand:ferrari', 'brand:rollsroyce', 'brand:bentley', 'value:100000'],
+    za: ['brand:toyota', 'brand:volkswagen', 'brand:ford', 'body:pickup'],
+    au: ['brand:toyota', 'brand:ford', 'brand:mazda', 'brand:hyundai', 'body:pickup'],
+    az: ['brand:lada', 'brand:toyota', 'brand:mercedes', 'brand:hyundai'],
   };
-  function localEasy(country, r) {
+
+  // 2 cases locales en 3×3, 3 en 4×4 (marques les plus vues sur place, taxi, origine…)
+  function localEasy(country, r, n = 3) {
     const list = (LOCAL_EASY[String(country || '').toLowerCase()] || []).filter((id) => criterion(id));
-    if (!list.length) return [];
-    const a = shuffle(list, r);
-    return a.slice(0, a.length > 2 && r() < 0.5 ? 1 : 2);
+    return shuffle(list, r).slice(0, n === 4 ? 3 : 2);
   }
   // cases « difficiles » (luxe, supercar, grosse cote…) limitées pour que la grille reste faisable dans une rue normale
   const HARD = /^(brand:(ferrari|lamborghini|mclaren|rollsroyce|bentley|astonmartin)|cat:(super|hyper|luxe)|value:([2-9]\d{5}|\d{7,})|rarity:[RELM])$/;
@@ -189,7 +199,7 @@
   function bingoGrid(variant, size, seed, country) {
     const v = BINGO_VARIANTS[variant] || BINGO_VARIANTS.classic;
     const n = size === 4 ? 4 : 3;
-    const easy = localEasy(country, rng(`local|${country}|${seed}`));
+    const easy = localEasy(country, rng(`local|${country}|${seed}`), n);
     let hard = 0;
     const rest = shuffle(v.pool.filter((id) => criterion(id) && !easy.includes(id)), rng(`${variant}|${n}|${seed}`))
       .filter((id) => v.hardMax == null || !HARD.test(id) || ++hard <= v.hardMax * (n === 4 ? 2 : 1));
