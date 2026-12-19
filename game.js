@@ -101,7 +101,7 @@ function appendSpotGroups(sel, cls = 'og-cities') {
     const og = document.createElement('optgroup');
     og.label = g.name;
     og.className = cls;
-    for (const s of g.spots) og.appendChild(new Option(`${s.name} — ${s.place}`, s.id));
+    for (const s of g.spots) og.appendChild(new Option(`${s.name}${s.st ? ', ' + s.st : ''} — ${s.place}`, s.id));
     sel.appendChild(og);
   }
 }
@@ -903,7 +903,7 @@ function checkStuck() {
 
 function setHudSpot(spot) {
   state.spot = spot;
-  $('#hud-city').textContent = spot.name;
+  $('#hud-city').textContent = spot.st ? `${spot.name}, ${spot.st}` : spot.name;
   $('#hud-place').textContent = spot.place;
   sendStatus();
 }
@@ -2237,7 +2237,7 @@ function renderTravelMenu() {
   const row = (s, extra = '') => {
     const cur = state.spot && s.id === state.spot.id;
     // lieu Open World : la ville en titre, la rue dessous (« Castelnau-le-Lez · 1560 Avenue de l'Europe »)
-    const title = s.world ? (s.place.split(',')[0].trim() || s.name) : s.name;
+    const title = s.world ? (s.place.split(',')[0].trim() || s.name) : (s.st ? `${s.name}, ${s.st}` : s.name);
     const sub = s.world ? s.name : s.place;
     const b = el('button', 'travel-row' + (cur ? ' current' : '') + extra, `<b>${esc(title)}</b><small>${s.world ? '📍 ' : ''}${esc(sub)}</small>${cur ? '<i>ici</i>' : ''}`);
     b.addEventListener('click', () => { closeTravelMenu(); if (!cur) travelTo(s); });
