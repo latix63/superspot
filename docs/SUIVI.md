@@ -225,3 +225,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - Étiquette du modèle (planche-contact, aperçu) : nom complet avec la génération (« Renault Clio V (2019–) »), sur sa propre ligne dans la planche-contact (avant : « Volksw… ») ; clic = recherche Google « marque modèle génération année ». game.js et style.css `?v=211`.
 - Photo HD (1280 px) à tous les zooms : au téléobjectif le jeu prenait l'image simple de 640 px, pixellisée sur Ton garage. game.js ?v=212.
 - Planche-contact : photo entière visible, étiquette modèle + cote sous la photo (plus par-dessus), adresse en dessous ; « ? » de doute retiré du nom. game.js et style.css ?v=213.
+- Planche-contact : étiquette du modèle harmonisée (nom en gras, cote en pastille dorée, Google Lens en bouton contour à droite, séparateur avant l'adresse). style.css ?v=214.
