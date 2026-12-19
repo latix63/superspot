@@ -414,7 +414,7 @@ function renderShowcase() {
     const img = new Image();
     img.src = it.img; img.alt = it.car || it.city; img.loading = 'lazy'; img.decoding = 'async';
     f.appendChild(img);
-    f.appendChild(el('figcaption', '', `${it.car ? `<b>${esc(it.car)}</b>` : ''}<span>${it.addr ? `${esc(it.addr)}, ` : ''}${esc(it.city)}${it.at ? ` · ${new Date(it.at).toLocaleDateString(LOC, { day: 'numeric', month: 'short' })}` : ''}</span>`));
+    f.appendChild(el('figcaption', '', `${it.car ? `<b>${esc(String(it.car).replace(/\s*\?$/, ''))}</b>` : ''}<span>${it.addr ? `${esc(it.addr)}, ` : ''}${esc(it.city)}${it.at ? ` · ${new Date(it.at).toLocaleDateString(LOC, { day: 'numeric', month: 'short' })}` : ''}</span>`));
     grid.appendChild(f);
   }
 }
