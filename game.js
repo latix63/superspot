@@ -597,7 +597,7 @@ function initMinimap() {
   update();
 }
 
-const spotById = (id) => (typeof id === 'string' && id.startsWith('w|') ? parseWorldId(id) : null) || SPOTS.find((s) => s.id === id) || SPOTS[0];
+const spotById = (id) => (typeof id === 'string' && id.startsWith('w|') ? parseWorldId(id) : null) || SPOTS.find((s) => s.id === (id === 'roppongi' ? 'tokyo' : id)) || SPOTS[0];
 
 // ---------- Open World : n'importe quel endroit sur Terre ----------
 // L'identifiant contient tout (coordonnées + nom) : il passe tel quel dans les sauvegardes et les duels.
