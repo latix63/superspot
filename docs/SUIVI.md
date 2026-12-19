@@ -228,3 +228,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - Planche-contact : étiquette du modèle harmonisée (nom en gras, cote en pastille dorée, Google Lens en bouton contour à droite, séparateur avant l'adresse). style.css ?v=214.
 - v215 : planche-contact, modèle et années sur une seule ligne (texte réduit, « … » si trop long).
 - v216 : garage, une seule photo gardée = carte limitée à 760 px de large et centrée (image toujours en HD).
+- v217 : la version affichée = plus grand ?v des fichiers chargés (un changement CSS seul la fait aussi monter).
