@@ -2893,13 +2893,18 @@ async function saveShowcase(shots) {
   if (state.demo) return; // photos de démonstration : pas de vitrine
   const uid = window.CLOUD?.user?.uid;
   const fresh = [];
+  // identification encore en cours : on l'attend (20 s max) pour afficher le modèle sous la miniature
+  const t0 = Date.now();
+  while (shots.some((s) => s.car && s.car.status === 'pending') && Date.now() - t0 < 20000) await new Promise((r) => setTimeout(r, 400));
   for (const shot of shots) {
     try {
       const full = await photoCanvas(shot);
       const c = document.createElement('canvas');
       c.width = 480; c.height = Math.round(480 * full.height / full.width);
       c.getContext('2d').drawImage(full, 0, 0, c.width, c.height);
-      fresh.push({ img: c.toDataURL('image/jpeg', 0.72), city: shot.city || '', car: (shot.car && shot.car.label) || '', at: Date.now() });
+      const cp = captionParts(shot);
+      const ok = shot.car && shot.car.status === 'ok';
+      fresh.push({ img: c.toDataURL('image/jpeg', 0.72), city: cp.town || shot.city || '', addr: cp.street || '', car: ok ? carFullName(shot.car) : '', at: Date.now() });
     } catch (e) { /* image Google non exportable (CORS) : pas de miniature */ }
   }
   if (!fresh.length) return;
