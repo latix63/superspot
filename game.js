@@ -955,7 +955,7 @@ async function loadDestination(spot, starting) {
       // petit décalage aléatoire pour ne jamais apparaître exactement au même endroit
       // Open World : point exact au départ ; en duel, manches suivantes dans une autre rue à quelques centaines de mètres
       const spread = spot.world && state.live && state.live.round > 1 ? 0.004 : 0;
-      data = spot.fixedHeading != null ? await findPanorama(lat, lng) : spot.world ? await findPanorama(lat + rand(-spread, spread), lng + rand(-spread, spread), true) : await findPanorama(lat + rand(-0.0006, 0.0006), lng + rand(-0.0006, 0.0006));
+      data = spot.fixedHeading != null ? await findPanorama(lat, lng) : spot.world ? await findPanorama(lat + rand(-spread, spread), lng + rand(-spread, spread), true) : await findPanorama(lat + rand(-0.003, 0.003), lng + rand(-0.003, 0.003)); // ±300 m : départ différent à chaque partie
     }
     if (data && lv && !spot.world) lv.usedPts = [...(lv.usedPts || []), `${spot.id}|${[lat, lng]}`];
     if (data) break;
