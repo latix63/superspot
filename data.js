@@ -9,7 +9,7 @@
 // points  = plusieurs points de départ possibles (lat, lng), tirés au hasard.
 const SPOTS = [
   { id: 'monaco', name: 'Monaco', place: 'Place du Casino', country: 'MC', prestige: 1.3,
-    points: [[43.7393, 7.4278], [43.7347, 7.4214], [43.7405, 7.4290], [43.7462, 7.4352]] },
+    points: [[43.7393, 7.4278], [43.7347, 7.4214], [43.7405, 7.4290], [43.7462, 7.4352], [43.7386, 7.4262], [43.7409, 7.4315], [43.7366, 7.4268]] },
   { id: 'london', name: 'Londres', place: 'Knightsbridge & Mayfair', country: 'GB', prestige: 1.25,
     points: [[51.4995, -0.1633], [51.4952, -0.1593], [51.5072, -0.1527], [51.5098, -0.1459]] },
   { id: 'dubai', name: 'Dubaï', place: 'Downtown & JBR', country: 'AE', prestige: 1.25,
