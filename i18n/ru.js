@@ -991,5 +991,6 @@ I18N_SET({
  "Pas d'autre année de prise de vue ici.": "Здесь нет других лет съёмки.",
  "Un taxi": "Такси",
  "∞ Illimité": "∞ Без лимита",
- "sans chrono": "без таймера"
+ "sans chrono": "без таймера",
+ "Nouveau modèle au CarDex": "Новая модель в CarDex"
 });

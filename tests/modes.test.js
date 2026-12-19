@@ -245,3 +245,12 @@ t('Bingo : cases faciles selon le pays de la destination', () => {
   assert.ok(M.meets('taxi:1', M.facts(car('Toyota', 'Camry', { taxi: true }))));
   assert.ok(!M.meets('taxi:1', M.facts(car('Toyota', 'Camry'))));
 });
+t('Bingo : case « Nouveau modèle au CarDex »', () => {
+  const g = { cells: [{ id: 'new:1', shot: null }] };
+  const c = car('Porsche', '911');
+  const id = M.facts(c).id;
+  assert.ok(id);
+  assert.deepStrictEqual(M.bingoApply(g, 's1', c, true, [id]), []);
+  assert.deepStrictEqual(M.bingoApply(g, 's1', c, true, []), [0]);
+  for (const v of Object.values(M.BINGO_VARIANTS)) assert.ok(!v.pool.some((x) => x.startsWith('rarity:')));
+});

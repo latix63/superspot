@@ -986,5 +986,6 @@ I18N_SET({
  "Pas d'autre année de prise de vue ici.": "Hier gibt es kein anderes Aufnahmejahr.",
  "Un taxi": "Ein Taxi",
  "∞ Illimité": "∞ Unbegrenzt",
- "sans chrono": "ohne Zeitlimit"
+ "sans chrono": "ohne Zeitlimit",
+ "Nouveau modèle au CarDex": "Neues Modell im CarDex"
 });

@@ -992,5 +992,6 @@ I18N_SET({
  "Pas d'autre année de prise de vue ici.": "这里没有其他拍摄年份。",
  "Un taxi": "出租车",
  "∞ Illimité": "∞ 不限时",
- "sans chrono": "不限时"
+ "sans chrono": "不限时",
+ "Nouveau modèle au CarDex": "CarDex 新车型"
 });
