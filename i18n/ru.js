@@ -993,5 +993,9 @@ I18N_SET({
  "∞ Illimité": "∞ Без лимита",
  "sans chrono": "без таймера",
  "Nouveau modèle au CarDex": "Новая модель в CarDex",
- "Moins de {0}": "Дешевле {0}"
+ "Moins de {0}": "Дешевле {0}",
+ "Notes, prix, jury ou rareté": "Оценки, цена, жюри или редкость",
+ "N'importe où dans le monde": "В любой точке мира",
+ "La même grille pour vous deux": "Одна сетка на двоих",
+ "Le premier qui trouve la cible": "Кто первым найдёт цель"
 });

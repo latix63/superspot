@@ -1007,3 +1007,7 @@
 1005	sans chrono
 1006	Nouveau modèle au CarDex
 1007	Moins de {0}
+1008	Notes, prix, jury ou rareté
+1009	N'importe où dans le monde
+1010	La même grille pour vous deux
+1011	Le premier qui trouve la cible

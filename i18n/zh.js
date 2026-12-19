@@ -994,5 +994,9 @@ I18N_SET({
  "∞ Illimité": "∞ 不限时",
  "sans chrono": "不限时",
  "Nouveau modèle au CarDex": "CarDex 新车型",
- "Moins de {0}": "低于 {0}"
+ "Moins de {0}": "低于 {0}",
+ "Notes, prix, jury ou rareté": "评分、价格、评审或稀有度",
+ "N'importe où dans le monde": "世界任何地方",
+ "La même grille pour vous deux": "两人同一张表格",
+ "Le premier qui trouve la cible": "谁先找到目标"
 });

@@ -3348,6 +3348,11 @@ function showLobby() {
   $('#lobby-dest-field').hidden = !host;
   $('#lobby-rule-field').hidden = !host;
   $('#btn-duel-go').hidden = !host;
+  if (host && state.duelMode && !live.back) { // mode choisi avant de créer la salle
+    const m = state.duelMode; state.duelMode = null;
+    if (m === 'bingo' || m === 'wanted') $('#lobby-rule').value = m;
+    if (m === 'world' && !state.demo) { $('#lobby-dest').value = 'world'; onLobbyDest(); }
+  }
   updateDuelGo();
   window.renderLobbyInvite?.();
   if (live.back) {
@@ -4856,3 +4861,11 @@ function openRoomFromHash() {
 }
 addEventListener('hashchange', openRoomFromHash);
 openRoomFromHash();
+
+// Duel : cartes de mode (Classique / Open World / Car Bingo / Wanted) avant de créer la salle
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.duel-mode');
+  if (!b) return;
+  document.querySelectorAll('.duel-mode').forEach((x) => x.classList.toggle('on', x === b));
+  state.duelMode = b.dataset.mode === 'classic' ? null : b.dataset.mode;
+});

@@ -988,5 +988,9 @@ I18N_SET({
  "∞ Illimité": "∞ Unbegrenzt",
  "sans chrono": "ohne Zeitlimit",
  "Nouveau modèle au CarDex": "Neues Modell im CarDex",
- "Moins de {0}": "Unter {0}"
+ "Moins de {0}": "Unter {0}",
+ "Notes, prix, jury ou rareté": "Bewertung, Preis, Jury oder Seltenheit",
+ "N'importe où dans le monde": "Überall auf der Welt",
+ "La même grille pour vous deux": "Dasselbe Raster für beide",
+ "Le premier qui trouve la cible": "Wer das Ziel zuerst findet"
 });
