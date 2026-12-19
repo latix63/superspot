@@ -85,6 +85,10 @@
         if (v === 'old') return { id, type, label: 'Sortie avant 2000', icon: '🕰️', test: (f) => f.year > 0 && f.year < 2000 };
         if (v === 'new') return { id, type, label: 'Sortie après 2020', icon: '🆕', test: (f) => f.year >= 2020 };
         return null;
+      case 'under': {
+        const n = +v;
+        return n > 0 && { id, type, label: `Moins de ${fmtK(n)}`, icon: '🪙', test: (f) => f.value > 0 && f.value < n };
+      }
       case 'new':
         return { id, type, label: 'Nouveau modèle au CarDex', icon: '🆕', test: (f) => !!f.isNew };
       case 'taxi':
@@ -113,10 +117,12 @@
 
   // ---------- Car Bingo ----------
   const BINGO_VARIANTS = {
-    classic: { name: 'Classique', desc: 'Un peu de tout : marques, couleurs, carrosseries, valeur.', pool: [
+    classic: { hardMax: 1, name: 'Classique', desc: 'Un peu de tout : marques, couleurs, carrosseries, valeur.', pool: [
       'brand:ferrari', 'brand:porsche', 'brand:mercedes', 'brand:bmw', 'brand:audi', 'brand:landrover', 'brand:tesla', 'brand:volkswagen', 'brand:mini',
+      'brand:renault', 'brand:peugeot', 'brand:toyota',
       'color:rouge', 'color:noir', 'color:blanc', 'color:bleu', 'color:jaune', 'color:gris',
-      'body:cabriolet', 'body:suv', 'body:coupe', 'body:break',
+      'body:cabriolet', 'body:suv', 'body:coupe', 'body:break', 'body:citadine', 'body:monospace', 'body:utilitaire',
+      'under:10000', 'under:20000', 'country:fr',
       'value:100000', 'value:200000', 'era:old', 'era:new',
       'country:it', 'country:jp', 'country:us', 'country:gb', 'country:de', 'new:1', 'rarity:R', 'cat:super', 'cat:luxe'] },
     supercars: { name: 'Supercars', desc: 'Pour les quartiers chics : Monaco, Dubaï, Londres…', pool: [
@@ -171,7 +177,12 @@
     const v = BINGO_VARIANTS[variant] || BINGO_VARIANTS.classic;
     const n = size === 4 ? 4 : 3;
     const easy = localEasy(country, rng(`local|${country}|${seed}`));
-    const pool = easy.concat(shuffle(v.pool.filter((id) => criterion(id) && !easy.includes(id)), rng(`${variant}|${n}|${seed}`)));
+    // cases « difficiles » (luxe, supercar, grosse cote…) limitées pour que la grille reste faisable dans une rue normale
+    const HARD = /^(brand:(ferrari|lamborghini|mclaren|rollsroyce|bentley|astonmartin)|cat:(super|hyper|luxe)|value:([2-9]\d{5}|\d{7,})|rarity:[RELM])$/;
+    let hard = 0;
+    const rest = shuffle(v.pool.filter((id) => criterion(id) && !easy.includes(id)), rng(`${variant}|${n}|${seed}`))
+      .filter((id) => v.hardMax == null || !HARD.test(id) || ++hard <= v.hardMax * (n === 4 ? 2 : 1));
+    const pool = easy.concat(rest);
     // pas deux cases du même type côte à côte en trop grand nombre : on alterne un peu les types
     const out = [], byType = {};
     for (const id of pool) {

@@ -1006,3 +1006,4 @@
 1004	∞ Illimité
 1005	sans chrono
 1006	Nouveau modèle au CarDex
+1007	Moins de {0}
