@@ -3,7 +3,10 @@
 const GAME_VERSION = ((document.currentScript && document.currentScript.src.match(/[?&]v=(\d+)/)) || [])[1] || '';
 document.addEventListener('DOMContentLoaded', () => {
   const v = document.getElementById('app-version');
-  if (v && GAME_VERSION) v.textContent = `v${GAME_VERSION}`;
+  // Version affichée = plus grand ?v=N parmi les fichiers chargés (CSS ou JS)
+  const all = [...document.querySelectorAll('script[src],link[href]')].map(e => +(((e.src || e.href).match(/[?&]v=(\d+)/) || [])[1] || 0));
+  const max = Math.max(+GAME_VERSION || 0, ...all);
+  if (v && max) v.textContent = `v${max}`;
 });
 // =====================================================================
 //  SUPERSPOT — logique du jeu
