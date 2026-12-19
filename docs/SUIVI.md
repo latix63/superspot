@@ -238,3 +238,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - v224 : Car Bingo classique plus varié et plus faisable : voiture française, Renault, Peugeot, Toyota, citadine, monospace, utilitaire, « Moins de 10/20 k€ » ; 1 seule case difficile (luxe, supercar, >200 k€…) en 3×3, 2 en 4×4.
 - v225 : Car Bingo, joker (1 en 3×3, 2 en 4×4) en solo pour changer une case non cochée ; grille Marques limitée aussi.
 - v226 : fenêtre Car Bingo en 2 colonnes sur ordinateur (réglages à gauche, durée + grille + destination à droite).
+- v227 : fenêtre Car Bingo, Destination passée en bas de la colonne de gauche, alignée sur le bas de « Ta grille ».
