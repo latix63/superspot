@@ -253,3 +253,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 19/12/2026 (v239) : listes de destinations : ville seule (quartiers masqués).
 - 19/12/2026 (v240) : menu Destination de départ (liste personnalisée) : ville seule.
 - 19/12/2026 (v241) : Tokyo fusionné (Roppongi intégré aux points de Tokyo).
+- 19/12/2026 (v242) : +19 villes (Australie, Johannesbourg, Pays-Bas, Vancouver, Espagne) + points Séoul ; coordonnées approximatives.
