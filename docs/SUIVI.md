@@ -256,3 +256,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 19/12/2026 (v242) : +19 villes (Australie, Johannesbourg, Pays-Bas, Vancouver, Espagne) + points Séoul ; coordonnées approximatives.
 - 19/12/2026 (v243) : Duel en direct : cartes de mode (Classique, Open World, Car Bingo, Wanted) avant de créer la salle.
 - 19/12/2026 (v244) : Réglages : obturateur en haut, clés repliées si enregistrées, code SSP1 masqué si compte Google connecté.
+- 19/12/2026 (v245) : bouton langue = drapeau seul.

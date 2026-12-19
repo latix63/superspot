@@ -2616,3 +2616,6 @@ body[data-screen="screen-game"]:has(#hud-year:not([hidden])) #duel-bar { top: 10
 .keys-box > summary::before { content: '▸ '; }
 .keys-box[open] > summary::before { content: '▾ '; }
 .keys-box:not([open]) { margin-bottom: 8px; }
+
+/* Langue : drapeau seul */
+#lang-code { display: none; }
