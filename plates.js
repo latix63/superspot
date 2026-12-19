@@ -3,7 +3,7 @@
 const PLATE_STORAGE = 'superspot.plate';
 // left / right / top / bottom : décor autour du pseudo ; cls : style (couleurs, police)
 const PLATES = {
-  FR: { cls: 'pl-eu pl-rb', left: 'F', right: '<small>75</small>' },
+  FR: { cls: 'pl-eu pl-rb', left: 'F', right: '' },
   DE: { cls: 'pl-eu', left: 'D', seal: true },
   IT: { cls: 'pl-eu pl-rb', left: 'I', right: '<small>26</small>RM' },
   ES: { cls: 'pl-eu', left: 'E' },

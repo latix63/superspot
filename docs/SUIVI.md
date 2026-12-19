@@ -258,3 +258,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 19/12/2026 (v244) : Réglages : obturateur en haut, clés repliées si enregistrées, code SSP1 masqué si compte Google connecté.
 - 19/12/2026 (v245) : bouton langue = drapeau seul.
 - 19/12/2026 (v246) : plaques FR/IT bande droite, DE pastilles, SA deux lignes (arabe/latin), UK drapeau + UK, Suisse sans canton.
+- 19/12/2026 (v247) : plaque FR sans numéro de département.
