@@ -348,6 +348,7 @@ function readIdentity() {
 }
 
 function goHome() {
+  window.PuzzleSpot?.reset();
   leaveDuel();
   stopTimed();
   state.bingo = null;
@@ -366,6 +367,7 @@ function goHome() {
 const huntMode = () => !!(state.bingo || state.wanted || state.daily);
 
 async function startGame(timedMs, mode) {
+  window.PuzzleSpot?.reset();
   $('#home-error').textContent = '';
   closeModal('#modal-timed');
   if (!checkIdentity()) return false;
@@ -427,6 +429,7 @@ function stopTimed() {
   if (!state.live) $('#duel-bar').hidden = true;
 }
 function timedOver() {
+  if(window.PuzzleSpot?.active()){window.PuzzleSpot.finish(false);return;}
   const t = state.timed;
   t.over = true;
   renderTimedBar();
@@ -448,6 +451,7 @@ function renderTimedBar() {
   const visible = (!!t || hunt) && $('#screen-game').classList.contains('active');
   bar.hidden = !visible;
   if (!visible) return;
+  if(window.PuzzleSpot?.active()){bar.innerHTML=window.PuzzleSpot.clockHtml(t);return;}
   if (!t) { bar.innerHTML = modeChipHtml(); return; } // sans chrono (Car Bingo illimité) : seulement le bouton de la grille
   const left = timedLeft();
   const low = !t.over && left <= 15000;
@@ -499,7 +503,7 @@ async function beginSession({ spot, start, oppName }) {
 function applyMoveMode() {
   const fixed = !!state.noMove;
   // en duel, pas de changement de ville pendant une manche (l'hôte change de lieu entre les manches)
-  $('#hud-loc').classList.toggle('locked', fixed || !!state.live || !!state.daily);
+  $('#hud-loc').classList.toggle('locked', fixed || !!state.live || !!state.daily || !!window.PuzzleSpot?.active());
   closeTravelMenu();
   $('#btn-back-start').hidden = fixed;
   $('#hud-mode').hidden = !fixed;
@@ -1143,6 +1147,7 @@ function pickDate(it) {
 }
 function yearsOnPano() {
   const box = $('#hud-year');
+  if(window.PuzzleSpot?.active()){box.hidden=true;return;}
   clearTimeout(yearTimer);
   const request = ++yearRequest;
   box.hidden = state.demo || !state.pano || !!state.noMove;
@@ -1501,6 +1506,7 @@ function pressShutter() {
 }
 
 function shoot() {
+  if(window.PuzzleSpot?.active()) { window.PuzzleSpot.capture(); return; }
   if (state.shots.length >= MAX_SHOTS || anyModalOpen() || !state.spot) return;
   if (state.live && state.live.graceUsed) return; // plus de prises de vue après le chrono
   if (state.timed && state.timed.over) return;
@@ -2207,6 +2213,7 @@ function closeModal(sel) { $(sel).classList.remove('open'); }
 // ---------------------------------------------------------------------
 // Menu déroulant sous le nom de la ville : changer de ville, avec recherche
 function openTravel() {
+  if(window.PuzzleSpot?.active()){toast('Retrouve la voiture dans ce quartier.');return;}
   if (state.noMove || state.live) {
     toast(state.live ? 'En duel, on ne change pas de lieu pendant une manche.' : 'Mode « sans bouger » : pas de voyage.');
     return;
@@ -3075,6 +3082,7 @@ const SOLO_TTL = 6 * 60 * 60 * 1000; // une partie abandonnée depuis plus de 6 
 const SOLO_SCREENS = { 'screen-game': 'game', 'screen-select': 'select', 'screen-edit': 'edit' };
 
 function saveSolo() {
+  if(window.PuzzleSpot?.active())return;
   if (state.live || state.resuming) return;
   const screen = SOLO_SCREENS[document.body.dataset.screen];
   if (!screen || !state.spot) return;

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=248">
+  <link rel="stylesheet" href="style.css?v=251">
 </head>
 <body>
 <!-- icônes (traits, couleur héritée) -->
@@ -112,6 +112,7 @@
           <button id="btn-start-world" class="mode-card world-btn" type="button"><span class="mc-ico"><svg class="ico"><use href="#i-world"/></svg></span><span class="mc-txt"><b>Open World <span class="mc-state" id="world-state"></span></b><small>Pars de n'importe quelle adresse du monde.</small></span></button>
           <button id="btn-start-bingo" class="mode-card bingo-btn" type="button"><span class="mc-ico"><svg class="ico"><use href="#i-bingo"/></svg></span><span class="mc-txt"><b>Car Bingo <span class="mc-state" id="bingo-state"></span></b><small>Coche la grille avec les voitures que tu photographies.</small></span></button>
           <button id="btn-start-wanted" class="mode-card wanted-btn" type="button"><span class="mc-ico"><svg class="ico"><use href="#i-wanted"/></svg></span><span class="mc-txt"><b>Wanted <span class="mc-state" id="wanted-state"></span></b><small>Retrouve le véhicule recherché avant la fin du temps.</small></span></button>
+          <button id="btn-start-puzzle" class="mode-card puzzle-btn" type="button"><span class="mc-ico" aria-hidden="true">🧩</span><span class="mc-txt"><b>Puzzle Spot <span class="mc-state" id="puzzle-state">nouveau</span></b><small>Identifie le détail mystère et retrouve la voiture dans Street View.</small></span></button>
         </div>
         <details class="rules">
           <summary>Règles du jeu</summary>
@@ -403,7 +404,7 @@
 <!-- Barre du duel : chrono + progression de l'adversaire -->
 <div id="duel-bar" hidden></div>
 <!-- Car Bingo : grille pendant la partie, animation de Bingo -->
-<div id="bingo-panel" class="bingo-panel" hidden></div>
+<div id="bingo-panel" class="bingo-panel" hidden></div><aside id="puzzle-panel" hidden><div class="puzzle-head"><b>🧩 PUZZLE SPOT</b><button class="btn small" id="puzzle-min" type="button" aria-label="Réduire le panneau">−</button></div><div id="puzzle-panel-body"><p class="wanted-kicker">Détail mystère</p><img id="puzzle-detail" alt="Détail automobile à identifier"><p id="puzzle-hint-text"></p><button class="btn" id="puzzle-hint">💡 Indice (−20 %)</button><small id="puzzle-hint-count"></small><p id="puzzle-feedback" role="status"></p></div></aside>
 <div id="bingo-burst" class="bingo-burst" hidden></div>
 
 <!-- ============ MODALES ============ -->
@@ -520,6 +521,9 @@
   </div>
 </div>
 
+<div class="modal" id="modal-puzzle"><div class="modal-box mode-box"><header class="mode-head"><span class="mode-ico">🧩</span><div><h2>Puzzle Spot</h2><p class="mode-pitch">Un détail mystère. Une voiture à retrouver.</p></div></header><div class="mode-body"><div class="mode-field"><span class="mode-label">Difficulté</span><div class="seg" id="puzzle-diff"><button class="seg-btn on" data-diff="easy" type="button">Facile</button><button class="seg-btn" data-diff="normal" type="button">Normal</button><button class="seg-btn" data-diff="expert" type="button">Expert</button></div></div><p id="puzzle-available" class="muted small"></p><div class="wanted-card"><p class="wanted-kicker">Règles</p><p>5 minutes pour retrouver la voiture. 1 000 points de base, bonus de rapidité et de cadrage. Chaque indice réduit le score de 20 %.</p></div><button class="btn" id="puzzle-editor-open" type="button">Créer / importer des défis</button></div><p class="error" id="puzzle-error"></p><footer class="mode-foot"><button class="btn ghost" id="puzzle-cancel">Annuler</button><button class="btn primary" id="puzzle-go">Jouer</button></footer></div></div>
+<div class="modal" id="modal-puzzle-editor"><div class="modal-box mode-box"><header class="mode-head"><div><h2>Éditeur Puzzle Spot</h2><p class="mode-pitch">Crée un défi à partir d'une vraie voiture Street View.</p></div></header><div class="mode-body" id="puzzle-editor-body"><p class="muted small">Depuis une partie normale, cadre un détail de voiture puis utilise le bouton « Créer un puzzle » dans le menu Puzzle Spot. Tu peux aussi importer un catalogue JSON.</p><label class="field"><span>Panorama cible</span><input id="puzzle-pano" placeholder="Identifiant panorama"></label><label class="field"><span>Modèle CarDex (ID)</span><input id="puzzle-car" list="puzzle-cars" placeholder="Choisir le modèle"><datalist id="puzzle-cars"></datalist></label><div class="puzzle-fields"><label class="field"><span>Latitude</span><input id="puzzle-lat" type="number" step="any"></label><label class="field"><span>Longitude</span><input id="puzzle-lng" type="number" step="any"></label><label class="field"><span>Orientation</span><input id="puzzle-heading" type="number" step="any"></label><label class="field"><span>Inclinaison</span><input id="puzzle-pitch" type="number" step="any"></label><label class="field"><span>Zoom détail (FOV)</span><input id="puzzle-fov" type="number" min="10" max="40" value="15"></label><label class="field"><span>Difficulté</span><select id="puzzle-editor-diff"><option value="easy">Facile</option><option value="normal">Normal</option><option value="expert">Expert</option></select></label></div><label class="field"><span>Ville</span><input id="puzzle-city" placeholder="Ville"></label><label class="field"><span>Indice texte (facultatif)</span><input id="puzzle-custom-hint" placeholder="Ex. voiture italienne"></label><button class="btn" id="puzzle-preview">Vérifier le cadrage</button><img id="puzzle-editor-image" hidden alt="Aperçu du détail"><button class="btn primary" id="puzzle-add">Enregistrer le défi localement</button><div class="puzzle-fields"><button class="btn" id="puzzle-export">Exporter JSON</button><label class="btn">Importer JSON<input type="file" id="puzzle-import" accept=".json,application/json" hidden></label></div><div id="puzzle-list"></div></div><p class="error" id="puzzle-editor-error"></p><footer class="mode-foot single"><button class="btn ghost" id="puzzle-editor-close">Retour</button></footer></div></div>
+<div class="modal" id="modal-puzzle-result"><div class="modal-box mode-box"><header class="mode-head"><div><h2 id="puzzle-result-title">Résultat</h2><p class="mode-pitch" id="puzzle-result-car"></p></div></header><div class="mode-body" id="puzzle-result-body"></div><footer class="mode-foot"><button class="btn ghost" id="puzzle-result-home">Accueil</button><button class="btn primary" id="puzzle-result-next">Autre puzzle</button></footer></div></div>
 <div class="modal" id="modal-pause">
   <div class="modal-box pause-box">
     <h2>Pause</h2>
@@ -660,11 +664,11 @@
 <script src="plates.js?v=247" defer></script>
 <script src="gemini-quota.js?v=169" defer></script>
 <script src="showcase.js?v=249" defer></script>
-<script src="game.js?v=249" defer></script>
+<script src="game.js?v=251" defer></script>
 <script src="jury.js?v=169" defer></script>
 <script src="price-conv.js?v=167" defer></script>
 <script src="wikispec.js?v=167" defer></script>
-<script src="cardex-ui.js?v=250" defer></script>
+<script src="cardex-ui.js?v=251" defer></script>
 <script src="sync.js?v=244" defer></script>
 <script src="admin-media.js?v=167" defer></script>
 <script src="admin.js?v=184" defer></script>
@@ -687,5 +691,6 @@
   </div>
 </dialog>
 <script src="chat.js?v=209" defer></script>
+<script src="puzzle.js?v=251" defer></script>
 </body>
 </html>
