@@ -5,7 +5,7 @@ let catalog=[],diff='easy',round=null,busy=false,editorFromGame=false;
 function read(k,f){try{return JSON.parse(localStorage.getItem(k))||f}catch{return f}}
 function write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}
 const carBy=id=>CARDEX.CARS.find(c=>c.id===id);
-const valid=p=>p&&typeof p.id==='string'&&typeof p.pano==='string'&&p.pano.length>0&&p.pano.length<250&&carBy(p.carId)&&D[p.diff]&&[p.lat,p.lng,p.heading,p.pitch,p.fov].every(Number.isFinite)&&Math.abs(p.lat)<=90&&Math.abs(p.lng)<=180&&p.fov>=10&&p.fov<=90&&Math.abs(p.pitch)<=90;
+const valid=p=>p&&typeof p.id==='string'&&typeof p.pano==='string'&&p.pano.length>0&&p.pano.length<250&&carBy(p.carId)&&D[p.diff]&&[p.lat,p.lng,p.heading,p.pitch,p.fov].every(Number.isFinite)&&Math.abs(p.lat)<=90&&Math.abs(p.lng)<=180&&p.fov>=1&&p.fov<=120&&Math.abs(p.pitch)<=90;
 const clean=p=>({id:String(p.id),pano:String(p.pano),carId:String(p.carId),diff:p.diff,lat:+p.lat,lng:+p.lng,heading:+p.heading,pitch:+p.pitch,fov:+p.fov,city:String(p.city||'Street View').slice(0,80),hint:String(p.hint||'').slice(0,120),source:p.source==='manual-capture'?'manual-capture':'generator',framing:['detail','partial','full'].includes(p.framing)?p.framing:'detail'});
 const local=()=>read(KEY,[]).filter(valid).map(clean);
 const all=()=>[...new Map([...catalog,...local()].map(p=>[p.id,p])).values()];
@@ -103,29 +103,47 @@ const base=Number(d.links?.[0]?.heading)||0;for(const heading of [base+90,base+2
 q('puzzle-gen-discard').onclick=()=>{if(genRun)return;genCandidates=[];genPersist();genRender();genStatus('Candidats non enregistrés écartés. Tu peux lancer le lot suivant.');};q('puzzle-gen-open').onclick=genOpen;q('puzzle-gen-go').onclick=genStart;q('puzzle-gen-stop').onclick=()=>{if(genRun){genRun.cancelled=true;genStatus('Arrêt après la requête en cours…')}};q('puzzle-gen-close').onclick=()=>{if(genRun){genRun.cancelled=true;genStatus('Arrêt en cours.');return;}closeModal('#modal-puzzle-generator');open();};q('puzzle-gen-save').onclick=()=>{if(genRun)return;const chosen=genCandidates.filter(x=>x.selected),seen=new Set(all().map(genSeenKey)),fresh=chosen.map(x=>x.p).filter(p=>{const k=genSeenKey(p);if(seen.has(k))return false;seen.add(k);return true});if(!write(KEY,[...local(),...fresh])){genStatus('Stockage local indisponible.');return;}genCandidates=genCandidates.filter(x=>!x.selected);genPersist();genRender();update();genStatus(fresh.length+' nouveau(x) modèle(s) ajouté(s). Écarte les autres candidats ou valide-les, puis lance le lot suivant.');};
 
 
-function previewPuzzleData(shot){
- if(!shot?.pano||!Array.isArray(shot.ll)||shot.ll.length!==2)return null;
- const car=shot.car;
- if(car?.status!=='ok'||car.quick||Number(car.confidence)<.7)return null;
- const id=MX.facts(car)?.id;if(!id||!carBy(id))return null;
- const fov=Number(shot.fov);
- const p={id:'capture-'+shot.id,pano:shot.pano,carId:id,lat:Number(shot.ll[0]),lng:Number(shot.ll[1]),heading:Number(shot.heading),pitch:Number(shot.pitch),fov,diff:fov<=22?'expert':fov<=45?'normal':'easy',city:shot.city||'Street View',hint:'',source:'manual-capture',framing:fov<=22?'detail':fov<=45?'partial':'full'};
+// Use the same recognition as the visible photo tag, with a manual fallback.
+function previewCar(shot){return shot&&(provisionalCars.get(shot)||shot.car);}
+function previewGeometry(shot){return !!shot?.pano&&Array.isArray(shot.ll)&&shot.ll.length===2&&[...shot.ll,shot.heading,shot.pitch,shot.fov].every(Number.isFinite)&&Math.abs(shot.ll[0])<=90&&Math.abs(shot.ll[1])<=180&&Math.abs(shot.pitch)<=90&&shot.fov>=1&&shot.fov<=120;}
+function previewPuzzleData(shot,chosen){
+ if(!previewGeometry(shot))return null;
+ const car=previewCar(shot);
+ const id=chosen||(car?.status==='ok'&&Number(car.confidence)>=.5?MX.facts(car)?.id:null);
+ if(!id||!carBy(id))return null;
+ const fov=Math.max(1,Math.min(120,Number(shot.fov)));
+ const p={id:'capture-'+shot.id,pano:shot.pano,carId:id,lat:shot.ll[0],lng:shot.ll[1],heading:shot.heading,pitch:shot.pitch,fov,diff:fov<=22?'expert':fov<=45?'normal':'easy',city:shot.city||'Street View',hint:'',source:'manual-capture',framing:fov<=22?'detail':fov<=45?'partial':'full'};
  return valid(p)?p:null;
 }
-function previewAlreadyAdded(shot){const p=previewPuzzleData(shot);return !!p&&all().some(x=>x.carId===p.carId);}
+function previewAlreadyAdded(shot){const p=previewPuzzleData(shot);return !!shot&&all().some(x=>x.id==='capture-'+shot.id||(p&&x.carId===p.carId));}
 function refreshPreviewButton(){
  const b=q('pv-puzzle-add'),shot=state.shots.find(s=>s.id===state.previewId);
  b.hidden=!shot||!shot.pano||!!state.live||state.demo||previewAlreadyAdded(shot);
- b.disabled=!previewPuzzleData(shot);
- b.title=b.disabled?'En attente d’un modèle CarDex reconnu et d’un cadrage valide':'Ajouter ce cliché au catalogue Puzzle Spot';
+ b.disabled=false;
+ b.title='Ajouter ce cliché au catalogue Puzzle Spot';
 }
+function savePreviewPuzzle(shot,p){
+ if(!p){toast('Cadrage ou modèle invalide.');return false;}
+ if(all().some(x=>x.carId===p.carId||x.id===p.id)){toast('Ce modèle est déjà dans Puzzle Spot.');refreshPreviewButton();return false;}
+ if(!write(KEY,[...local(),clean(p)])){toast('Impossible d’enregistrer le puzzle. Réessaie.');return false;}
+ refreshPreviewButton();update();hidePreview();toast(carBy(p.carId).name+' ajouté à Puzzle Spot !',3000);return true;
+}
+let pendingPreview=null;
 q('pv-puzzle-add').onclick=()=>{
- const shot=state.shots.find(s=>s.id===state.previewId),p=previewPuzzleData(shot);
- if(!p){toast('Attends la reconnaissance du véhicule.');return;}
+ const shot=state.shots.find(s=>s.id===state.previewId);
+ if(!previewGeometry(shot)){toast('Coordonnées ou cadrage manquants : reprends une photo.');return;}
  if(previewAlreadyAdded(shot)){refreshPreviewButton();return;}
- if(!write(KEY,[...local(),clean(p)])){toast('Impossible d’enregistrer le puzzle. Réessaie.');return;}
- refreshPreviewButton();update();hidePreview();toast(carBy(p.carId).name+' ajouté à Puzzle Spot !',3000);
+ const p=previewPuzzleData(shot);
+ if(p&&previewCar(shot)?.confidence>=.7){savePreviewPuzzle(shot,p);return;}
+ // No extra Gemini request: allow explicit model confirmation when matching fails.
+ pendingPreview=shot;clearTimeout(showPreview._t);
+ const list=q('pv-puzzle-models');if(!list.children.length)for(const car of CARDEX.CARS){const o=document.createElement('option');o.value=car.id;o.label=car.name;list.append(o);}
+ q('pv-puzzle-model').value=p?.carId||'';
+ q('pv-puzzle-model-info').textContent=previewCar(shot)?.label||'Modèle non confirmé';
+ openModal('#modal-pv-puzzle');
 };
+q('pv-puzzle-confirm').onclick=()=>{const shot=pendingPreview;if(!shot||!state.shots.includes(shot)){closeModal('#modal-pv-puzzle');pendingPreview=null;return;}const p=previewPuzzleData(shot,q('pv-puzzle-model').value.trim());if(!p){toast('Sélectionne un modèle valide du CarDex.');return;}if(savePreviewPuzzle(shot,p)){closeModal('#modal-pv-puzzle');pendingPreview=null;}};
+q('pv-puzzle-cancel').onclick=()=>{closeModal('#modal-pv-puzzle');pendingPreview=null;};
 addEventListener('storage',e=>{if(e.key===KEY)refreshPreviewButton();});
 
 window.PuzzleSpot={refreshPreviewButton,active:()=>!!round,reset,capture,finish,clockHtml:t=>'<span class="clock">'+fmtClock(timedLeft())+'</span><span class="opp"><svg class="ico puzzle-hud-icon" aria-hidden="true"><use href="#i-puzzle"/></svg> Puzzle Spot · '+round.hints+'/3 indices</span>'};
