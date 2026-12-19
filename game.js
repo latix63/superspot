@@ -2638,7 +2638,10 @@ function renderContactSheet() {
   const btn = $('#btn-to-edit');
   btn.disabled = state.selected.length !== keep;
   btn.textContent = `Retoucher (${state.selected.length}/${keep})`;
-  $('#btn-skip-edit').disabled = btn.disabled;
+  // Car Bingo en solo : on peut passer sans rien garder (mode découverte, pas de jugement)
+  const freeSkip = !!state.bingo && !state.live;
+  $('#btn-skip-edit').disabled = btn.disabled && !freeSkip;
+  $('#btn-skip-edit').title = freeSkip ? 'Terminer sans retouche (photos facultatives en Car Bingo)' : 'Garder les photos telles quelles, sans retouche';
 }
 
 const focalMm = (fov) => Math.round(18 / Math.tan((fov * Math.PI) / 360));
