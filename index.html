@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=254">
+  <link rel="stylesheet" href="style.css?v=257">
 </head>
 <body>
 <!-- icônes (traits, couleur héritée) -->
@@ -405,7 +405,7 @@
 <!-- Barre du duel : chrono + progression de l'adversaire -->
 <div id="duel-bar" hidden></div>
 <!-- Car Bingo : grille pendant la partie, animation de Bingo -->
-<div id="bingo-panel" class="bingo-panel" hidden></div><aside id="puzzle-panel" hidden><div class="puzzle-head"><b>🧩 PUZZLE SPOT</b><button class="btn small" id="puzzle-min" type="button" aria-label="Réduire le panneau">−</button></div><div id="puzzle-panel-body"><p class="wanted-kicker">Détail mystère</p><img id="puzzle-detail" alt="Détail automobile à identifier"><p id="puzzle-hint-text"></p><button class="btn" id="puzzle-hint">💡 Indice (−20 %)</button><small id="puzzle-hint-count"></small><p id="puzzle-feedback" role="status"></p></div></aside>
+<div id="bingo-panel" class="bingo-panel" hidden></div><aside id="puzzle-panel" hidden><div class="puzzle-head"><b><svg class="ico puzzle-hud-icon" aria-hidden="true"><use href="#i-puzzle"/></svg> PUZZLE SPOT</b><button class="btn small" id="puzzle-min" type="button" aria-label="Réduire le panneau">−</button></div><div id="puzzle-panel-body"><p class="wanted-kicker">Détail mystère</p><img id="puzzle-detail" alt="Détail automobile à identifier"><p id="puzzle-hint-text"></p><button class="btn" id="puzzle-hint">💡 Indice (−20 %)</button><small id="puzzle-hint-count"></small><div id="puzzle-proximity" hidden><div class="puzzle-proximity-head"><span>CHAUD / FROID</span><strong id="puzzle-proximity-label"></strong></div><meter id="puzzle-proximity-meter" min="0" max="5" value="0" aria-label="Proximité de la voiture"></meter><p id="puzzle-proximity-info"></p><small id="puzzle-proximity-trend" aria-live="polite"></small></div><p id="puzzle-feedback" role="status"></p></div></aside>
 <div id="bingo-burst" class="bingo-burst" hidden></div>
 
 <!-- ============ MODALES ============ -->
@@ -665,11 +665,11 @@
 <script src="plates.js?v=247" defer></script>
 <script src="gemini-quota.js?v=169" defer></script>
 <script src="showcase.js?v=249" defer></script>
-<script src="game.js?v=256" defer></script>
+<script src="game.js?v=257" defer></script>
 <script src="jury.js?v=169" defer></script>
 <script src="price-conv.js?v=167" defer></script>
 <script src="wikispec.js?v=167" defer></script>
-<script src="cardex-ui.js?v=256" defer></script>
+<script src="cardex-ui.js?v=257" defer></script>
 <script src="sync.js?v=244" defer></script>
 <script src="admin-media.js?v=167" defer></script>
 <script src="admin.js?v=184" defer></script>
@@ -692,6 +692,6 @@
   </div>
 </dialog>
 <script src="chat.js?v=209" defer></script>
-<script src="puzzle.js?v=256" defer></script>
+<script src="puzzle.js?v=257" defer></script>
 </body>
 </html>
