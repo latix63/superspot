@@ -254,3 +254,9 @@ t('Bingo : case « Nouveau modèle au CarDex »', () => {
   assert.deepStrictEqual(M.bingoApply(g, 's1', c, true, []), [0]);
   for (const v of Object.values(M.BINGO_VARIANTS)) assert.ok(!v.pool.includes('rarity:U'));
 });
+t('Bingo classique : au plus 1 case difficile en 3×3, cases « moins de »', () => {
+  const HARD = /^(brand:(ferrari|lamborghini|mclaren|rollsroyce|bentley|astonmartin)|cat:(super|hyper|luxe)|value:([2-9]\d{5}|\d{7,})|rarity:[RELM])$/;
+  for (let i = 0; i < 50; i++) assert.ok(M.bingoGrid('classic', 3, 'h' + i, 'FR').cells.filter((c) => HARD.test(c.id)).length <= 1);
+  assert.ok(M.meets('under:20000', M.facts(car('Renault', 'Clio', { value: 12000 }))));
+  assert.ok(!M.meets('under:20000', M.facts(car('Renault', 'Clio'))));
+});

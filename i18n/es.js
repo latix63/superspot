@@ -985,5 +985,6 @@ I18N_SET({
  "Un taxi": "Un taxi",
  "∞ Illimité": "∞ Ilimitado",
  "sans chrono": "sin cronómetro",
- "Nouveau modèle au CarDex": "Modelo nuevo en el CarDex"
+ "Nouveau modèle au CarDex": "Modelo nuevo en el CarDex",
+ "Moins de {0}": "Menos de {0}"
 });

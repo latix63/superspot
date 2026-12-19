@@ -993,5 +993,6 @@ I18N_SET({
  "Un taxi": "出租车",
  "∞ Illimité": "∞ 不限时",
  "sans chrono": "不限时",
- "Nouveau modèle au CarDex": "CarDex 新车型"
+ "Nouveau modèle au CarDex": "CarDex 新车型",
+ "Moins de {0}": "低于 {0}"
 });
