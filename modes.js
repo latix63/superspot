@@ -258,7 +258,7 @@
       ['brand:ferrari', ['maranello', 'monaco', 'modena']], ['brand:lamborghini', ['santagata', 'dubai', 'monaco']], ['brand:porsche', ['stuttgart', 'zurich', 'geneve', 'munich']],
       ['brand:mclaren', ['woking', 'london']], ['brand:rollsroyce', ['london', 'dubai', 'monaco']], ['brand:bentley', ['london', 'geneve', 'monaco']],
       ['brand:mercedes', ['stuttgart', 'dusseldorf', 'munich']], ['brand:bmw', ['munich']], ['brand:tesla', ['losangeles', 'newyork', 'newport']],
-      ['cat:jdm', ['tokyo', 'osaka', 'roppongi']], ['body:pickup', ['detroit', 'scottsdale', 'aspen']], ['cat:muscle', ['detroit', 'losangeles', 'lasvegas']],
+      ['cat:jdm', ['tokyo', 'osaka']], ['body:pickup', ['detroit', 'scottsdale', 'aspen']], ['cat:muscle', ['detroit', 'losangeles', 'lasvegas']],
       ['body:cabriolet', ['miami', 'malibu', 'cannes', 'sttropez']], ['value:200000', ['monaco', 'dubai', 'london']], ['brand:landrover', ['london', 'courchevel']]] },
     normal: { name: 'Normal', ms: 300000, xp: 75, desc: 'Un modèle précis, à toi de choisir où chercher. Un seul indice.', targets: [
       ['family:porsche-911', ['stuttgart', 'geneve', 'monaco']], ['family:porsche-cayenne', ['munich', 'zurich']], ['family:mercedes-g63', ['dubai', 'monaco', 'london']],
