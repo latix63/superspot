@@ -166,7 +166,7 @@ async function startBingo() {
   try { localStorage.setItem(BINGO_PREFS, JSON.stringify({ variant: d.variant, size: d.size, goal: d.goal, ms: d.ms })); } catch (e) { /* rien */ }
   closeModal('#modal-bingo');
   const spot = bingoSpot();
-  await startGame(d.ms, { spot, bingo: { grid: MX.bingoGrid(d.variant, d.size, d.seed, spot && spot.country), goal: d.goal, ms: d.ms, won: false } });
+  await startGame(d.ms, { spot, bingo: { grid: MX.bingoGrid(d.variant, d.size, d.seed, spot && spot.country), goal: d.goal, ms: d.ms, won: false, known: typeof profile === 'object' && profile ? Object.keys(profile.discoveries || {}) : [] } });
 }
 
 // Appelé quand la séance démarre (ou reprend après F5)
@@ -230,7 +230,7 @@ function bingoOnCar(shot) {
   const b = state.bingo;
   if (!b || !shot.car || shot.car.status !== 'ok' || shot.car.src !== 'gemini') { renderTimedBar(); return; }
   if (!state.shots.includes(shot)) return; // photo supprimée entre-temps
-  const hits = MX.bingoApply(b.grid, shot.id, shot.car, true);
+  const hits = MX.bingoApply(b.grid, shot.id, shot.car, true, b.known);
   renderTimedBar();
   if (!hits.length) { if (bingoPanelOpen()) renderBingoPanel(); return; }
   const labels = hits.map((i) => MX.criterion(b.grid.cells[i].id).label);

@@ -85,6 +85,8 @@
         if (v === 'old') return { id, type, label: 'Sortie avant 2000', icon: '🕰️', test: (f) => f.year > 0 && f.year < 2000 };
         if (v === 'new') return { id, type, label: 'Sortie après 2020', icon: '🆕', test: (f) => f.year >= 2020 };
         return null;
+      case 'new':
+        return { id, type, label: 'Nouveau modèle au CarDex', icon: '🆕', test: (f) => !!f.isNew };
       case 'taxi':
         return { id, type, label: 'Un taxi', icon: '🚕', test: (f) => !!f.taxi };
       case 'model': {
@@ -116,7 +118,7 @@
       'color:rouge', 'color:noir', 'color:blanc', 'color:bleu', 'color:jaune', 'color:gris',
       'body:cabriolet', 'body:suv', 'body:coupe', 'body:break',
       'value:100000', 'value:200000', 'era:old', 'era:new',
-      'country:it', 'country:jp', 'country:us', 'country:gb', 'country:de', 'rarity:U', 'rarity:R', 'cat:super', 'cat:luxe'] },
+      'country:it', 'country:jp', 'country:us', 'country:gb', 'country:de', 'new:1', 'rarity:R', 'cat:super', 'cat:luxe'] },
     supercars: { name: 'Supercars', desc: 'Pour les quartiers chics : Monaco, Dubaï, Londres…', pool: [
       'brand:ferrari', 'brand:lamborghini', 'brand:porsche', 'brand:mclaren', 'brand:rollsroyce', 'brand:bentley', 'brand:astonmartin', 'brand:mercedes', 'brand:maserati',
       'cat:super', 'cat:gt', 'cat:luxe', 'cat:sport', 'value:200000', 'value:300000', 'value:500000', 'rarity:R', 'rarity:E',
@@ -124,16 +126,16 @@
     jdm: { name: 'JDM', desc: 'Japonaises : Tokyo, Osaka… ou partout ailleurs avec de la chance.', pool: [
       'brand:toyota', 'brand:nissan', 'brand:honda', 'brand:mazda', 'brand:subaru', 'brand:mitsubishi', 'brand:lexus', 'brand:suzuki', 'brand:daihatsu',
       'country:jp', 'cat:jdm', 'cat:daily', 'body:citadine', 'body:monospace', 'body:suv', 'body:coupe', 'era:old', 'era:new',
-      'color:blanc', 'color:noir', 'color:gris', 'color:rouge', 'color:bleu', 'rarity:K', 'rarity:U'] },
+      'color:blanc', 'color:noir', 'color:gris', 'color:rouge', 'color:bleu', 'rarity:K', 'new:1'] },
     muscle: { name: 'Américaines', desc: 'Muscle cars, pick-up et gros SUV : Detroit, Los Angeles, Miami…', pool: [
       'brand:ford', 'brand:chevrolet', 'brand:dodge', 'brand:jeep', 'brand:ram', 'brand:gmc', 'brand:cadillac', 'brand:tesla',
       'country:us', 'cat:muscle', 'body:pickup', 'body:suv', 'body:coupe', 'body:cabriolet', 'era:old', 'era:new',
-      'color:noir', 'color:blanc', 'color:rouge', 'color:gris', 'color:bleu', 'value:100000', 'rarity:K', 'rarity:U'] },
+      'color:noir', 'color:blanc', 'color:rouge', 'color:gris', 'color:bleu', 'value:100000', 'rarity:K', 'new:1'] },
     colors: { name: 'Couleurs', desc: 'Que des couleurs : ouvre l\'œil, la marque ne compte pas.', pool: Object.keys(COLORS).map((c) => `color:${c}`).concat(['body:cabriolet', 'body:suv', 'body:break', 'body:citadine', 'body:coupe']) },
     brands: { name: 'Marques', desc: 'Que des marques, des plus courantes aux plus exclusives.', pool: [
       'brand:renault', 'brand:peugeot', 'brand:citroen', 'brand:volkswagen', 'brand:toyota', 'brand:bmw', 'brand:mercedes', 'brand:audi', 'brand:ford',
       'brand:porsche', 'brand:tesla', 'brand:fiat', 'brand:kia', 'brand:hyundai', 'brand:landrover', 'brand:mini', 'brand:volvo', 'brand:ferrari', 'brand:dacia', 'brand:nissan'] },
-    countries: { name: 'Pays', desc: 'Une voiture de chaque pays.', pool: Object.keys(COUNTRY_ADJ).map((c) => `country:${c}`).concat(['era:old', 'era:new', 'value:100000', 'rarity:U']) },
+    countries: { name: 'Pays', desc: 'Une voiture de chaque pays.', pool: Object.keys(COUNTRY_ADJ).map((c) => `country:${c}`).concat(['era:old', 'era:new', 'value:100000', 'new:1']) },
   };
   // Règles de victoire
   const BINGO_GOALS = {
@@ -204,9 +206,11 @@
   }
   // Une photo reconnue remplit toutes les cases libres qu'elle valide (ou une seule si multi = false).
   // Renvoie les indices des cases remplies.
-  function bingoApply(grid, shotId, car, multi = true) {
+  // known : ids du CarDex déjà découverts avant la partie (pour la case « Nouveau modèle au CarDex »)
+  function bingoApply(grid, shotId, car, multi = true, known) {
     const f = facts(car);
     if (!f) return [];
+    f.isNew = !!(f.id && Array.isArray(known) && !known.includes(f.id));
     if (grid.cells.some((c) => c.shot === shotId)) return []; // déjà comptée
     const hits = [];
     grid.cells.forEach((c, i) => { if (!c.shot && meets(c.id, f) && (multi || !hits.length)) { c.shot = shotId; hits.push(i); } });
