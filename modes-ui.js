@@ -103,6 +103,8 @@ function initBingoUi() {
   $('#btn-bingo-go').addEventListener('click', startBingo);
   $('#duel-bar').addEventListener('click', (e) => { if (e.target.closest('#bingo-chip')) bingoPanel(!bingoPanelOpen()); });
   $('#bingo-panel').addEventListener('click', (e) => {
+    const cell = e.target.closest('.bingo-cell[data-i]');
+    if (cell && state.bingo && !cell.classList.contains('done') && bingoJokers()) { useJoker(+cell.dataset.i); return; }
     if (e.target.closest('.bingo-close')) bingoPanel(false);
     else if (e.target.closest('.bingo-min')) { const p = $('#bingo-panel'); p.classList.toggle('min'); try { localStorage.setItem(PANEL_MIN, p.classList.contains('min') ? '1' : ''); } catch (er) { /* rien */ } }
   });
@@ -209,7 +211,7 @@ function bingoCellsHtml(b, flash = []) {
     const cr = MX.criterion(c.id);
     const shot = c.shot && state.shots.find((x) => x.id === c.shot);
     const by = shot && shot.car ? shot.car.label : '';
-    return `<div class="bingo-cell${c.shot ? ' done' : ''}${s.lineCells.includes(i) ? ' line' : ''}${flash.includes(i) ? ' flash' : ''}" title="${esc(cr ? cr.label : c.id)}${by ? ` · ${esc(by)}` : ''}">
+    return `<div data-i="${i}" class="bingo-cell${c.shot ? ' done' : ''}${s.lineCells.includes(i) ? ' line' : ''}${flash.includes(i) ? ' flash' : ''}" title="${esc(cr ? cr.label : c.id)}${by ? ` · ${esc(by)}` : ''}">
       <span class="bc-icon">${cr ? (cr.type === 'country' ? bingoFlag(c.id.split(':')[1]) : cr.icon) : '❔'}</span><span class="bc-label">${esc(cr ? cr.label : c.id)}</span>${c.shot ? '<span class="bc-check">✓</span>' : ''}</div>`;
   }).join('');
 }
@@ -222,7 +224,26 @@ function renderBingoPanel(flash) {
   const g = MX.BINGO_GOALS[b.goal];
   p.innerHTML = `<div class="bingo-head"><b>🎯 ${esc(MX.BINGO_VARIANTS[b.grid.variant].name)}</b><span class="muted small">Objectif : ${esc(g.name.toLowerCase())} · ${s.filled}/${s.total}</span><button class="bingo-min" type="button" aria-label="Réduire" title="Réduire / agrandir">–</button><button class="bingo-close" type="button" aria-label="Ranger la grille">✕</button></div>
     <div class="bingo-grid s${b.grid.size}">${bingoCellsHtml(b, flash)}</div>
-    <p class="bingo-foot muted small">Photographie une voiture : Gemini la reconnaît et coche toutes les cases qu'elle remplit. Supprime une photo ratée pour en reprendre une.</p>`;
+    <p class="bingo-foot muted small">${bingoJokers() ? `🎲 <b>Joker</b> (${bingoJokers()}) : clique sur une case non cochée pour la changer. ` : ''}Photographie une voiture : Gemini la reconnaît et coche toutes les cases qu'elle remplit.</p>`;
+  p.classList.toggle('jokers', !!bingoJokers());
+}
+// Jokers : 1 en 3×3, 2 en 4×4, pour changer une case trop difficile
+function bingoJokers() {
+  const b = state.bingo;
+  if (!b || state.live) return 0;
+  if (b.jokers == null) b.jokers = b.grid.size === 4 ? 2 : 1;
+  return b.jokers;
+}
+function useJoker(i) {
+  const b = state.bingo;
+  if (!bingoJokers()) return;
+  const id = MX.bingoSwap(b.grid, i, b.jokers);
+  if (!id) return;
+  b.jokers--;
+  if (typeof saveSolo === 'function') saveSolo();
+  renderBingoPanel([i]);
+  renderTimedBar();
+  toast(`🎲 Nouvelle case : ${MX.criterion(id).label}`, 2500);
 }
 
 // Une photo vient d'être identifiée

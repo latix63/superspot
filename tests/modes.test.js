@@ -260,3 +260,10 @@ t('Bingo classique : au plus 1 case difficile en 3×3, cases « moins de »', ()
   assert.ok(M.meets('under:20000', M.facts(car('Renault', 'Clio', { value: 12000 }))));
   assert.ok(!M.meets('under:20000', M.facts(car('Renault', 'Clio'))));
 });
+t('Bingo : joker remplace une case non cochée', () => {
+  const g = M.bingoGrid('classic', 3, 'jk', 'FR');
+  const before = g.cells[0].id;
+  const id = M.bingoSwap(g, 0, 1);
+  assert.ok(id && id !== before && g.cells.filter((c) => c.id === id).length === 1);
+  g.cells[1].shot = 's'; assert.strictEqual(M.bingoSwap(g, 1, 1), null);
+});

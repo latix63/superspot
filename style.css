@@ -1406,6 +1406,8 @@ select optgroup { color: var(--muted); font-style: normal; }
 }
 .bingo-grid.s4 .bingo-cell { min-height: 54px; font-size: .66rem; }
 .bc-icon { font-size: 1.2rem; line-height: 1; }
+.bingo-panel.jokers .bingo-cell:not(.done) { cursor: pointer; }
+.bingo-panel.jokers .bingo-cell:not(.done):hover { border-color: var(--gold); }
 .bingo-cell.done { background: rgba(255, 196, 61, .16); border-color: rgba(255, 196, 61, .7); color: #fff; }
 .bingo-cell.line { background: rgba(255, 196, 61, .3); border-color: var(--gold); box-shadow: 0 0 12px rgba(255, 196, 61, .35); }
 .bc-check { position: absolute; top: 3px; right: 6px; color: var(--gold); font-weight: 800; }

@@ -236,3 +236,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - v222 : résultats Car Bingo en petit en haut à droite, et cases cochées affichées sur chaque photo.
 - v223 : Car Bingo, case « Peu commune ou mieux » remplacée par « Nouveau modèle au CarDex ».
 - v224 : Car Bingo classique plus varié et plus faisable : voiture française, Renault, Peugeot, Toyota, citadine, monospace, utilitaire, « Moins de 10/20 k€ » ; 1 seule case difficile (luxe, supercar, >200 k€…) en 3×3, 2 en 4×4.
+- v225 : Car Bingo, joker (1 en 3×3, 2 en 4×4) en solo pour changer une case non cochée ; grille Marques limitée aussi.
