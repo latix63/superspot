@@ -2652,4 +2652,10 @@ body.puzzle-active #hud-film,body.puzzle-active #btn-select{display:none!importa
 .dex-card .dex-sil { margin-bottom: 8px; }
 
 /* Règles du jeu : texte justifié, sans modifier les autres panneaux. */
-#screen-home .home-modes details.rules > ul > li { text-align: justify; text-align-last: start; hyphens: auto; overflow-wrap: break-word; }
+#screen-home .home-modes details.rules > ul > li { text-align: justify; text-align-last: start; hyphens: none; -webkit-hyphens: none; overflow-wrap: normal; word-break: normal; }
+
+/* Stable initial home layout. */
+#home-city-picker .cp-btn:disabled { opacity:1; cursor:default; }
+#screen-home .home-garage .profile-strip:empty { display:block; min-height:86px; }
+#screen-home .garage-stats:empty { min-height:138px; }
+#screen-home .missions-strip:empty { min-height:38px; }
