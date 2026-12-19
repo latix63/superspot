@@ -632,6 +632,10 @@ a.car-tag-name:hover { text-decoration: underline; text-underline-offset: 2px; }
 }
 .car-tag-lens:hover { background: rgba(255, 255, 255, .26); }
 .shot-card .thumb .car-tag { left: 8px; bottom: 8px; font-size: .78rem; }
+/* planche-contact : photo entière, étiquette (modèle, cote) sous la photo, puis l'adresse */
+#contact-grid .shot-card .thumb { aspect-ratio: auto; background: var(--panel); }
+#contact-grid .shot-card .thumb img { aspect-ratio: 16 / 10; height: auto; }
+#contact-grid .shot-card .thumb .car-tag { position: static; max-width: none; margin: 8px 8px 0; box-shadow: none; }
 
 /* Pause (Échap) */
 .pause-box { width: min(380px, 100%); text-align: center; }
