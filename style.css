@@ -2645,3 +2645,5 @@ body[data-screen="screen-game"]:has(#hud-year:not([hidden])) #duel-bar { top: 10
 body.puzzle-active #hud-film,body.puzzle-active #btn-select{display:none!important}#puzzle-fix-model{width:100%;background:var(--field);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px}#modal-puzzle-result details{margin-top:12px}#modal-puzzle-result summary{cursor:pointer;color:#c084fc}
 
 #pv-puzzle-add{display:flex;align-items:center;justify-content:center;gap:7px;margin:6px 12px 0;width:calc(100% - 24px);min-height:34px;color:#c084fc;background:#a855f717;border:1px solid #a855f766}#pv-puzzle-add[hidden]{display:none!important}#pv-puzzle-add:disabled{opacity:.55}#pv-puzzle-add:hover:not(:disabled){background:#a855f733} .shot-preview.big:has(#pv-puzzle-add:not([hidden])) .pv-img{max-height:calc(100dvh - 116px)}
+
+#pv-puzzle-model{width:100%;background:var(--field);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px}
