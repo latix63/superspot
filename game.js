@@ -2084,6 +2084,7 @@ function fillCarTag(t, shot, withLens) {
   }
 }
 function refreshCarTags(shot) {
+  if(state.previewId===shot.id)window.PuzzleSpot?.refreshPreviewButton();
   document.querySelectorAll(`.car-tag[data-shot="${shot.id}"]`).forEach((t) => fillCarTag(t, shot, !!t.querySelector('.car-tag-lens') || t.closest('.pv-img, .thumb') != null));
 }
 
@@ -2125,6 +2126,7 @@ function showPreview(shot) {
   });
   getShotImage(shot).then(image => { fullReady = true; paint(image); });
   renderPreviewNav();
+  window.PuzzleSpot?.refreshPreviewButton();
   document.body.classList.add('pv-open');
   box.hidden = false;
   box.classList.remove('show');
