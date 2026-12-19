@@ -1389,6 +1389,12 @@ select optgroup { color: var(--muted); font-style: normal; }
 .bingo-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .bingo-head b { font-family: var(--display); font-style: italic; text-transform: uppercase; color: var(--gold); }
 .bingo-head .muted { flex: 1; }
+.bingo-head { cursor: grab; touch-action: none; user-select: none; }
+.bingo-panel.dragging { opacity: .9; } .bingo-panel.dragging .bingo-head { cursor: grabbing; }
+.bingo-panel.min > :not(.bingo-head) { display: none; }
+.bingo-panel.min .bingo-head { margin-bottom: 0; }
+.bingo-min { background: none; border: 0; color: var(--muted); font-size: 1.2rem; font-weight: 800; cursor: pointer; padding: 0 6px; line-height: 1; }
+.bc-icon .flag { width: 26px; height: auto; border-radius: 3px; display: block; }
 .bingo-close { background: none; border: 0; color: var(--muted); font-size: 1.1rem; cursor: pointer; padding: 2px 6px; }
 .bingo-grid { display: grid; gap: 6px; }
 .bingo-grid.s3 { grid-template-columns: repeat(3, 1fr); }

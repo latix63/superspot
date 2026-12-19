@@ -45,6 +45,35 @@ function destSpot(v) {
 const newSeed = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
 
 let bingoDraft = null;
+// Panneau de grille déplaçable (glisser l'en-tête) et réductible ; position gardée en localStorage
+const PANEL_POS = 'superspot.bingoPos', PANEL_MIN = 'superspot.bingoMin';
+function placePanel(p, x, y) {
+  const r = p.getBoundingClientRect();
+  x = Math.max(4, Math.min(window.innerWidth - r.width - 4, x));
+  y = Math.max(4, Math.min(window.innerHeight - 40, y));
+  Object.assign(p.style, { left: `${x}px`, top: `${y}px`, right: 'auto', transform: 'none' });
+}
+function initPanelDrag() {
+  const p = $('#bingo-panel');
+  try { if (localStorage.getItem(PANEL_MIN)) p.classList.add('min'); } catch (e) { /* rien */ }
+  let drag = null;
+  p.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('.bingo-head') || e.target.closest('button')) return;
+    const r = p.getBoundingClientRect();
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    p.setPointerCapture(e.pointerId); p.classList.add('dragging'); e.preventDefault();
+  });
+  p.addEventListener('pointermove', (e) => { if (drag) placePanel(p, e.clientX - drag.dx, e.clientY - drag.dy); });
+  const end = () => {
+    if (!drag) return; drag = null; p.classList.remove('dragging');
+    try { localStorage.setItem(PANEL_POS, JSON.stringify({ x: parseFloat(p.style.left), y: parseFloat(p.style.top) })); } catch (e) { /* rien */ }
+  };
+  p.addEventListener('pointerup', end); p.addEventListener('pointercancel', end);
+}
+function restorePanelPos() {
+  const p = $('#bingo-panel');
+  try { const o = JSON.parse(localStorage.getItem(PANEL_POS) || 'null'); if (o && Number.isFinite(o.x)) placePanel(p, o.x, o.y); } catch (e) { /* rien */ }
+}
 function initBingoUi() {
   const pr = bingoPrefs();
   bingoDraft = { variant: MX.BINGO_VARIANTS[pr.variant] ? pr.variant : 'classic', size: +pr.size === 4 ? 4 : 3, goal: MX.BINGO_GOALS[pr.goal] ? pr.goal : 'line', ms: [0, 180000, 300000, 600000].includes(+pr.ms) ? +pr.ms : 300000, seed: newSeed() };
@@ -73,7 +102,11 @@ function initBingoUi() {
   $('#btn-bingo-cancel').addEventListener('click', () => closeModal('#modal-bingo'));
   $('#btn-bingo-go').addEventListener('click', startBingo);
   $('#duel-bar').addEventListener('click', (e) => { if (e.target.closest('#bingo-chip')) bingoPanel(!bingoPanelOpen()); });
-  $('#bingo-panel').addEventListener('click', (e) => { if (e.target.closest('.bingo-close')) bingoPanel(false); });
+  $('#bingo-panel').addEventListener('click', (e) => {
+    if (e.target.closest('.bingo-close')) bingoPanel(false);
+    else if (e.target.closest('.bingo-min')) { const p = $('#bingo-panel'); p.classList.toggle('min'); try { localStorage.setItem(PANEL_MIN, p.classList.contains('min') ? '1' : ''); } catch (er) { /* rien */ } }
+  });
+  initPanelDrag();
   initWantedUi();
   initDailyUi();
   initContractsUi();
@@ -162,11 +195,14 @@ function bingoPanel(on) {
   const p = $('#bingo-panel');
   if (!p) return;
   p.hidden = !(on && (state.bingo || state.wanted || state.daily) && $('#screen-game').classList.contains('active'));
-  if (!p.hidden) { if (state.bingo) renderBingoPanel(); else if (state.wanted) renderWantedPanel(); else renderDailyPanel(); }
+  if (!p.hidden) { if (state.bingo) renderBingoPanel(); else if (state.wanted) renderWantedPanel(); else renderDailyPanel(); restorePanelPos(); }
   const chip = $('#bingo-chip');
   if (chip) chip.classList.toggle('on', !p.hidden);
 }
 
+// Drapeaux en image (Windows n'affiche pas les émojis drapeaux) : fichier local si présent, sinon flagcdn
+const LOCAL_FLAGS = ['cn', 'cz', 'de', 'es', 'fr', 'gb', 'it', 'jp', 'ro', 'ru', 'se', 'us'];
+function bingoFlag(cc) { return LOCAL_FLAGS.includes(cc) ? `<img class="flag" src="img/flags/${cc}.svg" alt="${cc.toUpperCase()}" width="26" height="17">` : flagHtml(cc); }
 function bingoCellsHtml(b, flash = []) {
   const s = MX.bingoState(b.grid);
   return b.grid.cells.map((c, i) => {
@@ -174,7 +210,7 @@ function bingoCellsHtml(b, flash = []) {
     const shot = c.shot && state.shots.find((x) => x.id === c.shot);
     const by = shot && shot.car ? shot.car.label : '';
     return `<div class="bingo-cell${c.shot ? ' done' : ''}${s.lineCells.includes(i) ? ' line' : ''}${flash.includes(i) ? ' flash' : ''}" title="${esc(cr ? cr.label : c.id)}${by ? ` · ${esc(by)}` : ''}">
-      <span class="bc-icon">${cr ? cr.icon : '❔'}</span><span class="bc-label">${esc(cr ? cr.label : c.id)}</span>${c.shot ? '<span class="bc-check">✓</span>' : ''}</div>`;
+      <span class="bc-icon">${cr ? (cr.type === 'country' ? bingoFlag(c.id.split(':')[1]) : cr.icon) : '❔'}</span><span class="bc-label">${esc(cr ? cr.label : c.id)}</span>${c.shot ? '<span class="bc-check">✓</span>' : ''}</div>`;
   }).join('');
 }
 
@@ -184,7 +220,7 @@ function renderBingoPanel(flash) {
   if (!b || !p) return;
   const s = MX.bingoState(b.grid);
   const g = MX.BINGO_GOALS[b.goal];
-  p.innerHTML = `<div class="bingo-head"><b>🎯 ${esc(MX.BINGO_VARIANTS[b.grid.variant].name)}</b><span class="muted small">Objectif : ${esc(g.name.toLowerCase())} · ${s.filled}/${s.total}</span><button class="bingo-close" type="button" aria-label="Ranger la grille">✕</button></div>
+  p.innerHTML = `<div class="bingo-head"><b>🎯 ${esc(MX.BINGO_VARIANTS[b.grid.variant].name)}</b><span class="muted small">Objectif : ${esc(g.name.toLowerCase())} · ${s.filled}/${s.total}</span><button class="bingo-min" type="button" aria-label="Réduire" title="Réduire / agrandir">–</button><button class="bingo-close" type="button" aria-label="Ranger la grille">✕</button></div>
     <div class="bingo-grid s${b.grid.size}">${bingoCellsHtml(b, flash)}</div>
     <p class="bingo-foot muted small">Photographie une voiture : Gemini la reconnaît et coche toutes les cases qu'elle remplit. Supprime une photo ratée pour en reprendre une.</p>`;
 }
@@ -279,7 +315,7 @@ function wantedChipHtml() {
 function renderWantedPanel() {
   const w = state.wanted;
   const c = MX.criterion(w.target);
-  $('#bingo-panel').innerHTML = `<div class="bingo-head"><b>🔎 Wanted · ${w.duel ? 'Duel' : esc(MX.WANTED[w.diff].name)}</b><span class="muted small"></span><button class="bingo-close" type="button" aria-label="Ranger l'avis">✕</button></div>
+  $('#bingo-panel').innerHTML = `<div class="bingo-head"><b>🔎 Wanted · ${w.duel ? 'Duel' : esc(MX.WANTED[w.diff].name)}</b><span class="muted small"></span><button class="bingo-min" type="button" aria-label="Réduire" title="Réduire / agrandir">–</button><button class="bingo-close" type="button" aria-label="Ranger l'avis">✕</button></div>
     <div class="wanted-card${w.found ? ' found' : ''}"><p class="wanted-kicker">${w.found ? 'Trouvée !' : 'Avis de recherche'}</p><h3>${esc(c ? c.label : '?')}</h3>
     ${(w.hints || []).length ? `<ul class="wanted-hints">${w.hints.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}</div>
     <p class="bingo-foot muted small">${w.duel ? (w.found ? 'Trouvée ! Ton score de manche est fixé. Continue tes photos jusqu\'à la fin du chrono.' : 'Le plus rapide marque le plus : 100 points + 1 point par seconde restante quand Gemini la reconnaît.') : w.found ? 'Bien joué ! Choisis maintenant tes 3 meilleures photos.' : 'Photographie-la : dès que Gemini la reconnaît, la traque est gagnée. Supprime une photo ratée pour en reprendre une.'}</p>`;
@@ -380,7 +416,7 @@ function dailyLive() {
 function renderDailyPanel() {
   const dl = state.daily;
   const rows = dailyLive().rows.filter((r) => r.pts).sort((a, b) => b.pts - a.pts);
-  $('#bingo-panel').innerHTML = `<div class="bingo-head"><b>📅 Défi du jour${dl.official ? '' : ' · entraînement'}</b><span class="muted small"></span><button class="bingo-close" type="button" aria-label="Ranger">✕</button></div>
+  $('#bingo-panel').innerHTML = `<div class="bingo-head"><b>📅 Défi du jour${dl.official ? '' : ' · entraînement'}</b><span class="muted small"></span><button class="bingo-min" type="button" aria-label="Réduire" title="Réduire / agrandir">–</button><button class="bingo-close" type="button" aria-label="Ranger">✕</button></div>
     <div class="wanted-card"><p class="wanted-kicker">Thème · points ×2</p><h3>${esc(dailyThemeLabel(dl.theme))}</h3></div>
     ${rows.length ? `<ul class="daily-list">${rows.slice(0, 6).map((r) => `<li><span>${r.bonus ? '⭐ ' : ''}${esc(r.label)}</span><b>${r.pts}</b></li>`).join('')}</ul>` : ''}
     <p class="bingo-foot muted small">Ce sont tes 3 photos gardées qui comptent à la fin. Garde les voitures les plus rares, et celles qui collent au thème.</p>`;
