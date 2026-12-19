@@ -175,6 +175,7 @@
     const st = document.getElementById('cloud-status');
     const inB = document.getElementById('btn-cloud-in'), outB = document.getElementById('btn-cloud-out'), nowB = document.getElementById('btn-cloud-now');
     inB.hidden = !!user; outB.hidden = nowB.hidden = !user;
+    const codeBox = document.getElementById('sync-code-box'); if (codeBox) codeBox.hidden = !!user; // compte Google : code SSP1 inutile
     let t = msg || '';
     if (!t && user) t = `Connecté : ${user.email || user.displayName || 'compte Google'}` + (lastSync ? ` · synchronisé à ${new Date(lastSync).toLocaleTimeString(window.LOC || 'fr-FR', { hour: '2-digit', minute: '2-digit' })}` : '');
     if (!t && !user) t = 'Connecte-toi avec Google sur ton PC et ton mobile : ton CarDex se synchronise tout seul.';

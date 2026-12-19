@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="style.css?v=243">
+  <link rel="stylesheet" href="style.css?v=244">
 </head>
 <body>
 <!-- icônes (traits, couleur héritée) -->
@@ -595,6 +595,8 @@
     <header class="mode-head"><span class="mode-ico">⚙</span><div><h2>Réglages</h2><p class="mode-pitch">Tes clés restent dans ce navigateur et ne sont envoyées qu'à Google.</p></div></header>
     <div class="mode-body">
       <p class="settings-need" id="settings-need" hidden></p>
+      <label class="toggle sound-toggle"><input type="checkbox" class="opt-shutter" id="opt-shutter"> 🔊 Bruit de l'obturateur</label>
+      <details class="keys-box" id="keys-box"><summary id="keys-sum">🔑 Clés API enregistrées <small class="muted">· modifier</small></summary>
       <label class="field" id="field-key">
         <span>Clé API Google Maps <small class="muted">(requise)</small></span>
         <input id="api-key" type="password" placeholder="AIza…" autocomplete="off" spellcheck="false">
@@ -621,11 +623,11 @@
         <summary>Diagnostic IA</summary>
         <div class="mode-hint" id="ai-report"></div>
       </details>
+      </details>
       <div class="field plate-field">
         <span>Ta plaque d'immatriculation</span>
         <div class="plate-pick" id="plate-pick" role="radiogroup" aria-label="Plaque d'immatriculation"></div>
       </div>
-      <label class="toggle sound-toggle"><input type="checkbox" class="opt-shutter" id="opt-shutter"> 🔊 Bruit de l'obturateur</label>
       <div class="field sync-field" id="cloud-box">
         <span>Compte Google</span>
         <p class="mode-hint">La synchronisation inclut les 8 derniers clichés gardés, toutes cartes confondues.</p>
@@ -637,7 +639,7 @@
           <button class="btn ghost" id="btn-cloud-out" type="button" hidden>Se déconnecter</button>
         </div>
       </div>
-      <div class="field sync-field">
+      <div class="field sync-field" id="sync-code-box">
         <span>Synchroniser sans compte</span>
         <p class="mode-hint">Sur l'appareil A, copie ton code. Sur l'appareil B, colle-le et fusionne : les deux CarDex sont réunis, rien n'est perdu. Refais l'inverse pour avoir tout des deux côtés.</p>
         <textarea id="sync-code" rows="2" placeholder="Colle ici le code de ton autre appareil (SSP1.…)" spellcheck="false" autocomplete="off"></textarea>
@@ -650,7 +652,7 @@
   </div>
 </div>
 
-<script src="i18n.js?v=243"></script>
+<script src="i18n.js?v=244"></script>
 <script src="game-pick.js?v=204" defer></script>
 <script src="data.js?v=242" defer></script>
 <script src="cars.js?v=167" defer></script>
@@ -658,12 +660,12 @@
 <script src="plates.js?v=167" defer></script>
 <script src="gemini-quota.js?v=169" defer></script>
 <script src="showcase.js?v=170" defer></script>
-<script src="game.js?v=243" defer></script>
+<script src="game.js?v=244" defer></script>
 <script src="jury.js?v=169" defer></script>
 <script src="price-conv.js?v=167" defer></script>
 <script src="wikispec.js?v=167" defer></script>
 <script src="cardex-ui.js?v=210" defer></script>
-<script src="sync.js?v=179" defer></script>
+<script src="sync.js?v=244" defer></script>
 <script src="admin-media.js?v=167" defer></script>
 <script src="admin.js?v=184" defer></script>
 <script src="modes.js?v=241" defer></script>
