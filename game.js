@@ -1511,6 +1511,7 @@ function shoot() {
   if (state.shots.length >= MAX_SHOTS || anyModalOpen() || !state.spot) return;
   if (state.live && state.live.graceUsed) return; // plus de prises de vue après le chrono
   if (state.timed && state.timed.over) return;
+  if (state.bingo?.won && !state.live) return;
   if (!state.demo && (!state.pano || !state.pano.getPano())) return;
   setAiming(false);
 
@@ -1915,7 +1916,7 @@ async function recognizePhoto(shot, job) {
           const light = await identifyWithGemini(quick, GEMINI_FAST_MODELS, 8000, true, done);
           if (done()) return;
           job.preview = catalogDetails(light);
-          if (trustedLite(job.preview)) return { ...job.preview, status:'ok', src:'gemini' };
+          if (trustedLite(job.preview) || (job.bingo && state.bingo === job.bingo && !state.live && typeof MX !== 'undefined' && MX.bingoFastEnough(job.bingo.grid,job.bingo.goal,shot.id,job.preview,job.bingo.known))) return { ...job.preview, status:'ok', src:'gemini' };
           if (job.preview?.confidence >= .70) {
             for (const display of job.listeners) display(job.preview);
           }
@@ -1974,7 +1975,7 @@ function recognitionJob(shot) {
     console.debug('SuperSpot réutilisation', shot.id, cached.closed ? 'cache' : 'en cours');
     return cached;
   }
-  const job = { start: performance.now(), listeners: new Set(), closed: false };
+  const job = { start: performance.now(), listeners: new Set(), closed: false, bingo: !state.live ? state.bingo : null };
   recognitionCache.set(key, job);
   if (recognitionCache.size > 24) recognitionCache.delete(recognitionCache.keys().next().value);
   let timer;
@@ -2008,7 +2009,7 @@ async function identifyCar(shot) {
     job.previewMs ??= Math.round(performance.now()-job.start);
     provisionalCars.set(shot, { ...car, value:0, status: 'ok', src: 'gemini' });
     refreshCarTags(shot);
-    if (state.bingo && typeof bingoOnCar === 'function') bingoOnCar(shot, provisionalCars.get(shot)); // cases du Bingo dès l'aperçu
+    if (state.bingo && state.live && typeof bingoOnCar === 'function') bingoOnCar(shot, provisionalCars.get(shot)); // En solo, une case affichée est définitivement reconnue.
     else if (state.wanted && typeof wantedOnCar === 'function') wantedOnCar(shot, provisionalCars.get(shot)); // Wanted aussi
     console.info('SuperSpot aperçu', shot.id, Math.round(performance.now() - start), 'ms');
   };
@@ -2028,8 +2029,8 @@ async function identifyCar(shot) {
   console.info('SuperSpot résultat', shot.id, car.status, Math.round(performance.now() - start), 'ms');
   refreshCarTags(shot);
   if (state.previewId === shot.id) armPreviewTimer(shot, 6000);
+  if (huntMode()) modeOnCar(shot); // valider le Bingo avant les traitements annexes du CarDex
   if (shot.kept) registerKept(shot); // photo déjà gardée : le CarDex attendait la fin de l'identification
-  if (huntMode()) modeOnCar(shot);
 }
 
 // Nom affiché : marque, modèle, génération (si Gemini la donne et qu'elle n'est pas déjà dans le nom), années
