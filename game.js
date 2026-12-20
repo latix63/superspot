@@ -1916,7 +1916,8 @@ async function recognizePhoto(shot, job) {
           const light = await identifyWithGemini(quick, GEMINI_FAST_MODELS, 8000, true, done);
           if (done()) return;
           job.preview = catalogDetails(light);
-          if (trustedLite(job.preview) || (job.bingo && state.bingo === job.bingo && !state.live && typeof MX !== 'undefined' && MX.bingoFastEnough(job.bingo.grid,job.bingo.goal,shot.id,job.preview,job.bingo.known))) return { ...job.preview, status:'ok', src:'gemini' };
+          if (trustedLite(job.preview)) return { ...job.preview, status:'ok', src:'gemini' };
+          if (job.bingo && state.bingo === job.bingo && !state.live && typeof MX !== 'undefined' && MX.bingoFastEnough(job.bingo.grid,job.bingo.goal,shot.id,job.preview,job.bingo.known)) return { ...job.preview, status:'ok', src:'gemini', bingoFast:true };
           if (job.preview?.confidence >= .70) {
             for (const display of job.listeners) display(job.preview);
           }
@@ -2009,7 +2010,7 @@ async function identifyCar(shot) {
     job.previewMs ??= Math.round(performance.now()-job.start);
     provisionalCars.set(shot, { ...car, value:0, status: 'ok', src: 'gemini' });
     refreshCarTags(shot);
-    if (state.bingo && state.live && typeof bingoOnCar === 'function') bingoOnCar(shot, provisionalCars.get(shot)); // En solo, une case affichée est définitivement reconnue.
+    if (state.bingo && typeof bingoOnCar === 'function') bingoOnCar(shot, provisionalCars.get(shot)); // aperçu des critères dès le premier retour Gemini
     else if (state.wanted && typeof wantedOnCar === 'function') wantedOnCar(shot, provisionalCars.get(shot)); // Wanted aussi
     console.info('SuperSpot aperçu', shot.id, Math.round(performance.now() - start), 'ms');
   };
@@ -2195,7 +2196,9 @@ function deletePreviewed() {
   if (!id) return;
   const i = state.shots.findIndex((s) => s.id === id);
   if (i < 0) return;
+  if(state.bingo?.won && !state.live)return;
   state.shots.splice(i, 1);
+  if(state.bingo && !state.live && typeof bingoPhotoRemoved==='function')bingoPhotoRemoved(id);
   state.selected = state.selected.filter((x) => x !== id);
   delete state.edits[id];
   state.imgCache.delete(id);
