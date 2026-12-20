@@ -274,7 +274,7 @@ function bingoWin() {
   b.won = true;
   const full = MX.bingoState(b.grid).full;
   if (!$('#screen-game').classList.contains('active')) return;
-  const duration = state.live ? undefined : (reducedMotion() ? 200 : 550);
+  const duration = 3500; // keep the victory visible for 3.5 s, including reduced-motion mode
   burst(full ? 'Carton plein !' : 'Objectif atteint', 'BINGO !', duration);
   if (b.goal !== 'max' || full) endHunt(b, duration);
 }
