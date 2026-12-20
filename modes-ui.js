@@ -138,18 +138,18 @@ function needGemini(errSel) {
   if (!state.geminiKey) { $(errSel).textContent = 'Ajoute ta clé Gemini sur l\'accueil : c\'est elle qui reconnaît les voitures.'; return false; }
   return true;
 }
-function burst(kicker, title) {
+function burst(kicker, title, duration) {
   const box = $('#bingo-burst');
   box.innerHTML = `<div class="bingo-burst-card"><div class="reveal-flash"></div><p>${esc(kicker)}</p><h1>${esc(title)}</h1></div>`;
   box.hidden = false;
   clearTimeout(burst.t);
-  burst.t = setTimeout(() => { box.hidden = true; }, reducedMotion() ? 1500 : 2600);
+  burst.t = setTimeout(() => { box.hidden = true; }, duration ?? (reducedMotion() ? 1500 : 2600));
 }
 // Objectif atteint : on arrête le chrono, puis on passe au choix des photos
-function endHunt(token) {
+function endHunt(token, delay = 2700) {
   if (state.live) return; // en duel, la manche continue jusqu'au chrono
   if (state.timed) { state.timed.over = true; renderTimedBar(); }
-  setTimeout(() => { if ($('#screen-game').classList.contains('active') && (state.bingo === token || state.wanted === token)) { hidePreview(); bingoPanel(false); goToSelection(); } }, 2700);
+  setTimeout(() => { if ($('#screen-game').classList.contains('active') && (state.bingo === token || state.wanted === token)) { hidePreview(); bingoPanel(false); goToSelection(); } }, delay);
 }
 
 // Destination du Bingo : en « aléatoire », la ville est tirée dès la préparation pour adapter la grille au lieu
@@ -248,11 +248,11 @@ function useJoker(i) {
 }
 
 // Une photo vient d'être identifiée
-// provisional : premier résultat rapide de Gemini (aperçu) → cases cochées tout de suite,
-// puis recalculées avec le résultat définitif (une case peut alors se décocher)
+// En solo, la grille ne compte que les reconnaissances définitives (Flash-Lite fiable ou analyse détaillée).
+// En duel, le comportement d'aperçu précédent reste conservé.
 function bingoOnCar(shot, provisional) {
   const b = state.bingo;
-  if (!b || !state.shots.includes(shot)) return; // photo supprimée entre-temps
+  if (!b || !state.shots.includes(shot) || (provisional && !state.live)) return; // photo supprimée ou aperçu non confirmé
   const car = provisional || shot.car;
   const prev = [];
   b.grid.cells.forEach((c, i) => { if (c.shot === shot.id) { prev.push(i); c.shot = null; } });
@@ -260,20 +260,23 @@ function bingoOnCar(shot, provisional) {
   const all = ok ? MX.bingoApply(b.grid, shot.id, car, true, b.known) : [];
   const hits = all.filter((i) => !prev.includes(i));
   renderTimedBar();
-  if (!hits.length) { if (bingoPanelOpen()) renderBingoPanel(); if (prev.length) saveSolo(); if (!provisional && !b.won && MX.bingoWon(b.grid, b.goal)) bingoWin(); return; }
+  if (!hits.length) { if (bingoPanelOpen()) renderBingoPanel(); if (!provisional && !b.won && MX.bingoWon(b.grid, b.goal)) bingoWin(); if (prev.length) saveSolo(); return; }
   const labels = hits.map((i) => MX.criterion(b.grid.cells[i].id).label);
   toast(`✅ ${labels.join(' · ')}`, 2600);
   if (bingoPanelOpen() || window.innerWidth >= 760) { bingoPanel(true); renderBingoPanel(hits); }
-  saveSolo();
   if (!provisional && !b.won && MX.bingoWon(b.grid, b.goal)) bingoWin();
+  if (!provisional || state.live) saveSolo();
 }
 
 function bingoWin() {
   const b = state.bingo;
+  if (!b || b.won) return;
   b.won = true;
   const full = MX.bingoState(b.grid).full;
-  burst(full ? 'Carton plein !' : 'Objectif atteint', 'BINGO !');
-  if (b.goal !== 'max' || full) endHunt(b);
+  if (!$('#screen-game').classList.contains('active')) return;
+  const duration = state.live ? undefined : (reducedMotion() ? 200 : 550);
+  burst(full ? 'Carton plein !' : 'Objectif atteint', 'BINGO !', duration);
+  if (b.goal !== 'max' || full) endHunt(b, duration);
 }
 
 // Résultats : grille finale + XP (une fois par partie)

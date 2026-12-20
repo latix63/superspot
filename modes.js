@@ -251,6 +251,41 @@
     return hits;
   }
 
+  // Solo Bingo: accept Flash-Lite only when the evidence actually supports the scoring rules.
+  // Never accelerate uncertain, price-based or rarity-based validation.
+  function bingoFastEnough(grid, goal, shotId, car, known) {
+    if (!car || car.confidence < .90 || car.confidence > 1 || !car.model) return false;
+    const f = facts(car);
+    if (!f) return false;
+    const catalog = P?.matchCar(car)?.car;
+    const modelKnown = !!catalog && !catalog.ai;
+    const brandKnown = !!(CARDEX && CARDEX.BRANDS[f.brand]);
+    const yr = P?.parseYears(car.years);
+    const generationKnown = modelKnown && (!catalog.gens?.length || !!P.genOf(catalog, car));
+    f.isNew = !!(f.id && Array.isArray(known) && !known.includes(f.id));
+    const supported = id => {
+      switch (criterion(id)?.type) {
+        case 'brand': return brandKnown;
+        case 'country': return brandKnown && !!f.country;
+        case 'color': return !!f.color;
+        case 'body': return !!f.body;
+        case 'taxi': return true;
+        case 'cat': return modelKnown && !!f.cat;
+        case 'era': return !!f.year && generationKnown && (!!yr || !catalog.gens?.length);
+        case 'model': case 'family': case 'new': return modelKnown;
+        default: return false;
+      }
+    };
+    const open = grid.cells.filter(c => !c.shot || c.shot === shotId);
+    // Keep price and rarity variants on the detailed recognition pipeline.
+    if(open.some(c=>['value','under','rarity'].includes(criterion(c.id)?.type)))return false;
+    const hits = open.filter(c=>meets(c.id,f));
+    if(!hits.length || hits.some(c=>!supported(c.id)))return false;
+    const copy={...grid,cells:grid.cells.map(c=>({...c,shot:c.shot===shotId?null:c.shot}))};
+    bingoApply(copy,shotId,car,true,known);
+    return bingoWon(copy,goal) || (modelKnown && open.every(c=>supported(c.id)));
+  }
+
   // ---------- Wanted : retrouver un véhicule précis ----------
   // Cibles choisies pour être réalisables, avec les destinations où on a le plus de chances de les croiser.
   const WANTED = {
@@ -608,7 +643,7 @@
   const duelBingoScore = (grid) => { const st = bingoState(grid); return st.filled * 10 + st.lines * 30; };
   const duelWantedScore = (foundLeftMs) => (foundLeftMs == null ? 0 : 100 + Math.max(0, Math.floor(foundLeftMs / 1000)));
 
-  const api = { COLORS, BODIES, COUNTRY_ADJ, LOCAL_EASY, facts, criterion, meets, rng, shuffle, BINGO_VARIANTS, BINGO_GOALS, bingoGrid, bingoSwap, bingoLines, bingoState, bingoWon, bingoApply, WANTED, wantedPick, wantedHints, wantedMatch, MISSIONS, dayKey, weekKey, periodEnd, ensureMissions, missionEvent, missionState, DIFF, COLLECTIONS, collectionState, checkCollections, DAILY_THEMES, DAILY_POINTS, dailyChallenge, dailyScore, dailyBegin, dailyFinish, dayBefore, CONTRACT_MAX, contractPeriod, contractOffers, contractState, contractAccept, contractDrop, contractEvent, duelWantedPick, duelBingoScore, duelWantedScore };
+  const api = { COLORS, BODIES, COUNTRY_ADJ, LOCAL_EASY, facts, criterion, meets, rng, shuffle, BINGO_VARIANTS, BINGO_GOALS, bingoGrid, bingoSwap, bingoLines, bingoState, bingoWon, bingoApply, bingoFastEnough, WANTED, wantedPick, wantedHints, wantedMatch, MISSIONS, dayKey, weekKey, periodEnd, ensureMissions, missionEvent, missionState, DIFF, COLLECTIONS, collectionState, checkCollections, DAILY_THEMES, DAILY_POINTS, dailyChallenge, dailyScore, dailyBegin, dailyFinish, dayBefore, CONTRACT_MAX, contractPeriod, contractOffers, contractState, contractAccept, contractDrop, contractEvent, duelWantedPick, duelBingoScore, duelWantedScore };
   root.MODES = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
