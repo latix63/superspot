@@ -1916,7 +1916,8 @@ async function recognizePhoto(shot, job) {
           const light = await identifyWithGemini(quick, GEMINI_FAST_MODELS, 8000, true, done);
           if (done()) return;
           job.preview = catalogDetails(light);
-          if (trustedLite(job.preview) || (job.bingo && state.bingo === job.bingo && !state.live && typeof MX !== 'undefined' && MX.bingoFastEnough(job.bingo.grid,job.bingo.goal,shot.id,job.preview,job.bingo.known))) return { ...job.preview, status:'ok', src:'gemini' };
+          if (trustedLite(job.preview)) return { ...job.preview, status:'ok', src:'gemini' };
+          if (job.bingo && state.bingo === job.bingo && !state.live && typeof MX !== 'undefined' && MX.bingoFastEnough(job.bingo.grid,job.bingo.goal,shot.id,job.preview,job.bingo.known)) return { ...job.preview, status:'ok', src:'gemini', bingoFast:true };
           if (job.preview?.confidence >= .70) {
             for (const display of job.listeners) display(job.preview);
           }
@@ -2009,7 +2010,7 @@ async function identifyCar(shot) {
     job.previewMs ??= Math.round(performance.now()-job.start);
     provisionalCars.set(shot, { ...car, value:0, status: 'ok', src: 'gemini' });
     refreshCarTags(shot);
-    if (state.bingo && state.live && typeof bingoOnCar === 'function') bingoOnCar(shot, provisionalCars.get(shot)); // En solo, une case affichée est définitivement reconnue.
+    if (state.bingo && typeof bingoOnCar === 'function') bingoOnCar(shot, provisionalCars.get(shot)); // aperçu des critères dès le premier retour Gemini
     else if (state.wanted && typeof wantedOnCar === 'function') wantedOnCar(shot, provisionalCars.get(shot)); // Wanted aussi
     console.info('SuperSpot aperçu', shot.id, Math.round(performance.now() - start), 'ms');
   };
@@ -2195,7 +2196,9 @@ function deletePreviewed() {
   if (!id) return;
   const i = state.shots.findIndex((s) => s.id === id);
   if (i < 0) return;
+  if(state.bingo?.won && !state.live)return;
   state.shots.splice(i, 1);
+  if(state.bingo && !state.live && typeof bingoPhotoRemoved==='function')bingoPhotoRemoved(id);
   state.selected = state.selected.filter((x) => x !== id);
   delete state.edits[id];
   state.imgCache.delete(id);
@@ -3102,7 +3105,7 @@ function saveSolo() {
       demo: state.demo, screen, spotId: state.spot.id, noMove: !!state.noMove, start: state.start,
       origin: { s: (o.spot || state.spot).id, p: o.pano, h: o.heading, d: o.seed },
       view,
-      shots: state.shots.map((x) => ({ id: x.id, ...packShot(x), car: x.car && x.car.status === 'ok' ? x.car : undefined })),
+      shots: state.shots.map((x) => ({ id: x.id, ...packShot(x), car: x.car && x.car.status === 'ok' ? x.car : (state.bingo ? x.bingoEvidence : undefined) })),
       selected: state.selected, edits: state.edits, editIndex: state.editIndex,
       timed: state.timed ? { ms: state.timed.ms, left: Math.round(timedLeft() / 1000) * 1000, over: state.timed.over } : undefined,
       bingo: state.bingo || undefined,
@@ -3175,6 +3178,7 @@ async function resumeSolo(sv) {
     state.gameTimed = !!sv.timed && !huntMode();
     if (sv.timed) { startTimed(sv.timed.ms, sv.timed.left); if (sv.timed.over) state.timed.over = true; }
     if (huntMode() && typeof modeStarted === 'function') modeStarted(true);
+    if (state.bingo && !state.bingo.won && sv.screen === 'game') state.shots.forEach(shot => { if (!shot.car) identifyCar(shot); });
     if (sv.screen === 'select' || sv.screen === 'edit') goToSelection();
     if (sv.screen === 'edit' && state.selected.length) {
       goToEdit();

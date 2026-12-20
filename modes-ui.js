@@ -206,14 +206,17 @@ function bingoPanel(on) {
 // Drapeaux en image (Windows n'affiche pas les émojis drapeaux) : fichier local si présent, sinon flagcdn
 const LOCAL_FLAGS = ['cn', 'cz', 'de', 'es', 'fr', 'gb', 'it', 'jp', 'ro', 'ru', 'se', 'us'];
 function bingoFlag(cc) { return LOCAL_FLAGS.includes(cc) ? `<img class="flag" src="img/flags/${cc}.svg" alt="${cc.toUpperCase()}" width="26" height="17">` : flagHtml(cc); }
+const bingoTentative = new WeakMap(); // uncertain previews never count towards a victory
 function bingoCellsHtml(b, flash = []) {
   const s = MX.bingoState(b.grid);
+  const tentative=bingoTentative.get(b);
   return b.grid.cells.map((c, i) => {
     const cr = MX.criterion(c.id);
     const shot = c.shot && state.shots.find((x) => x.id === c.shot);
-    const by = shot && shot.car ? shot.car.label : '';
-    return `<div data-i="${i}" class="bingo-cell${c.shot ? ' done' : ''}${s.lineCells.includes(i) ? ' line' : ''}${flash.includes(i) ? ' flash' : ''}" title="${esc(cr ? cr.label : c.id)}${by ? ` · ${esc(by)}` : ''}">
-      <span class="bc-icon">${cr ? (cr.type === 'country' ? bingoFlag(c.id.split(':')[1]) : cr.icon) : '❔'}</span><span class="bc-label">${esc(cr ? cr.label : c.id)}</span>${c.shot ? '<span class="bc-check">✓</span>' : ''}</div>`;
+    const by = shot && (shot.car?.label || shot.bingoEvidence?.label) || '';
+    const pending=!c.shot&&tentative&&[...tentative.values()].some(xs=>xs.includes(i));
+    return `<div data-i="${i}" class="bingo-cell${c.shot ? ' done' : pending ? ' bingo-checking' : ''}${s.lineCells.includes(i) ? ' line' : ''}${flash.includes(i) ? ' flash' : ''}" title="${esc(cr ? cr.label : c.id)}${by ? ` · ${esc(by)}` : ''}">
+      <span class="bc-icon">${cr ? (cr.type === 'country' ? bingoFlag(c.id.split(':')[1]) : cr.icon) : '❔'}</span><span class="bc-label">${esc(cr ? cr.label : c.id)}</span>${c.shot ? '<span class="bc-check">✓</span>' : pending ? '<span class="bc-check" title="Vérification Gemini en cours">⏳</span>' : ''}</div>`;
   }).join('');
 }
 
@@ -231,7 +234,7 @@ function renderBingoPanel(flash) {
 // Jokers : 1 en 3×3, 2 en 4×4, pour changer une case trop difficile
 function bingoJokers() {
   const b = state.bingo;
-  if (!b || state.live) return 0;
+  if (!b || state.live || b.won) return 0;
   if (b.jokers == null) b.jokers = b.grid.size === 4 ? 2 : 1;
   return b.jokers;
 }
@@ -241,6 +244,7 @@ function useJoker(i) {
   const id = MX.bingoSwap(b.grid, i, b.jokers);
   if (!id) return;
   b.jokers--;
+  bingoTentative.delete(b);
   if (typeof saveSolo === 'function') saveSolo();
   renderBingoPanel([i]);
   renderTimedBar();
@@ -251,21 +255,54 @@ function useJoker(i) {
 // En solo, la grille ne compte que les reconnaissances définitives (Flash-Lite fiable ou analyse détaillée).
 // En duel, le comportement d'aperçu précédent reste conservé.
 function bingoOnCar(shot, provisional) {
-  const b = state.bingo;
-  if (!b || !state.shots.includes(shot) || (provisional && !state.live)) return; // photo supprimée ou aperçu non confirmé
-  const car = provisional || shot.car;
-  const prev = [];
-  b.grid.cells.forEach((c, i) => { if (c.shot === shot.id) { prev.push(i); c.shot = null; } });
-  const ok = car && car.status === 'ok' && car.src === 'gemini';
-  const all = ok ? MX.bingoApply(b.grid, shot.id, car, true, b.known) : [];
-  const hits = all.filter((i) => !prev.includes(i));
+  const b=state.bingo;
+  if(!b||!state.shots.includes(shot)||(!state.live&&b.won))return;
+  const early=!!provisional&&!state.live;
+  const car=provisional||shot.car;
+  const ok=car?.status==='ok'&&car.src==='gemini';
+  let pending=bingoTentative.get(b);
+  if(!pending)bingoTentative.set(b,pending=new Map());
+  pending.delete(shot.id);
+  if(early){
+    const hits=MX.bingoFastHits(b.grid,shot.id,car,b.known);
+    if(!hits.length){
+      const possible=MX.bingoFastHits(b.grid,shot.id,car,b.known,.70);
+      if(possible.length)pending.set(shot.id,possible);
+      if(bingoPanelOpen())renderBingoPanel();
+      return;
+    }
+    // A high-confidence visible criterion is accepted independently of price/rarity.
+    shot.bingoEvidence={...car,bingoFast:true};
+  }
+  const prev=[];
+  b.grid.cells.forEach((c,i)=>{if(c.shot===shot.id){prev.push(i);c.shot=null;}});
+  const all=ok?MX.bingoApply(b.grid,shot.id,early?shot.bingoEvidence:car,true,b.known):[];
+  const hits=all.filter(i=>!prev.includes(i));
   renderTimedBar();
-  if (!hits.length) { if (bingoPanelOpen()) renderBingoPanel(); if (!provisional && !b.won && MX.bingoWon(b.grid, b.goal)) bingoWin(); if (prev.length) saveSolo(); return; }
-  const labels = hits.map((i) => MX.criterion(b.grid.cells[i].id).label);
-  toast(`✅ ${labels.join(' · ')}`, 2600);
-  if (bingoPanelOpen() || window.innerWidth >= 760) { bingoPanel(true); renderBingoPanel(hits); }
-  if (!provisional && !b.won && MX.bingoWon(b.grid, b.goal)) bingoWin();
-  if (!provisional || state.live) saveSolo();
+  if(hits.length){
+    toast('✅ '+hits.map(i=>MX.criterion(b.grid.cells[i].id).label).join(' · '),2600);
+    if(bingoPanelOpen()||window.innerWidth>=760){bingoPanel(true);renderBingoPanel(hits);}
+  }else if(bingoPanelOpen())renderBingoPanel();
+  if((!provisional||early)&&!b.won&&MX.bingoWon(b.grid,b.goal))bingoWin();
+  if(!provisional||early||state.live)saveSolo();
+}
+
+function bingoPhotoRemoved(id){
+  const b=state.bingo;
+  if(!b||b.won)return;
+  bingoTentative.get(b)?.delete(id);
+  for(const c of b.grid.cells)if(c.shot===id)c.shot=null;
+  // Another already-recognised photo can fulfil the freed criteria.
+  for(const shot of state.shots){
+    const car=shot.car?.status==='ok'?shot.car:shot.bingoEvidence;
+    if(car?.src==='gemini'){
+      for(const c of b.grid.cells)if(c.shot===shot.id)c.shot=null;
+      MX.bingoApply(b.grid,shot.id,car,true,b.known);
+    }
+  }
+  if(bingoPanelOpen())renderBingoPanel();
+  renderTimedBar();
+  saveSolo();
 }
 
 function bingoWin() {

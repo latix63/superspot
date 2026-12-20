@@ -247,43 +247,49 @@
     f.isNew = !!(f.id && Array.isArray(known) && !known.includes(f.id));
     if (grid.cells.some((c) => c.shot === shotId)) return []; // déjà comptée
     const hits = [];
-    grid.cells.forEach((c, i) => { if (!c.shot && meets(c.id, f) && (multi || !hits.length)) { c.shot = shotId; hits.push(i); } });
+    const fast=car.bingoFast?new Set(bingoFastHits(grid,shotId,car,known)):null;
+    grid.cells.forEach((c, i) => { if (!c.shot && (!fast||fast.has(i)) && meets(c.id, f) && (multi || !hits.length)) { c.shot = shotId; hits.push(i); } });
     return hits;
   }
 
-  // Solo Bingo: accept Flash-Lite only when the evidence actually supports the scoring rules.
-  // Never accelerate uncertain, price-based or rarity-based validation.
-  function bingoFastEnough(grid, goal, shotId, car, known) {
-    if (!car || car.confidence < .90 || car.confidence > 1 || !car.model) return false;
-    const f = facts(car);
-    if (!f) return false;
-    const catalog = P?.matchCar(car)?.car;
-    const modelKnown = !!catalog && !catalog.ai;
-    const brandKnown = !!(CARDEX && CARDEX.BRANDS[f.brand]);
-    const yr = P?.parseYears(car.years);
-    const generationKnown = modelKnown && (!catalog.gens?.length || !!P.genOf(catalog, car));
-    f.isNew = !!(f.id && Array.isArray(known) && !known.includes(f.id));
-    const supported = id => {
-      switch (criterion(id)?.type) {
-        case 'brand': return brandKnown;
-        case 'country': return brandKnown && !!f.country;
-        case 'color': return !!f.color;
-        case 'body': return !!f.body;
-        case 'taxi': return true;
-        case 'cat': return modelKnown && !!f.cat;
-        case 'era': return !!f.year && generationKnown && (!!yr || !catalog.gens?.length);
-        case 'model': case 'family': case 'new': return modelKnown;
-        default: return false;
+  // Evaluate criteria independently: a price/rarity cell elsewhere must not delay a visible brand or colour.
+  function bingoFastEvidence(car, known) {
+    const f=facts(car);
+    if(!f || !car.model)return null;
+    const catalog=P?.matchCar(car)?.car;
+    const modelKnown=!!catalog&&!catalog.ai;
+    const brandKnown=!!(CARDEX&&CARDEX.BRANDS[f.brand]);
+    const yr=P?.parseYears(car.years);
+    const generationKnown=modelKnown&&(!catalog.gens?.length||!!P.genOf(catalog,car));
+    f.isNew=!!(f.id&&Array.isArray(known)&&!known.includes(f.id));
+    const supported=id=>{
+      switch(criterion(id)?.type){
+        case 'brand':return brandKnown;
+        case 'country':return brandKnown&&!!f.country;
+        case 'color':return !!f.color;
+        case 'body':return !!f.body;
+        case 'taxi':return true;
+        case 'cat':return modelKnown&&!!f.cat;
+        case 'era':return !!f.year&&generationKnown&&(!!yr||!catalog.gens?.length);
+        case 'model':case 'family':case 'new':return modelKnown;
+        default:return false;
       }
     };
-    const open = grid.cells.filter(c => !c.shot || c.shot === shotId);
-    // Keep price and rarity variants on the detailed recognition pipeline.
-    if(open.some(c=>['value','under','rarity'].includes(criterion(c.id)?.type)))return false;
-    const hits = open.filter(c=>meets(c.id,f));
-    if(!hits.length || hits.some(c=>!supported(c.id)))return false;
-    const copy={...grid,cells:grid.cells.map(c=>({...c,shot:c.shot===shotId?null:c.shot}))};
-    bingoApply(copy,shotId,car,true,known);
-    return bingoWon(copy,goal) || (modelKnown && open.every(c=>supported(c.id)));
+    return {f,modelKnown,supported};
+  }
+  function bingoFastHits(grid,shotId,car,known,minConfidence=.90) {
+    if(!car||!(car.confidence>=minConfidence&&car.confidence<=1))return [];
+    const e=bingoFastEvidence(car,known);
+    if(!e)return [];
+    return grid.cells.flatMap((c,i)=>(!c.shot||c.shot===shotId)&&e.supported(c.id)&&meets(c.id,e.f)?[i]:[]);
+  }
+  function bingoFastEnough(grid,goal,shotId,car,known) {
+    const hits=bingoFastHits(grid,shotId,car,known);
+    if(!hits.length)return false;
+    const copy={...grid,cells:grid.cells.map((c,i)=>({...c,shot:hits.includes(i)?shotId:c.shot===shotId?null:c.shot}))};
+    if(bingoWon(copy,goal))return true;
+    const e=bingoFastEvidence(car,known);
+    return e.modelKnown&&grid.cells.filter(c=>!c.shot||c.shot===shotId).every(c=>e.supported(c.id));
   }
 
   // ---------- Wanted : retrouver un véhicule précis ----------
@@ -643,7 +649,7 @@
   const duelBingoScore = (grid) => { const st = bingoState(grid); return st.filled * 10 + st.lines * 30; };
   const duelWantedScore = (foundLeftMs) => (foundLeftMs == null ? 0 : 100 + Math.max(0, Math.floor(foundLeftMs / 1000)));
 
-  const api = { COLORS, BODIES, COUNTRY_ADJ, LOCAL_EASY, facts, criterion, meets, rng, shuffle, BINGO_VARIANTS, BINGO_GOALS, bingoGrid, bingoSwap, bingoLines, bingoState, bingoWon, bingoApply, bingoFastEnough, WANTED, wantedPick, wantedHints, wantedMatch, MISSIONS, dayKey, weekKey, periodEnd, ensureMissions, missionEvent, missionState, DIFF, COLLECTIONS, collectionState, checkCollections, DAILY_THEMES, DAILY_POINTS, dailyChallenge, dailyScore, dailyBegin, dailyFinish, dayBefore, CONTRACT_MAX, contractPeriod, contractOffers, contractState, contractAccept, contractDrop, contractEvent, duelWantedPick, duelBingoScore, duelWantedScore };
+  const api = { COLORS, BODIES, COUNTRY_ADJ, LOCAL_EASY, facts, criterion, meets, rng, shuffle, BINGO_VARIANTS, BINGO_GOALS, bingoGrid, bingoSwap, bingoLines, bingoState, bingoWon, bingoApply, bingoFastEnough, bingoFastHits, WANTED, wantedPick, wantedHints, wantedMatch, MISSIONS, dayKey, weekKey, periodEnd, ensureMissions, missionEvent, missionState, DIFF, COLLECTIONS, collectionState, checkCollections, DAILY_THEMES, DAILY_POINTS, dailyChallenge, dailyScore, dailyBegin, dailyFinish, dayBefore, CONTRACT_MAX, contractPeriod, contractOffers, contractState, contractAccept, contractDrop, contractEvent, duelWantedPick, duelBingoScore, duelWantedScore };
   root.MODES = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
