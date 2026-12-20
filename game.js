@@ -3105,7 +3105,7 @@ function saveSolo() {
       demo: state.demo, screen, spotId: state.spot.id, noMove: !!state.noMove, start: state.start,
       origin: { s: (o.spot || state.spot).id, p: o.pano, h: o.heading, d: o.seed },
       view,
-      shots: state.shots.map((x) => ({ id: x.id, ...packShot(x), car: x.car && x.car.status === 'ok' ? x.car : undefined })),
+      shots: state.shots.map((x) => ({ id: x.id, ...packShot(x), car: x.car && x.car.status === 'ok' ? x.car : (state.bingo ? x.bingoEvidence : undefined) })),
       selected: state.selected, edits: state.edits, editIndex: state.editIndex,
       timed: state.timed ? { ms: state.timed.ms, left: Math.round(timedLeft() / 1000) * 1000, over: state.timed.over } : undefined,
       bingo: state.bingo || undefined,
@@ -3178,6 +3178,7 @@ async function resumeSolo(sv) {
     state.gameTimed = !!sv.timed && !huntMode();
     if (sv.timed) { startTimed(sv.timed.ms, sv.timed.left); if (sv.timed.over) state.timed.over = true; }
     if (huntMode() && typeof modeStarted === 'function') modeStarted(true);
+    if (state.bingo && !state.bingo.won && sv.screen === 'game') state.shots.forEach(shot => { if (!shot.car) identifyCar(shot); });
     if (sv.screen === 'select' || sv.screen === 'edit') goToSelection();
     if (sv.screen === 'edit' && state.selected.length) {
       goToEdit();
