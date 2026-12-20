@@ -2659,3 +2659,6 @@ body.puzzle-active #hud-film,body.puzzle-active #btn-select{display:none!importa
 #screen-home .home-garage .profile-strip:empty { display:block; min-height:86px; }
 #screen-home .garage-stats:empty { min-height:138px; }
 #screen-home .missions-strip:empty { min-height:38px; }
+
+/* v270: the victory is above other game overlays for the full celebration. */
+.bingo-burst.bingo-celebrating { z-index: 110; pointer-events: auto; }

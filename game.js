@@ -1559,8 +1559,12 @@ function shoot() {
   if (state.shots.length >= MAX_SHOTS) {
     toast('Pellicule terminée ! Supprime une photo ratée pour en reprendre une, sinon on passe au développement.', 3500);
     clearTimeout(shoot._done);
-    shoot._done = setTimeout(() => {
-      if (state.shots.length >= MAX_SHOTS && $('#screen-game').classList.contains('active')) { hidePreview(); goToSelection(); }
+    const session=state.shots;
+    shoot._done = setTimeout(async () => {
+      if(state.bingo&&!state.live&&session===state.shots){
+        await Promise.allSettled(session.filter(s=>s.car?.status==='pending').map(s=>identificationTasks.get(s)).filter(Boolean));
+      }
+      if(session===state.shots&&state.shots.length>=MAX_SHOTS&&$('#screen-game').classList.contains('active'))goToSelection();
     }, 3500);
   }
 }
@@ -2603,6 +2607,7 @@ function loadPlainShot(shot) {
 //  Planche contact (choix des 3)
 // ---------------------------------------------------------------------
 function goToSelection() {
+  if(typeof bingoCelebrating==='function'&&bingoCelebrating())return;
   // Contre la montre : parties jouées et record (temps le plus court pour les 10 clichés)
   const tm = state.timed;
   if (tm && !tm.counted && !huntMode() && !state.live && !state.demo && typeof profile === 'object') {
@@ -2661,8 +2666,9 @@ function renderContactSheet() {
   btn.textContent = `Retoucher (${state.selected.length}/${keep})`;
   // Car Bingo en solo : on peut passer sans rien garder (mode découverte, pas de jugement)
   const freeSkip = !!state.bingo && !state.live;
-  $('#btn-skip-edit').disabled = btn.disabled && !freeSkip;
-  $('#btn-skip-edit').title = freeSkip ? 'Terminer sans retouche (photos facultatives en Car Bingo)' : 'Garder les photos telles quelles, sans retouche';
+  $('#btn-skip-edit').disabled = (btn.disabled && !freeSkip)||(freeSkip&&bingoFinishing.has(state.bingo));
+  if(freeSkip&&bingoFinishing.has(state.bingo))btn.disabled=true;
+  $('#btn-skip-edit').title = freeSkip ? 'Enregistrer toutes les voitures reconnues dans le CarDex, sans retouche' : 'Garder les photos telles quelles, sans retouche';
 }
 
 const focalMm = (fov) => Math.round(18 / Math.tan((fov * Math.PI) / 360));
@@ -2699,6 +2705,7 @@ const SLIDERS = [
 const editOf = (shot) => shot.edit || state.edits[shot.id] || DEFAULT_EDIT;
 
 function goToEdit() {
+  if(typeof bingoCelebrating==='function'&&bingoCelebrating())return;
   state.selected.forEach((id) => { if (!state.edits[id]) state.edits[id] = { ...DEFAULT_EDIT }; });
   state.editIndex = 0;
   show('screen-edit');
@@ -2892,6 +2899,7 @@ async function photoCanvas(shot) {
 //  Fin de séance
 // ---------------------------------------------------------------------
 function finishEditing() {
+  if(typeof bingoCelebrating==='function'&&bingoCelebrating())return;
   const shots = state.selected.map((id) => {
     const s = state.shots.find((x) => x.id === id);
     s.edit = { ...(state.edits[id] || DEFAULT_EDIT) };
@@ -2900,6 +2908,34 @@ function finishEditing() {
   saveShowcase(shots);
   if (state.live) submitMine(shots);  // duel : j'envoie mes photos à l'adversaire
   else { shots.forEach(retryWithGemini); goToResults(shots); }
+}
+
+// Car Bingo solo: the entire film counts for the CarDex, independent of the three artistic picks.
+const bingoFinishing=new WeakSet();
+async function finishBingoSkip(){
+  const b=state.bingo,session=state.shots;
+  if(!b||state.live||!session.length||bingoFinishing.has(b))return;
+  bingoFinishing.add(b);
+  $('#btn-skip-edit').disabled=true;
+  $('#btn-to-edit').disabled=true;
+  try{
+    const pending=session.filter(s=>s.car?.status==='pending').map(s=>identificationTasks.get(s)).filter(Boolean);
+    if(pending.length){
+      toast('Identification des dernières voitures pour le CarDex…',5000);
+      await Promise.allSettled(pending);
+    }
+    await waitBingoCelebration();
+    if(state.bingo!==b||state.shots!==session||document.body.dataset.screen!=='screen-select')return;
+    const shots=[...session];
+    for(const s of shots)s.edit={...DEFAULT_EDIT};
+    const showcase=shots.filter(s=>state.selected.includes(s.id));
+    if(showcase.length)saveShowcase(showcase);
+    // Existing progressAfterGame marks all shots kept and queues normal CarDex discoveries.
+    goToResults(shots,{bingoSkip:true});
+  }finally{
+    bingoFinishing.delete(b);
+    if(state.bingo===b&&document.body.dataset.screen==='screen-select')renderContactSheet();
+  }
 }
 
 // Vitrine de l'accueil : miniatures des dernières photos gardées (localStorage, 8 au plus)
@@ -2928,7 +2964,7 @@ async function saveShowcase(shots) {
   if (typeof renderShowcase === 'function') renderShowcase();
 }
 
-async function goToResults(shots) {
+async function goToResults(shots, {bingoSkip=false}={}) {
   stopTimed();
   clearSolo();
   state.mine = shots;
@@ -2939,7 +2975,7 @@ async function goToResults(shots) {
   box.innerHTML = '';
   const total = shots.reduce((t, s) => t + shotValue(s), 0);
   $('#results-value').hidden = !total;
-  $('#results-value').innerHTML = `💰 Valeur de ta sélection : <b>${fmtEuro(total)}</b> <span class="muted small">(cotes estimées par Gemini)</span>`;
+  $('#results-value').innerHTML = `💰 ${bingoSkip?'Valeur des voitures photographiées':'Valeur de ta sélection'} : <b>${fmtEuro(total)}</b> <span class="muted small">(cotes estimées par Gemini)</span>`;
   for (const [i, shot] of shots.entries()) {
     const card = el('div', 'result-card');
     const canvas = await photoCanvas(shot);
@@ -2950,7 +2986,7 @@ async function goToResults(shots) {
     const body = el('div', 'body', `
       <div class="title-row"><b>${esc(shot.city)}</b><span class="muted">${focalMm(shot.fov)} mm</span></div>
       <div class="muted small">${esc(shot.place)}</div>${locHtml(shot)}`);
-    body.appendChild(juryBox(shot, canvas));
+    if(!bingoSkip)body.appendChild(juryBox(shot, canvas));
     const dl = el('button', 'btn small', 'Télécharger');
     dl.style.marginTop = '10px';
     dl.addEventListener('click', () => downloadCanvas(canvas, `superspot-${i + 1}-${shot.city}.png`));
@@ -4774,7 +4810,7 @@ function bind() {
     goToSelection();
   });
   $('#btn-to-edit').addEventListener('click', goToEdit);
-  $('#btn-skip-edit').addEventListener('click', () => { if (!$('#btn-skip-edit').disabled) finishEditing(); }); // sans retouche : directement aux résultats (ou à l'envoi en duel)
+  $('#btn-skip-edit').addEventListener('click', () => { if ($('#btn-skip-edit').disabled) return; if(state.bingo&&!state.live)finishBingoSkip();else finishEditing(); }); // sans retouche : directement aux résultats (ou à l'envoi en duel)
   $('#btn-to-results').addEventListener('click', finishEditing);
   $('#btn-replay').addEventListener('click', goHome);
   $('#btn-duel-validate').addEventListener('click', validateRating);
