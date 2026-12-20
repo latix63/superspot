@@ -138,12 +138,18 @@ function needGemini(errSel) {
   if (!state.geminiKey) { $(errSel).textContent = 'Ajoute ta clé Gemini sur l\'accueil : c\'est elle qui reconnaît les voitures.'; return false; }
   return true;
 }
-function burst(kicker, title, duration) {
+let bingoCelebration = null;
+function bingoCelebrating(){return !!bingoCelebration&&bingoCelebration.token===state.bingo;}
+function waitBingoCelebration(){return bingoCelebrating()?bingoCelebration.done:Promise.resolve();}
+function burst(kicker, title, duration, onEnd) {
   const box = $('#bingo-burst');
   box.innerHTML = `<div class="bingo-burst-card"><div class="reveal-flash"></div><p>${esc(kicker)}</p><h1>${esc(title)}</h1></div>`;
   box.hidden = false;
   clearTimeout(burst.t);
-  burst.t = setTimeout(() => { box.hidden = true; }, duration ?? (reducedMotion() ? 1500 : 2600));
+  const finish=()=>{box.hidden=true;onEnd?.();};
+  // Start the full viewing interval after the browser has painted the victory.
+  if(onEnd){requestAnimationFrame(()=>requestAnimationFrame(()=>{burst.t=setTimeout(finish,duration);}));}
+  else burst.t=setTimeout(finish,duration??(reducedMotion()?1500:2600));
 }
 // Objectif atteint : on arrête le chrono, puis on passe au choix des photos
 function endHunt(token, delay = 2700) {
@@ -310,10 +316,22 @@ function bingoWin() {
   if (!b || b.won) return;
   b.won = true;
   const full = MX.bingoState(b.grid).full;
-  if (!$('#screen-game').classList.contains('active')) return;
-  const duration = 3500; // keep the victory visible for 3.5 s, including reduced-motion mode
-  burst(full ? 'Carton plein !' : 'Objectif atteint', 'BINGO !', duration);
-  if (b.goal !== 'max' || full) endHunt(b, duration);
+  const screen=document.body.dataset.screen;
+  if(!['screen-game','screen-select','screen-edit'].includes(screen))return;
+  const duration=3500;
+  if(state.live){burst(full?'Carton plein !':'Objectif atteint','BINGO !',duration);return;}
+  clearTimeout(shoot._done); // the 10th-photo timer must never cut off a victory
+  if(state.timed){state.timed.over=true;renderTimedBar();}
+  let resolve;
+  const celebration={token:b,done:new Promise(r=>{resolve=r;})};
+  bingoCelebration=celebration;
+  $('#bingo-burst').classList.add('bingo-celebrating');
+  burst(full?'Carton plein !':'Objectif atteint','BINGO !',duration,()=>{
+    $('#bingo-burst').classList.remove('bingo-celebrating');
+    if(bingoCelebration===celebration)bingoCelebration=null;
+    if(state.bingo===b&&$('#screen-game').classList.contains('active'))goToSelection();
+    resolve();
+  });
 }
 
 // Résultats : grille finale + XP (une fois par partie)
