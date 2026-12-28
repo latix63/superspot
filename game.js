@@ -2012,7 +2012,7 @@ async function identifyCar(shot) {
   const display = car => {
     if (session !== state.shots || !session.includes(shot)) return;
     job.previewMs ??= Math.round(performance.now()-job.start);
-    provisionalCars.set(shot, { ...car, value:0, status: 'ok', src: 'gemini' });
+    provisionalCars.set(shot, { ...car, status: 'ok', src: 'gemini' });
     refreshCarTags(shot);
     if (state.bingo && typeof bingoOnCar === 'function') bingoOnCar(shot, provisionalCars.get(shot)); // aperçu des critères dès le premier retour Gemini
     else if (state.wanted && typeof wantedOnCar === 'function') wantedOnCar(shot, provisionalCars.get(shot)); // Wanted aussi

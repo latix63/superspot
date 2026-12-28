@@ -262,3 +262,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 19/12/2026 (v248) : plaque FR sans logo de région (bande bleue vide).
 - 19/12/2026 (v249) : Tes derniers clichés : modèle (attend l'identification) + rue de la photo.
 - 19/12/2026 (v250) : vitrine de l'accueil sans « ? » d'incertitude.
+- 28/12/2026 (v271) : cote estimée affichée dès le résultat rapide de Gemini (aperçu).
