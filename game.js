@@ -1687,8 +1687,9 @@ function carLabelFrom(r) {
 let visionWarned = false;
 
 // Gemini (IA d'image de Google) : marque, modèle, génération et années, comme l'aperçu IA de la recherche par image
-const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash'];
-const GEMINI_FAST_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+// un seul modèle, le plus rapide (choix du joueur, 28/12/2026) : plus de modèle complet ni de secours
+const GEMINI_MODELS = [];
+const GEMINI_FAST_MODELS = ['gemini-3.5-flash-lite'];
 const GEMINI_PROMPT = `Tu es un expert en carspotting capable de reconnaître n'importe quelle voiture, même partiellement visible. Identifie la voiture principale de cette photo Street View : celle au centre de l'image, sinon la plus grande.
 Les logos et les plaques sont souvent floutés par Google : ne t'arrête pas à leur absence. Procède comme un expert :
 1. Décris les indices visibles : type de carrosserie (SUV, break, coupé…), angle de vue, forme des feux avant ou arrière, calandre, vitres et montant arrière (custode), ligne de toit, rétroviseurs, jantes, inscriptions ou badges lisibles.
@@ -1931,6 +1932,7 @@ async function recognizePhoto(shot, job) {
         }
         if (done()) return;
         try {
+          if (!GEMINI_MODELS.length) throw Object.assign(new Error('pas de modèle complet'), { skipped: true });
           const precise = await identifyWithGemini(await full(), GEMINI_MODELS, 12000, false, done);
           found = catalogDetails(precise);
         } catch (error) {
