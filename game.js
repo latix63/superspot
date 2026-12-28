@@ -1922,7 +1922,7 @@ async function recognizePhoto(shot, job) {
           job.preview = catalogDetails(light);
           if (trustedLite(job.preview)) return { ...job.preview, status:'ok', src:'gemini' };
           if (job.bingo && state.bingo === job.bingo && !state.live && typeof MX !== 'undefined' && MX.bingoFastEnough(job.bingo.grid,job.bingo.goal,shot.id,job.preview,job.bingo.known)) return { ...job.preview, status:'ok', src:'gemini', bingoFast:true };
-          if (job.preview?.confidence >= .70) {
+          if (job.preview?.confidence >= .50) { // affiché tout de suite (avec « ? » si incertain), affiné ensuite par le modèle complet
             for (const display of job.listeners) display(job.preview);
           }
         } catch (error) {
