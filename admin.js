@@ -114,7 +114,7 @@
     updating = true;
     try {
       const key = state.geminiKey || localStorage.getItem(GEMINI_KEY_STORAGE) || state.key || localStorage.getItem(KEY_STORAGE);
-      const rows = key ? await GeminiQuota.stats([...GEMINI_FAST_MODELS, ...GEMINI_MODELS], key) : [];
+      const rows = key ? await GeminiQuota.stats([...GEMINI_FAST_MODELS, ...GEMINI_BACKUP_MODELS, ...GEMINI_MODELS], key) : [];
       if (!isAdmin()) return;
       const lines = [];
       const last = lastIdentification;
