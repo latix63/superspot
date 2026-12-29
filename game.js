@@ -1690,6 +1690,8 @@ let visionWarned = false;
 // un seul modèle, le plus rapide (choix du joueur, 28/12/2026) : plus de modèle complet ni de secours
 const GEMINI_MODELS = [];
 const GEMINI_FAST_MODELS = ['gemini-3.5-flash-lite'];
+// secours : appelé seulement au 2e essai (1er raté ou modèle inconnu), donc sans coût quand 3.5 réussit
+const GEMINI_BACKUP_MODELS = ['gemini-3.1-flash-lite'];
 const GEMINI_PROMPT = `Tu es un expert en carspotting capable de reconnaître n'importe quelle voiture ou moto (toutes marques : Ducati, Harley-Davidson, Yamaha, BMW Motorrad, Vespa…), même partiellement visible. Identifie le véhicule principal (voiture ou moto) de cette photo Street View : celle au centre de l'image, sinon la plus grande.
 Les logos et les plaques sont souvent floutés par Google : ne t'arrête pas à leur absence. Procède comme un expert :
 1. Décris les indices visibles : type de carrosserie (SUV, break, coupé…), angle de vue, forme des feux avant ou arrière, calandre, vitres et montant arrière (custode), ligne de toit, rétroviseurs, jantes, inscriptions ou badges lisibles.
@@ -1935,7 +1937,7 @@ async function recognizePhoto(shot, job) {
           // sans modèle complet : 2e essai Flash-Lite sur l'image HD seulement si le 1er n'a rien trouvé (raté, délai ou « inconnu »)
           if (!GEMINI_MODELS.length && job.preview) throw Object.assign(new Error('pas de modèle complet'), { skipped: true });
           const precise = GEMINI_MODELS.length ? await identifyWithGemini(await full(), GEMINI_MODELS, 12000, false, done)
-            : await identifyWithGemini(await full(), GEMINI_FAST_MODELS, 12000, false, done);
+            : await identifyWithGemini(await full(), GEMINI_BACKUP_MODELS, 12000, false, done);
           found = catalogDetails(precise);
         } catch (error) {
           if (!job.preview && (job.fastError || error.setup)) throw error;
