@@ -25,12 +25,12 @@
     bentley: ['Bentley', 'gb', []],
     rollsroyce: ['Rolls-Royce', 'gb', ['rolls']],
     mercedes: ['Mercedes', 'de', ['mercedesbenz', 'mercedesamg', 'amg', 'mercedesmaybach', 'maybach']],
-    bmw: ['BMW', 'de', ['bmwm']],
+    bmw: ['BMW', 'de', ['bmwm', 'bmwmotorrad']],
     audi: ['Audi', 'de', ['audisport']],
     nissan: ['Nissan', 'jp', ['nismo']],
     toyota: ['Toyota', 'jp', ['toyotagazooracing', 'gr']],
     lexus: ['Lexus', 'jp', []],
-    honda: ['Honda', 'jp', []],
+    honda: ['Honda', 'jp', ['hondamotorcycles']],
     acura: ['Acura', 'us', []],
     mazda: ['Mazda', 'jp', []],
     subaru: ['Subaru', 'jp', []],
@@ -79,12 +79,39 @@
     proton: ['Proton', 'my', []],
     lada: ['Lada', 'ru', ['vaz', 'avtovaz']],
     cupra: ['Cupra', 'es', []],
+    // ---------- Motos et scooters ----------
+    ducati: ['Ducati', 'it', []],
+    harley: ['Harley-Davidson', 'us', ['harleydavidson', 'harley']],
+    kawasaki: ['Kawasaki', 'jp', []],
+    yamaha: ['Yamaha', 'jp', ['yamahamotor']],
+    ktm: ['KTM', 'at', []],
+    triumph: ['Triumph', 'gb', []],
+    aprilia: ['Aprilia', 'it', []],
+    mvagusta: ['MV Agusta', 'it', ['mv']],
+    motoguzzi: ['Moto Guzzi', 'it', ['guzzi']],
+    piaggio: ['Piaggio', 'it', []],
+    vespa: ['Vespa', 'it', []],
+    royalenfield: ['Royal Enfield', 'in', ['enfield']],
+    indian: ['Indian', 'us', ['indianmotorcycle']],
+    husqvarna: ['Husqvarna', 'se', []],
+    benelli: ['Benelli', 'it', []],
+    kymco: ['Kymco', 'tw', []],
+    sym: ['SYM', 'tw', ['sanyang']],
+    bajaj: ['Bajaj', 'in', []],
+    hero: ['Hero', 'in', ['heromotocorp']],
+    tvs: ['TVS', 'in', []],
+    cfmoto: ['CFMoto', 'cn', []],
+    zero: ['Zero', 'us', ['zeromotorcycles']],
+    norton: ['Norton', 'gb', []],
+    bimota: ['Bimota', 'it', []],
+    brough: ['Brough Superior', 'gb', ['broughsuperior']],
+    vincent: ['Vincent', 'gb', ['vincenthrd']],
   };
 
   const CATEGORIES = {
     hyper: 'Hypercar', super: 'Supercar', sport: 'Sportive', gt: 'Grand tourisme', luxe: 'Luxe',
     daily: 'Quotidien', young: 'Youngtimer', classic: 'Collection', jdm: 'JDM', muscle: 'Muscle car', track: 'Track toy',
-    homolog: 'Homologation', ev: 'Électrique sportive', suv: 'SUV de prestige',
+    homolog: 'Homologation', ev: 'Électrique sportive', suv: 'SUV de prestige', moto: 'Moto & scooter',
   };
 
   const CARS = [];
@@ -469,6 +496,97 @@
   car('bmw-x1', 'bmw', 'X1', ['x1', 'x3'], 'daily', 'C', '');
   car('mercedes-glc', 'mercedes', 'GLC', ['glc', 'gla', 'glb'], 'daily', 'C', '');
   car('landrover-evoque', 'landrover', 'Range Rover Evoque', ['evoque', 'rangeroverevoque', 'discoverysport'], 'daily', 'C', '2011-');
+
+  // ---------- Motos et scooters (rareté = fréquence dans la rue, comme les voitures ; années non renseignées) ----------
+  car('honda-pcx', 'honda', 'PCX', ['pcx', 'pcx125'], 'moto', 'C', '');
+  car('honda-forza', 'honda', 'Forza', ['forza', 'forza125', 'forza350'], 'moto', 'C', '');
+  car('honda-sh', 'honda', 'SH', ['sh', 'sh125', 'sh150', 'sh350'], 'moto', 'C', '');
+  car('honda-cub', 'honda', 'Super Cub', ['supercub', 'cub', 'c125'], 'moto', 'C', '');
+  car('honda-activa', 'honda', 'Activa', ['activa'], 'moto', 'C', '');
+  car('yamaha-nmax', 'yamaha', 'NMAX', ['nmax', 'nmax125'], 'moto', 'C', '');
+  car('yamaha-xmax', 'yamaha', 'XMAX', ['xmax', 'xmax125', 'xmax300'], 'moto', 'C', '');
+  car('piaggio-liberty', 'piaggio', 'Liberty', ['liberty', 'liberty125'], 'moto', 'C', '');
+  car('piaggio-mp3', 'piaggio', 'MP3', ['mp3'], 'moto', 'C', '');
+  car('piaggio-beverly', 'piaggio', 'Beverly', ['beverly'], 'moto', 'C', '');
+  car('vespa-primavera', 'vespa', 'Primavera', ['primavera', 'sprint'], 'moto', 'C', '');
+  car('vespa-gts', 'vespa', 'GTS', ['gts', 'gts300', 'gtv'], 'moto', 'C', '');
+  car('kymco-agility', 'kymco', 'Agility', ['agility', 'people', 'downtown', 'aktiv'], 'moto', 'C', '');
+  car('sym-symphony', 'sym', 'Symphony', ['symphony', 'jetx', 'fiddle', 'orbit'], 'moto', 'C', '');
+  car('peugeot-kisbee', 'peugeot', 'Kisbee', ['kisbee', 'django', 'tweet', 'speedfight'], 'moto', 'C', '');
+  car('suzuki-burgman', 'suzuki', 'Burgman', ['burgman', 'address'], 'moto', 'C', '');
+  car('bajaj-pulsar', 'bajaj', 'Pulsar', ['pulsar', 'platina'], 'moto', 'C', '');
+  car('hero-splendor', 'hero', 'Splendor', ['splendor', 'hfdeluxe', 'passion'], 'moto', 'C', '');
+  car('tvs-apache', 'tvs', 'Apache', ['apache', 'jupiter', 'ntorq'], 'moto', 'C', '');
+  car('honda-cb125', 'honda', 'CB125', ['cb125', 'cb125r', 'cb125f', 'cg125'], 'moto', 'C', '');
+  car('yamaha-mt125', 'yamaha', 'MT-125', ['mt125'], 'moto', 'C', '');
+  car('ktm-duke125', 'ktm', '125 Duke', ['125duke', 'duke125', '390duke', 'duke390'], 'moto', 'C', '');
+  car('yamaha-tmax', 'yamaha', 'TMAX', ['tmax', 'tmax530', 'tmax560'], 'moto', 'K', '');
+  car('yamaha-mt07', 'yamaha', 'MT-07', ['mt07'], 'moto', 'K', '');
+  car('yamaha-mt09', 'yamaha', 'MT-09', ['mt09'], 'moto', 'K', '');
+  car('yamaha-tracer', 'yamaha', 'Tracer', ['tracer', 'tracer7', 'tracer9'], 'moto', 'K', '');
+  car('yamaha-tenere', 'yamaha', 'Ténéré 700', ['tenere', 'tenere700', 't7'], 'moto', 'K', '');
+  car('honda-africatwin', 'honda', 'Africa Twin', ['africatwin', 'crf1000l', 'crf1100l'], 'moto', 'K', '');
+  car('honda-cb650r', 'honda', 'CB650R', ['cb650r', 'cb500', 'cb500f', 'cb750hornet', 'hornet'], 'moto', 'K', '');
+  car('honda-goldwing', 'honda', 'Gold Wing', ['goldwing'], 'moto', 'K', '');
+  car('honda-xadv', 'honda', 'X-ADV', ['xadv'], 'moto', 'K', '');
+  car('kawasaki-z900', 'kawasaki', 'Z900', ['z900', 'z650', 'z750', 'z800'], 'moto', 'K', '');
+  car('kawasaki-ninja650', 'kawasaki', 'Ninja 650', ['ninja650', 'ninja400', 'ninja300'], 'moto', 'K', '');
+  car('kawasaki-versys', 'kawasaki', 'Versys', ['versys', 'versys650', 'versys1000'], 'moto', 'K', '');
+  car('suzuki-vstrom', 'suzuki', 'V-Strom', ['vstrom', 'dl650', 'dl1050'], 'moto', 'K', '');
+  car('suzuki-sv650', 'suzuki', 'SV650', ['sv650', 'gsx8s', 'gsxs750'], 'moto', 'K', '');
+  car('bmw-gs', 'bmw', 'R 1250 GS', ['r1250gs', 'r1300gs', 'r1200gs', 'gs', 'gsadventure'], 'moto', 'K', '');
+  car('bmw-rt', 'bmw', 'R 1250 RT', ['r1250rt', 'rt'], 'moto', 'K', '');
+  car('bmw-f900', 'bmw', 'F 900 R', ['f900r', 'f900xr', 'f800gs', 'f850gs', 'f900gs'], 'moto', 'K', '');
+  car('bmw-cevolution', 'bmw', 'C 400', ['c400x', 'c400gt', 'c650', 'ce04'], 'moto', 'K', '');
+  car('harley-sportster', 'harley', 'Sportster', ['sportster', 'iron883', 'forty-eight', 'fortyeight', 'nightster'], 'moto', 'K', '');
+  car('harley-softail', 'harley', 'Softail', ['softail', 'fatboy', 'streetbob', 'heritage', 'lowrider', 'breakout'], 'moto', 'K', '');
+  car('harley-touring', 'harley', 'Touring', ['streetglide', 'roadglide', 'electraglide', 'roadking'], 'moto', 'K', '');
+  car('ducati-monster', 'ducati', 'Monster', ['monster', 'monster821', 'monster937'], 'moto', 'K', '');
+  car('ducati-scrambler', 'ducati', 'Scrambler', ['scrambler', 'scramblericon'], 'moto', 'K', '');
+  car('ducati-multistrada', 'ducati', 'Multistrada', ['multistrada'], 'moto', 'K', '');
+  car('triumph-bonneville', 'triumph', 'Bonneville', ['bonneville', 't100', 't120', 'speedtwin', 'thruxton'], 'moto', 'K', '');
+  car('triumph-streettriple', 'triumph', 'Street Triple', ['streettriple'], 'moto', 'K', '');
+  car('triumph-tiger', 'triumph', 'Tiger', ['tiger', 'tiger900', 'tiger1200'], 'moto', 'K', '');
+  car('ktm-890', 'ktm', '890 Duke', ['890duke', '790duke', '890adventure', '1290superadventure'], 'moto', 'K', '');
+  car('royalenfield-classic', 'royalenfield', 'Classic 350', ['classic350', 'classic', 'bullet', 'meteor', 'himalayan', 'interceptor', 'continentalgt'], 'moto', 'K', '');
+  car('indian-scout', 'indian', 'Scout', ['scout', 'chief', 'chieftain'], 'moto', 'K', '');
+  car('motoguzzi-v7', 'motoguzzi', 'V7', ['v7', 'v85tt', 'v85'], 'moto', 'K', '');
+  car('aprilia-tuono', 'aprilia', 'Tuono', ['tuono', 'tuono660', 'rs660', 'sr'], 'moto', 'K', '');
+  car('husqvarna-svartpilen', 'husqvarna', 'Svartpilen', ['svartpilen', 'vitpilen', 'norden'], 'moto', 'K', '');
+  car('benelli-trk', 'benelli', 'TRK 502', ['trk502', 'trk', 'leoncino'], 'moto', 'K', '');
+  car('cfmoto-800nk', 'cfmoto', '800NK', ['800nk', '450sr', '700clx'], 'moto', 'K', '');
+  car('zero-sr', 'zero', 'SR/F', ['srf', 'sr', 'fxe', 'dsr'], 'moto', 'K', '');
+  car('ducati-panigale', 'ducati', 'Panigale V4', ['panigale', 'panigalev4', 'panigalev2', 'v4s'], 'moto', 'U', '');
+  car('ducati-streetfighter', 'ducati', 'Streetfighter V4', ['streetfighter', 'streetfighterv4'], 'moto', 'U', '');
+  car('ducati-diavel', 'ducati', 'Diavel', ['diavel', 'xdiavel'], 'moto', 'U', '');
+  car('bmw-s1000rr', 'bmw', 'S 1000 RR', ['s1000rr', 's1000r', 'm1000rr'], 'moto', 'U', '');
+  car('yamaha-r1', 'yamaha', 'YZF-R1', ['r1', 'yzfr1', 'r1m'], 'moto', 'U', '');
+  car('honda-fireblade', 'honda', 'CBR1000RR Fireblade', ['fireblade', 'cbr1000rr', 'cbr1000rrr', 'cbr600rr'], 'moto', 'U', '');
+  car('kawasaki-zx10r', 'kawasaki', 'Ninja ZX-10R', ['zx10r', 'ninjazx10r', 'zx6r'], 'moto', 'U', '');
+  car('suzuki-hayabusa', 'suzuki', 'Hayabusa', ['hayabusa', 'gsx1300r'], 'moto', 'U', '');
+  car('suzuki-gsxr', 'suzuki', 'GSX-R1000', ['gsxr1000', 'gsxr', 'gsxr750', 'gsxr600'], 'moto', 'U', '');
+  car('aprilia-rsv4', 'aprilia', 'RSV4', ['rsv4'], 'moto', 'U', '');
+  car('triumph-speedtriple', 'triumph', 'Speed Triple', ['speedtriple', 'rocket3'], 'moto', 'U', '');
+  car('ktm-superduke', 'ktm', '1290 Super Duke R', ['1290superduke', 'superduker', 'superduke', '1390superduke'], 'moto', 'U', '');
+  car('mvagusta-brutale', 'mvagusta', 'Brutale', ['brutale', 'dragster', 'f3', 'turismoveloce'], 'moto', 'U', '');
+  car('harley-cvo', 'harley', 'CVO', ['cvo', 'livewire'], 'moto', 'U', '');
+  car('bmw-k1600', 'bmw', 'K 1600', ['k1600', 'k1600gt', 'k1600b'], 'moto', 'U', '');
+  car('kawasaki-h2', 'kawasaki', 'Ninja H2', ['h2', 'ninjah2', 'h2sx'], 'moto', 'R', '');
+  car('ducati-superleggera', 'ducati', 'Panigale V4 Superleggera', ['superleggera', 'superleggerav4', '1299superleggera'], 'moto', 'R', '');
+  car('bimota-tesi', 'bimota', 'Tesi H2', ['tesi', 'tesih2', 'kb4', 'db'], 'moto', 'R', '');
+  car('mvagusta-f4', 'mvagusta', 'F4', ['f4', 'f4rr'], 'moto', 'R', '');
+  car('norton-commando', 'norton', 'Commando', ['commando', 'v4sv', 'v4rr'], 'moto', 'R', '');
+  car('honda-nr', 'honda', 'NR750', ['nr750', 'nr'], 'moto', 'E', '');
+  car('ducati-916', 'ducati', '916', ['916', '996', '998'], 'moto', 'E', '');
+  car('yamaha-vmax', 'yamaha', 'V-Max', ['vmax'], 'moto', 'E', '');
+  car('honda-cbx', 'honda', 'CBX', ['cbx', 'cbx1000'], 'moto', 'E', '');
+  car('kawasaki-z1', 'kawasaki', 'Z1', ['z1', 'z900rs'], 'moto', 'E', '');
+  car('ducati-desmosedici', 'ducati', 'Desmosedici RR', ['desmosedici', 'desmosedicirr'], 'moto', 'L', '');
+  car('kawasaki-h2r', 'kawasaki', 'Ninja H2R', ['h2r'], 'moto', 'L', '');
+  car('honda-rc213vs', 'honda', 'RC213V-S', ['rc213vs', 'rc213v'], 'moto', 'L', '');
+  car('mvagusta-f4cc', 'mvagusta', 'F4 CC', ['f4cc'], 'moto', 'L', '');
+  car('vincent-blackshadow', 'vincent', 'Black Shadow', ['blackshadow', 'blacklightning', 'rapide'], 'moto', 'M', '');
+  car('brough-ss100', 'brough', 'SS100', ['ss100'], 'moto', 'M', '');
 
   // ---------- Titres Wikipédia (anglais) quand le nom français ne suffit pas à trouver la photo ----------
   const WIKI = {

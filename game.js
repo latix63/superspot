@@ -1704,12 +1704,13 @@ Ajoute aussi au JSON "rarete", "categorie" et "pays", pour classer le modèle da
 - "rarete" : une seule lettre, rareté de ce modèle dans la rue (pas son prix) :
   C commune = voiture du quotidien très répandue (Clio, 208, Golf, Corolla, Sandero, F-150, Hilux) ;
   K courante = sportive ou premium répandue (Golf GTI, Mustang, Cayenne, Classe G, Range Rover, MX-5) ;
+  (motos : C = scooter ou petite cylindrée du quotidien, K = roadster ou trail répandu, U = sportive haut de gamme, R et plus = séries limitées et classiques recherchés) ;
   U peu commune = sportive ou luxe peu fréquente (911 Carrera, M3, Portofino, Rolls Ghost, Lotus Elise, Jimny) ;
   R rare = supercar récente ou GT exclusive (Huracán, 458 Italia, AMG GT, McLaren Artura, DBS) ;
   E épique = supercar haut de gamme ou classique recherchée (Testarossa, Diablo, 911 GT3 RS, SLS, RX-7) ;
   L légendaire = icône produite en petite série (F40, Chiron, Senna, 918 Spyder, Carrera GT) ;
   M mythique = quelques exemplaires ou pièce de musée (250 GTO, Jesko, MC12, Nevera).
-- "categorie" : une clé parmi hyper, super, sport, gt, luxe, daily, young, classic, jdm, muscle, track, homolog, ev, suv (daily = voiture du quotidien).
+- "categorie" : une clé parmi hyper, super, sport, gt, luxe, daily, young, classic, jdm, muscle, track, homolog, ev, suv, moto (daily = voiture du quotidien ; moto = toute moto ou scooter).
 - "pays" : code ISO à 2 lettres du pays d'origine de la marque (ex. fr, de, jp, us).
 - "couleur" : couleur principale de la carrosserie, un mot parmi rouge, noir, blanc, gris (argent compris), bleu, jaune, orange, vert, marron (beige compris), violet, rose.
 - "carrosserie" : un mot parmi citadine, berline, break, coupe, cabriolet (roadster, spider, targa ou capote compris), suv (4×4 compris), pickup, monospace, utilitaire, moto (scooter compris).
@@ -1799,7 +1800,7 @@ function geminiLabel(j) {
     brand, model, years,
     // classement proposé par l'IA, utilisé seulement si le modèle n'est pas encore dans le CarDex
     rarity: String(j.rarete || '').trim().toUpperCase().slice(0, 1),
-    cat: String(j.categorie || '').trim().toLowerCase().slice(0, 12),
+    cat: /^(moto|scooter)/i.test(String(j.carrosserie || '')) ? 'moto' : String(j.categorie || '').trim().toLowerCase().slice(0, 12),
     country: String(j.pays || '').trim().toLowerCase().slice(0, 2),
     color: String(j.couleur || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').slice(0, 12),
     taxi: j.taxi === true,
