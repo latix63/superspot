@@ -270,3 +270,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 29/12/2026 (v276) : 2e essai confié à Gemini 3.1 Flash-Lite (secours).
 - 29/12/2026 (v277) : CarDex + 89 motos et scooters (26 marques, catégorie « Moto & scooter », rareté selon la fréquence dans la rue).
 - 29/12/2026 (v278) : années de production de 55 motos (infobox Wikipédia).
+- 29/12/2026 (v279) : motos nommées avec la cylindrée (XMAX 300), code interne relégué en génération.
