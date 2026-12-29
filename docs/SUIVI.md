@@ -265,3 +265,4 @@ Gemini (AI Studio, clé séparée gratuite) pour l'identification et la cote, Cl
 - 28/12/2026 (v271) : cote estimée affichée dès le résultat rapide de Gemini (aperçu).
 - 28/12/2026 (v272) : aperçu Flash-Lite affiché dès 50 % de confiance (au lieu de 70 %).
 - 28/12/2026 (v273) : reconnaissance avec Gemini 3.5 Flash-Lite seul (plus de 3.1 ni de modèle complet).
+- 29/12/2026 (v274) : Gemini reconnaît aussi les motos et scooters (toutes marques).

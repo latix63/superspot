@@ -1690,7 +1690,7 @@ let visionWarned = false;
 // un seul modèle, le plus rapide (choix du joueur, 28/12/2026) : plus de modèle complet ni de secours
 const GEMINI_MODELS = [];
 const GEMINI_FAST_MODELS = ['gemini-3.5-flash-lite'];
-const GEMINI_PROMPT = `Tu es un expert en carspotting capable de reconnaître n'importe quelle voiture, même partiellement visible. Identifie la voiture principale de cette photo Street View : celle au centre de l'image, sinon la plus grande.
+const GEMINI_PROMPT = `Tu es un expert en carspotting capable de reconnaître n'importe quelle voiture ou moto (toutes marques : Ducati, Harley-Davidson, Yamaha, BMW Motorrad, Vespa…), même partiellement visible. Identifie le véhicule principal (voiture ou moto) de cette photo Street View : celle au centre de l'image, sinon la plus grande.
 Les logos et les plaques sont souvent floutés par Google : ne t'arrête pas à leur absence. Procède comme un expert :
 1. Décris les indices visibles : type de carrosserie (SUV, break, coupé…), angle de vue, forme des feux avant ou arrière, calandre, vitres et montant arrière (custode), ligne de toit, rétroviseurs, jantes, inscriptions ou badges lisibles.
 2. Propose 2 ou 3 modèles candidats compatibles avec ces indices.
@@ -1710,14 +1710,14 @@ Ajoute aussi au JSON "rarete", "categorie" et "pays", pour classer le modèle da
 - "categorie" : une clé parmi hyper, super, sport, gt, luxe, daily, young, classic, jdm, muscle, track, homolog, ev, suv (daily = voiture du quotidien).
 - "pays" : code ISO à 2 lettres du pays d'origine de la marque (ex. fr, de, jp, us).
 - "couleur" : couleur principale de la carrosserie, un mot parmi rouge, noir, blanc, gris (argent compris), bleu, jaune, orange, vert, marron (beige compris), violet, rose.
-- "carrosserie" : un mot parmi citadine, berline, break, coupe, cabriolet (roadster, spider, targa ou capote compris), suv (4×4 compris), pickup, monospace, utilitaire.
+- "carrosserie" : un mot parmi citadine, berline, break, coupe, cabriolet (roadster, spider, targa ou capote compris), suv (4×4 compris), pickup, monospace, utilitaire, moto (scooter compris).
 - "taxi" : true seulement si c'est clairement un taxi (enseigne lumineuse, livrée ou marquage taxi visibles), sinon false.
-S'il n'y a aucune voiture nette, réponds {"found": false}.`;
+S'il n'y a aucune voiture ni moto nette, réponds {"found": false}.`;
 let geminiState = 'unknown'; // 'ok' | 'off' (API non activée) | 'unknown'
 let geminiWarned = false;
 
 // Prompt court pour le modèle léger : pas de raisonnement écrit, juste l'identification (réponse quasi instantanée)
-const GEMINI_FAST_PROMPT = `Identifie la voiture nette au centre, sinon la plus grande, par ses feux, calandre, vitres, proportions et silhouette malgré le floutage. Distingue les modèles proches, générations et restylages par les détails visibles. Ne devine pas une finition ni une génération incertaine ; réduis la confiance si plusieurs modèles sont plausibles. JSON uniquement. Champs : found (booléen), brand, model, generation (code), years (années), confidence (0 à 1), couleur (rouge, noir, blanc, gris, bleu, jaune, orange, vert, marron, violet, rose), carrosserie (citadine, berline, break, coupe, cabriolet, suv, pickup, monospace, utilitaire), cote_eur (entier, valeur actuelle en Europe en bon état, prix neuf si récent, collection si rare), taxi (true seulement si enseigne, livrée ou marquage taxi visibles). Laisse vides les détails inconnus. Sans voiture nette : {"found":false}.`;
+const GEMINI_FAST_PROMPT = `Identifie le véhicule net au centre, sinon le plus grand : voiture ou moto/scooter (toutes marques), par ses feux, calandre, vitres, proportions et silhouette malgré le floutage. Distingue les modèles proches, générations et restylages par les détails visibles. Ne devine pas une finition ni une génération incertaine ; réduis la confiance si plusieurs modèles sont plausibles. JSON uniquement. Champs : found (booléen), brand, model, generation (code), years (années), confidence (0 à 1), couleur (rouge, noir, blanc, gris, bleu, jaune, orange, vert, marron, violet, rose), carrosserie (citadine, berline, break, coupe, cabriolet, suv, pickup, monospace, utilitaire, moto), cote_eur (entier, valeur actuelle en Europe en bon état, prix neuf si récent, collection si rare), taxi (true seulement si enseigne, livrée ou marquage taxi visibles). Laisse vides les détails inconnus. Sans voiture ni moto nette : {"found":false}.`;
 
 // Une seule image simple pour l’aperçu, Flash-Lite et le secours de la HD.
 const plainShots = new WeakMap();
