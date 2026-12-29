@@ -1932,8 +1932,10 @@ async function recognizePhoto(shot, job) {
         }
         if (done()) return;
         try {
-          if (!GEMINI_MODELS.length) throw Object.assign(new Error('pas de modèle complet'), { skipped: true });
-          const precise = await identifyWithGemini(await full(), GEMINI_MODELS, 12000, false, done);
+          // sans modèle complet : 2e essai Flash-Lite sur l'image HD seulement si le 1er n'a rien trouvé (raté, délai ou « inconnu »)
+          if (!GEMINI_MODELS.length && job.preview) throw Object.assign(new Error('pas de modèle complet'), { skipped: true });
+          const precise = GEMINI_MODELS.length ? await identifyWithGemini(await full(), GEMINI_MODELS, 12000, false, done)
+            : await identifyWithGemini(await full(), GEMINI_FAST_MODELS, 12000, false, done);
           found = catalogDetails(precise);
         } catch (error) {
           if (!job.preview && (job.fastError || error.setup)) throw error;
